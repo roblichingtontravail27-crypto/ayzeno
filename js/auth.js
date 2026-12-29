@@ -864,9 +864,7 @@
   }
 
   function hasWallet() {
-    return Boolean(
-      state.profile && (state.profile.role === "reseller" || state.profile.role === "admin")
-    );
+    return isReseller();
   }
 
   function getWalletBalance() {
