@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="AYZENO — Plateforme Gaming Top-Up et accompagnement pour demandes de création de carte de débit Meru.">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="AYZENO">
@@ -13,11 +14,11 @@
   <meta property="og:type" content="website">
   <title>AYZENO — POWER YOUR PLAY</title>
 
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta property="og:image" content="assets/icon-512.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-  <link rel="shortcut icon" type="image/png" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:image" content="/assets/icon-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+  <link rel="shortcut icon" type="image/png" href="/assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="/assets/icon-192.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,6 +42,9 @@
       window.__ayzenoDeferredPrompt = event;
       window.dispatchEvent(new CustomEvent("ayzeno:pwa-ready"));
     });
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    }
   </script>
 </head>
 <body>

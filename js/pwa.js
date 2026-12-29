@@ -1,10 +1,11 @@
 /**
  * AYZENO — Module Installation PWA ("Installer l'app")
- * - Enregistre immédiatement le Service Worker (sw.js) dès le chargement.
- * - Récupère l'événement beforeinstallprompt capturé dès le <head> pour ne
- *   jamais le manquer, et lance l'invite native en 1 clic sur Android/PC.
- * - Propose un guide rapide en 2-3 gestes sur iOS Safari (qui ne supporte pas
- *   beforeinstallprompt) ou si le navigateur restreint l'invite automatique.
+ * - Service Worker /sw.js déjà enregistré dès le <head> (zéro redirection 308).
+ * - Appelle deferredPrompt.prompt() de façon SYNCHRONE dans le geste utilisateur
+ *   (clic) afin que Chrome Android / PC / Edge déclenche toujours l'invite native
+ *   sans jamais expirer le jeton d'activation utilisateur.
+ * - Détecte iOS Safari et les navigateurs intégrés (WhatsApp, Facebook, Instagram,
+ *   TikTok) avec guide clair et copie du lien en 1 clic.
  */
 (function (global) {
   "use strict";
@@ -29,6 +30,11 @@
     const iOS = /iPad|iPhone|iPod/.test(ua);
     const iPadOS = ua.includes("Mac") && "ontouchend" in document;
     return iOS || iPadOS;
+  }
+
+  function isInAppBrowser() {
+    const ua = global.navigator.userAgent || "";
+    return /FBAN|FBAV|Instagram|WhatsApp|TikTok|BytedanceWebview|Musical_ly|Line\//i.test(ua);
   }
 
   function syncDeferredPrompt(evt) {
@@ -56,12 +62,6 @@
     });
   }
 
-  function setInstallButtonsBusy(busy) {
-    document.querySelectorAll("[data-install-pwa]").forEach(function (btn) {
-      btn.disabled = Boolean(busy);
-    });
-  }
-
   function openInstallHelpModal() {
     const modal = byId("pwaInstallModal");
     const stepsEl = byId("pwaInstallSteps");
@@ -69,13 +69,27 @@
     if (!modal || !stepsEl) return;
 
     const ios = isIosDevice();
+    const inApp = isInAppBrowser();
+
     if (introEl) {
-      introEl.textContent = ios
-        ? "Sur iPhone et iPad (Safari), Apple impose un geste manuel très rapide pour ajouter AYZENO sur ton écran d’accueil :"
-        : "Si la fenêtre d’installation automatique ne s’est pas ouverte, installe AYZENO en 2 secondes depuis le menu de ton navigateur :";
+      if (inApp) {
+        introEl.textContent =
+          "Tu as ouvert AYZENO depuis une application (WhatsApp, Facebook ou TikTok). Ouvre le lien dans Chrome (Android) ou Safari (iPhone) pour installer l’app en 1 clic :";
+      } else if (ios) {
+        introEl.textContent =
+          "Sur iPhone et iPad (Safari), Apple demande 2 gestes rapides pour ajouter l’icône AYZENO sur ton écran d’accueil :";
+      } else {
+        introEl.textContent =
+          "Si la fenêtre d’installation automatique ne s’est pas ouverte, installe AYZENO en 2 secondes depuis le menu de Chrome / Edge :";
+      }
     }
 
-    const steps = ios
+    const steps = inApp
+      ? [
+          "Appuie sur le menu ⋮ ou ⋯ en haut à droite puis choisis « Ouvrir dans Chrome » (ou « Ouvrir dans Safari »).",
+          "Une fois dans Chrome / Safari, clique sur « Installer l’app » : l’installation démarre immédiatement.",
+        ]
+      : ios
       ? [
           "Appuie sur le bouton Partager (carré avec flèche vers le haut) en bas de Safari.",
           "Sélectionne « Sur l’écran d’accueil » puis appuie sur « Ajouter ».",
@@ -83,7 +97,7 @@
       : [
           "Ouvre le menu de ton navigateur (icône ⋮ ou ⋯ en haut à droite).",
           "Appuie sur « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
-          "Confirme : l’icône AYZENO apparaît directement sur ton téléphone.",
+          "Confirme : l’application AYZENO s’installe directement sur ton appareil.",
         ];
 
     stepsEl.textContent = "";
@@ -117,40 +131,12 @@
     }
   }
 
-  function waitBrieflyForPrompt(timeoutMs) {
-    return new Promise(function (resolve) {
-      if (deferredPrompt || global.__ayzenoDeferredPrompt) {
-        syncDeferredPrompt();
-        resolve(deferredPrompt);
-        return;
-      }
-
-      let done = false;
-      function finish(evt) {
-        if (done) return;
-        done = true;
-        global.removeEventListener("ayzeno:pwa-ready", onReady);
-        resolve(evt || deferredPrompt || global.__ayzenoDeferredPrompt || null);
-      }
-
-      function onReady() {
-        syncDeferredPrompt();
-        finish(deferredPrompt);
-      }
-
-      global.addEventListener("ayzeno:pwa-ready", onReady, { once: true });
-      setTimeout(function () {
-        finish(null);
-      }, timeoutMs);
-    });
-  }
-
-  async function triggerInstall() {
+  function triggerInstall() {
     if (isPrompting) return;
 
     if (isStandaloneMode()) {
       if (global.AYZENO && global.AYZENO.views && global.AYZENO.views.showToast) {
-        global.AYZENO.views.showToast("L’application AYZENO est déjà installée.", true);
+        global.AYZENO.views.showToast("L’application AYZENO est déjà installée ✓", true);
       }
       setInstallButtonsHidden(true);
       return;
@@ -158,41 +144,47 @@
 
     syncDeferredPrompt();
 
-    // Si le navigateur n'a pas encore émis beforeinstallprompt (ex. SW tout juste prêt), attendre 450ms
-    if (!deferredPrompt && !isIosDevice()) {
-      setInstallButtonsBusy(true);
-      await waitBrieflyForPrompt(450);
-      setInstallButtonsBusy(false);
-    }
-
+    // Appel SYNCHRONE impératif dans le geste clic (sans aucun setTimeout avant prompt())
     if (deferredPrompt) {
+      const promptEvt = deferredPrompt;
       isPrompting = true;
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        deferredPrompt = null;
-        global.__ayzenoDeferredPrompt = null;
-        setInstallButtonsReady(false);
-
-        if (choice && choice.outcome === "accepted") {
-          setInstallButtonsHidden(true);
-          if (global.AYZENO && global.AYZENO.views && global.AYZENO.views.showToast) {
-            global.AYZENO.views.showToast("Installation d’AYZENO en cours ✓", true);
-          }
-        }
+        const promptResult = promptEvt.prompt();
+        Promise.resolve(promptResult)
+          .then(function () {
+            return promptEvt.userChoice;
+          })
+          .then(function (choice) {
+            deferredPrompt = null;
+            global.__ayzenoDeferredPrompt = null;
+            setInstallButtonsReady(false);
+            if (choice && choice.outcome === "accepted") {
+              setInstallButtonsHidden(true);
+              if (global.AYZENO && global.AYZENO.views && global.AYZENO.views.showToast) {
+                global.AYZENO.views.showToast("Installation d’AYZENO en cours ✓", true);
+              }
+            }
+          })
+          .catch(function () {
+            deferredPrompt = null;
+            global.__ayzenoDeferredPrompt = null;
+            openInstallHelpModal();
+          })
+          .finally(function () {
+            isPrompting = false;
+          });
         return;
       } catch {
+        isPrompting = false;
         deferredPrompt = null;
         global.__ayzenoDeferredPrompt = null;
-      } finally {
-        isPrompting = false;
       }
     }
 
     openInstallHelpModal();
   }
 
-  function registerServiceWorker() {
+  function ensureServiceWorker() {
     if (!("serviceWorker" in global.navigator)) return;
     const isSecure =
       global.location.protocol === "https:" ||
@@ -200,13 +192,12 @@
       global.location.hostname === "127.0.0.1";
     if (!isSecure) return;
 
-    global.navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {
-      // Silencieux si non supporté dans un contexte restreint
+    global.navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {
+      // Silencieux si bloqué par un environnement restreint
     });
   }
 
-  // Enregistrer le Service Worker immédiatement dès l'exécution du script
-  registerServiceWorker();
+  ensureServiceWorker();
 
   function init() {
     if (isStandaloneMode()) {
