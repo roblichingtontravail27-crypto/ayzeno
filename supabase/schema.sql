@@ -104,10 +104,15 @@ create table if not exists public.ayzeno_requests (
   phone text not null,
   note text,
 
-  -- Champs Gaming Top-Up
+  -- Champs Gaming Top-Up & Paiement MonCash
   game text,
   package_label text,
   player_id text,
+  player_nickname text,
+  payment_method text not null default 'manuel' check (payment_method in ('manuel', 'moncash')),
+  amount_gds integer check (amount_gds is null or amount_gds > 0),
+  payment_status text not null default 'en_attente' check (payment_status in ('en_attente', 'paye', 'echoue', 'annule')),
+  moncash_tx_id text,
 
   -- Champs Carte de débit Meru
   full_name text,

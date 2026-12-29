@@ -278,8 +278,166 @@
   color: var(--danger-text);
 }
 
+.ff-id-status.is-loading {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ff-id-status.is-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
 .ff-id-status[hidden] {
   display: none;
+}
+
+.ff-verify-btn.is-loading {
+  opacity: 0.85;
+  cursor: wait;
+}
+
+.ff-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(2, 132, 199, 0.25);
+  border-top-color: var(--cyan);
+  animation: ffSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ffSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Carte Compte Free Fire détecté */
+.ff-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 100%);
+  border: 1.5px solid #86efac;
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.08);
+}
+
+.ff-profile-card[hidden] {
+  display: none;
+}
+
+.ff-profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--grad-cta);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
+}
+
+.ff-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ff-profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ff-profile-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.ff-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--good);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.ff-profile-badge.is-cached {
+  background: var(--cyan);
+}
+
+.ff-profile-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Confirmation manuelle optionnelle si la passerelle externe ne renvoie pas le pseudo */
+.ff-nickname-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1px dashed var(--border-strong);
+}
+
+.ff-nickname-fallback[hidden] {
+  display: none;
+}
+
+.ff-fallback-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ff-fallback-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ff-fallback-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.ff-fallback-row input:focus {
+  border-color: var(--cyan);
+  background: #ffffff;
 }
 
 .ff-delivery-bar {
@@ -462,6 +620,187 @@
   min-height: 48px;
   padding: 12px 22px;
   font-size: 15px;
+}
+
+.ff-checkout-btn.is-moncash {
+  background: linear-gradient(100deg, #e11d48 0%, #be123c 100%);
+  box-shadow: 0 10px 24px rgba(225, 29, 72, 0.28);
+}
+
+.ff-checkout-btn.is-moncash:hover {
+  box-shadow: 0 14px 30px rgba(190, 18, 60, 0.34);
+}
+
+/* Sélecteur de moyen de paiement (MonCash / Commande rapide) */
+.ff-payment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ff-payment-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-default);
+  text-align: left;
+  transition: transform var(--ease-fast), border-color var(--ease-fast), box-shadow var(--ease-fast), background var(--ease-fast);
+}
+
+.ff-payment-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--cyan);
+  box-shadow: var(--shadow-sm);
+}
+
+.ff-payment-card.is-selected {
+  background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+  border-color: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14), var(--shadow-sm);
+}
+
+.ff-payment-card[data-pay-method="manuel"].is-selected {
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14), var(--shadow-sm);
+}
+
+.ff-payment-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity var(--ease-fast), transform var(--ease-fast);
+}
+
+.ff-payment-card[data-pay-method="manuel"] .ff-payment-check {
+  background: var(--cyan);
+}
+
+.ff-payment-card.is-selected .ff-payment-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ff-payment-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 22px;
+}
+
+.ff-moncash-mark,
+.ff-manual-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ff-moncash-mark {
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+  box-shadow: 0 6px 14px rgba(225, 29, 72, 0.25);
+  letter-spacing: -0.02em;
+}
+
+.ff-manual-mark {
+  background: var(--grad-cta);
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22);
+}
+
+.ff-payment-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ff-payment-title-wrap strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ff-payment-title-wrap span {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.ff-payment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.ff-payment-pill.is-live,
+.ff-payment-pill.is-ready {
+  background: var(--good-bg);
+  color: var(--good-text);
+  border-color: var(--good-border);
+}
+
+.ff-payment-pill.is-sandbox {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+/* Bandeau de retour vérification MonCash */
+.ff-moncash-return {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1.5px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.ff-moncash-return.is-paid {
+  border-color: var(--good-border);
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+
+.ff-moncash-return.is-warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.ff-moncash-return[hidden] {
+  display: none;
 }
 
 /* Validation des champs */
@@ -692,5 +1031,9 @@
   .ff-checkout-btn {
     width: 100%;
     min-width: 0;
+  }
+
+  .ff-payment-grid {
+    grid-template-columns: 1fr;
   }
 }

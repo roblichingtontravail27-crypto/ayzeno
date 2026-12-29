@@ -72,6 +72,20 @@
       if (order.game) lines.push("Jeu : " + order.game);
       if (order.package) lines.push("Recharge : " + order.package);
       if (order.player) lines.push("ID joueur : " + order.player);
+      if (order.playerNickname) lines.push("Nom du compte : " + order.playerNickname);
+      if (order.paymentMethod) {
+        lines.push(
+          "Paiement : " +
+            (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide")
+        );
+      }
+      if (order.paymentStatus) {
+        lines.push(
+          "Statut paiement : " +
+            (order.paymentStatus === "paye" ? "Payé ✓" : order.paymentStatus === "echoue" ? "Échoué" : "En attente")
+        );
+      }
+      if (order.moncashTxId) lines.push("Transaction MonCash : " + order.moncashTxId);
       if (order.contact) lines.push("Contact : " + order.contact);
     }
 
@@ -136,6 +150,9 @@
       order.game,
       order.package,
       order.player,
+      order.playerNickname,
+      order.paymentMethod,
+      order.moncashTxId,
       order.contact,
       order.name,
       order.phone,
@@ -321,6 +338,29 @@
       appendDetailRow(list, "Jeu", order.game);
       appendDetailRow(list, "Recharge souhaitée", order.package);
       appendDetailRow(list, "ID joueur", order.player);
+      appendDetailRow(list, "Nom du compte", order.playerNickname);
+      if (order.priceGds) {
+        appendDetailRow(list, "Montant", order.priceGds + " GDS");
+      }
+      if (order.paymentMethod) {
+        appendDetailRow(
+          list,
+          "Moyen de paiement",
+          order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)"
+        );
+      }
+      if (order.paymentStatus) {
+        appendDetailRow(
+          list,
+          "Statut paiement",
+          order.paymentStatus === "paye"
+            ? "Payé via MonCash ✓"
+            : order.paymentStatus === "echoue"
+            ? "Échoué"
+            : "En attente"
+        );
+      }
+      appendDetailRow(list, "ID Transaction MonCash", order.moncashTxId);
       appendDetailRow(list, "Téléphone / WhatsApp", order.contact);
     }
     appendDetailRow(list, "Note", order.note);

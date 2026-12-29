@@ -1,34 +1,49 @@
 {
-  "id": "/#home",
+  "id": "/",
   "name": "AYZENO — POWER YOUR PLAY",
   "short_name": "AYZENO",
-  "description": "Plateforme Gaming Top-Up et accompagnement pour demandes de création de carte de débit Meru.",
+  "description": "Plateforme Gaming Top-Up (Free Fire Diamants) et accompagnement pour demandes de création de carte de débit Meru.",
   "lang": "fr",
-  "start_url": "/#home",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
+  "prefer_related_applications": false,
+  "categories": ["games", "finance", "shopping"],
   "icons": [
     {
       "src": "assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
     {
-      "name": "Gaming Top-Up",
-      "short_name": "Top-Up",
-      "description": "Soumettre une demande de recharge de jeu",
+      "name": "Free Fire Diamants",
+      "short_name": "Free Fire",
+      "description": "Commander des diamants Free Fire (dès 145 GDS)",
       "url": "/#topup"
     },
     {

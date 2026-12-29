@@ -1,0 +1,13 @@
+{
+  "name": "ayzeno",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AYZENO — Gaming Top-Up (Free Fire Diamants) & Carte Meru PWA",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.9.0"
+  }
+}

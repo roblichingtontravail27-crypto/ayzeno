@@ -1,13 +1,18 @@
 /**
  * AYZENO — Module Free Fire Diamants (Gaming Top-Up)
- * Grille de packs Diamants avec tarifs GDS (base 110 diamants = 145 GDS),
- * vérification ID joueur, historique rapide UID, récapitulatif temps réel
- * et synchronisation Supabase / localStorage.
+ * - Détection intelligente du compte Free Fire (pseudo, région, niveau) via /api/freefire-lookup
+ * - Mémoire locale UID ↔ pseudo (ayzenoFreeFireProfiles) + confirmation manuelle optionnelle
+ * - Grille de packs Diamants avec tarifs GDS (base 110 diamants = 145 GDS)
+ * - Récapitulatif temps réel et synchronisation Supabase / localStorage
  */
 (function (global) {
   "use strict";
 
   const LAST_PLAYER_ID_KEY = "ayzenoLastFreeFireUid";
+  const PROFILE_CACHE_KEY = "ayzenoFreeFireProfiles";
+  const PENDING_MONCASH_KEY = "ayzenoPendingMonCashRef";
+  const AUTO_LOOKUP_DEBOUNCE_MS = 750;
+  const MAX_CACHED_PROFILES = 25;
 
   // Grille officielle Free Fire — Diamants (base : 110 diamants = 145 GDS)
   const FREE_FIRE_PACKS = [
@@ -68,8 +73,14 @@
   ];
 
   let selectedPack = null;
+  let selectedPaymentMethod = "moncash";
+  let moncashStatus = { checked: false, configured: false, mode: "sandbox" };
   let isPlayerVerified = false;
+  let detectedProfile = null; // { uid, nickname, region, level, source }
   let lastOrderSummaryText = "";
+  let lookupAbortController = null;
+  let autoLookupTimer = null;
+  let lastLookedUpUid = "";
 
   function byId(id) {
     return document.getElementById(id);
@@ -78,6 +89,54 @@
   function formatGds(amount) {
     if (typeof amount !== "number" || !Number.isFinite(amount)) return "— GDS";
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
+  }
+
+  function getCachedProfiles() {
+    try {
+      const raw = global.localStorage.getItem(PROFILE_CACHE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getCachedProfile(uid) {
+    const map = getCachedProfiles();
+    const item = map[uid];
+    if (!item || !item.nickname) return null;
+    return item;
+  }
+
+  function saveCachedProfile(uid, profile) {
+    if (!uid || !profile || !profile.nickname) return;
+    try {
+      const map = getCachedProfiles();
+      map[uid] = {
+        uid: uid,
+        nickname: String(profile.nickname).trim().slice(0, 64),
+        region: profile.region || null,
+        level: profile.level || null,
+        source: profile.source || "verified",
+        updatedAt: Date.now(),
+      };
+
+      const keys = Object.keys(map);
+      if (keys.length > MAX_CACHED_PROFILES) {
+        keys
+          .sort(function (a, b) {
+            return (map[a].updatedAt || 0) - (map[b].updatedAt || 0);
+          })
+          .slice(0, keys.length - MAX_CACHED_PROFILES)
+          .forEach(function (k) {
+            delete map[k];
+          });
+      }
+
+      global.localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(map));
+    } catch {
+      // ignore storage quota errors
+    }
   }
 
   function buildDiamondSvg() {
@@ -202,53 +261,290 @@
     return { ok: true, uid: clean };
   }
 
+  function getAvatarInitial(nickname) {
+    const clean = (nickname || "").replace(/[^A-Za-z0-9À-ÿ]/g, "").trim();
+    return clean ? clean.charAt(0).toUpperCase() : "FF";
+  }
+
+  function setProfileCard(profile) {
+    const card = byId("playerProfileCard");
+    const avatar = byId("playerProfileAvatar");
+    const nameEl = byId("playerProfileName");
+    const badgeEl = byId("playerProfileBadge");
+    const metaEl = byId("playerProfileMeta");
+    const hiddenNick = byId("playerNickname");
+
+    detectedProfile = profile || null;
+    if (hiddenNick) {
+      hiddenNick.value = profile && profile.nickname ? profile.nickname : "";
+    }
+
+    if (!card) return;
+    if (!profile || !profile.nickname) {
+      card.hidden = true;
+      return;
+    }
+
+    if (avatar) avatar.textContent = getAvatarInitial(profile.nickname);
+    if (nameEl) nameEl.textContent = profile.nickname;
+
+    if (badgeEl) {
+      const isCached = profile.source === "cache" || profile.source === "manual";
+      badgeEl.classList.toggle("is-cached", isCached);
+      badgeEl.textContent =
+        profile.source === "manual"
+          ? "Pseudo confirmé ✓"
+          : profile.source === "cache"
+          ? "Mémoire AYZENO ✓"
+          : "Compte Free Fire détecté ✓";
+    }
+
+    if (metaEl) {
+      const parts = ["UID " + profile.uid];
+      if (profile.region) parts.push("Serveur " + profile.region);
+      if (profile.level) parts.push("Niv. " + profile.level);
+      metaEl.textContent = parts.join(" • ");
+    }
+
+    card.hidden = false;
+  }
+
+  function showManualFallback(visible, prefill) {
+    const box = byId("playerNicknameFallback");
+    const input = byId("manualNickname");
+    if (!box) return;
+    box.hidden = !visible;
+    if (input && typeof prefill === "string") {
+      input.value = prefill;
+    }
+  }
+
   function setVerifyFeedback(state, text) {
     const statusBox = byId("playerVerifyStatus");
     const verifyBtn = byId("verifyPlayerBtn");
 
     if (verifyBtn) {
       verifyBtn.classList.toggle("is-verified", state === "valid");
-      verifyBtn.textContent = state === "valid" ? "ID Vérifié ✓" : "Vérifier ID";
+      verifyBtn.classList.toggle("is-loading", state === "loading");
+      verifyBtn.disabled = state === "loading";
+      if (state === "loading") {
+        verifyBtn.textContent = "Recherche...";
+      } else if (state === "valid") {
+        verifyBtn.textContent = "Compte vérifié ✓";
+      } else {
+        verifyBtn.textContent = "Vérifier ID";
+      }
     }
 
     if (!statusBox) return;
+    statusBox.classList.remove("is-valid", "is-invalid", "is-loading", "is-warn");
+    statusBox.textContent = "";
+
     if (!state || !text) {
       statusBox.hidden = true;
-      statusBox.textContent = "";
-      statusBox.classList.remove("is-valid", "is-invalid");
       return;
     }
 
-    statusBox.textContent = text;
-    statusBox.classList.toggle("is-valid", state === "valid");
-    statusBox.classList.toggle("is-invalid", state === "invalid");
+    if (state === "loading") {
+      const spinner = document.createElement("span");
+      spinner.className = "ff-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const span = document.createElement("span");
+      span.textContent = text;
+      statusBox.appendChild(spinner);
+      statusBox.appendChild(span);
+      statusBox.classList.add("is-loading");
+    } else {
+      statusBox.textContent = text;
+      if (state === "valid") statusBox.classList.add("is-valid");
+      if (state === "invalid") statusBox.classList.add("is-invalid");
+      if (state === "warn") statusBox.classList.add("is-warn");
+    }
+
     statusBox.hidden = false;
   }
 
-  function handleVerifyPlayerId() {
+  async function lookupFreeFireAccount(uid) {
+    if (lookupAbortController) {
+      try {
+        lookupAbortController.abort();
+      } catch {
+        // ignore abort errors
+      }
+    }
+    lookupAbortController = new AbortController();
+    const signal = lookupAbortController.signal;
+
+    const response = await global.fetch(
+      "/api/freefire-lookup?uid=" + encodeURIComponent(uid),
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: signal,
+      }
+    );
+
+    if (!response.ok) {
+      return { ok: false, found: false, uid: uid };
+    }
+    return response.json();
+  }
+
+  async function handleVerifyPlayerId(options) {
+    const opts = options || {};
     const input = byId("player");
     if (!input) return false;
-    const check = validatePlayerIdFormat(input.value);
 
+    const check = validatePlayerIdFormat(input.value);
     if (!check.ok) {
       isPlayerVerified = false;
-      setFieldError("player", check.message);
-      setVerifyFeedback("invalid", check.message);
-      input.focus();
+      setProfileCard(null);
+      showManualFallback(false);
+      if (!opts.silent) {
+        setFieldError("player", check.message);
+        setVerifyFeedback("invalid", check.message);
+        input.focus();
+      }
       updateSummary();
       return false;
     }
 
-    isPlayerVerified = true;
-    input.value = check.uid;
+    const uid = check.uid;
+    input.value = uid;
+    lastLookedUpUid = uid;
     setFieldError("player", "");
-    setVerifyFeedback(
-      "valid",
-      "✓ Format UID Free Fire valide (" + check.uid + ") — prêt pour la livraison de diamants."
-    );
-    saveLastPlayerId(check.uid);
+    saveLastPlayerId(uid);
+
+    // Affichage immédiat si déjà connu en mémoire locale pendant qu'on actualise en ligne
+    const cached = getCachedProfile(uid);
+    if (cached) {
+      setProfileCard({
+        uid: uid,
+        nickname: cached.nickname,
+        region: cached.region,
+        level: cached.level,
+        source: "cache",
+      });
+    } else {
+      setProfileCard(null);
+    }
+
+    showManualFallback(false);
+    setVerifyFeedback("loading", "Recherche intelligente du compte Free Fire (" + uid + ")...");
     updateSummary();
-    return true;
+
+    try {
+      const data = await lookupFreeFireAccount(uid);
+
+      // Ignorer si l'utilisateur a modifié l'UID entre-temps
+      if (byId("player") && byId("player").value.trim() !== uid) {
+        return false;
+      }
+
+      if (data && data.found && data.nickname) {
+        const profile = {
+          uid: uid,
+          nickname: data.nickname,
+          region: data.region || null,
+          level: data.level || null,
+          source: data.source || "verified",
+        };
+        isPlayerVerified = true;
+        saveCachedProfile(uid, profile);
+        setProfileCard(profile);
+        showManualFallback(false);
+        setVerifyFeedback("valid", "");
+        updateSummary();
+        return true;
+      }
+
+      // Si le serveur distant ne renvoie pas ce compte mais qu'on l'a déjà mémorisé localement
+      if (cached) {
+        isPlayerVerified = true;
+        setProfileCard({
+          uid: uid,
+          nickname: cached.nickname,
+          region: cached.region,
+          level: cached.level,
+          source: "cache",
+        });
+        showManualFallback(false);
+        setVerifyFeedback("valid", "");
+        updateSummary();
+        return true;
+      }
+
+      // Format UID valide, passerelle externe sans correspondance : fallback fluide non bloquant
+      isPlayerVerified = true;
+      setProfileCard(null);
+      setVerifyFeedback(
+        "warn",
+        "✓ Format UID Free Fire valide (" +
+          uid +
+          ") — pseudo non détecté automatiquement sur ce serveur. Tu peux commander directement ou confirmer ton pseudo ci-dessous."
+      );
+      showManualFallback(true, "");
+      updateSummary();
+      return true;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return false;
+      }
+
+      if (cached) {
+        isPlayerVerified = true;
+        setProfileCard({
+          uid: uid,
+          nickname: cached.nickname,
+          region: cached.region,
+          level: cached.level,
+          source: "cache",
+        });
+        showManualFallback(false);
+        setVerifyFeedback("valid", "");
+        updateSummary();
+        return true;
+      }
+
+      isPlayerVerified = true;
+      setProfileCard(null);
+      setVerifyFeedback(
+        "warn",
+        "✓ Format UID valide (" +
+          uid +
+          ") — détection en ligne indisponible pour le moment. Tu peux poursuivre ta commande normalement."
+      );
+      showManualFallback(true, "");
+      updateSummary();
+      return true;
+    }
+  }
+
+  function handleSaveManualNickname() {
+    const playerInput = byId("player");
+    const manualInput = byId("manualNickname");
+    if (!playerInput || !manualInput) return;
+
+    const uidCheck = validatePlayerIdFormat(playerInput.value);
+    const nick = manualInput.value.trim().slice(0, 40);
+    if (!uidCheck.ok || !nick) {
+      manualInput.focus();
+      return;
+    }
+
+    const profile = {
+      uid: uidCheck.uid,
+      nickname: nick,
+      region: null,
+      level: null,
+      source: "manual",
+    };
+    isPlayerVerified = true;
+    saveCachedProfile(uidCheck.uid, profile);
+    setProfileCard(profile);
+    showManualFallback(false);
+    setVerifyFeedback("valid", "");
+    updateSummary();
   }
 
   function saveLastPlayerId(uid) {
@@ -274,7 +570,10 @@
     const saved = getLastPlayerId();
     btn.hidden = !saved;
     if (saved) {
-      btn.title = "Remplir avec ton dernier ID (" + saved + ")";
+      const cached = getCachedProfile(saved);
+      btn.title = cached
+        ? "Remplir avec " + cached.nickname + " (" + saved + ")"
+        : "Remplir avec ton dernier ID (" + saved + ")";
     }
   }
 
@@ -292,6 +591,17 @@
     const cloud = global.AYZENO.storage.isSupabaseConfigured();
     badge.textContent = cloud ? "Supabase connecté" : "Mode local prêt Supabase";
     badge.classList.toggle("is-cloud", cloud);
+  }
+
+  function getEffectiveNickname() {
+    if (detectedProfile && detectedProfile.nickname) {
+      return detectedProfile.nickname;
+    }
+    const manualInput = byId("manualNickname");
+    if (manualInput && manualInput.value.trim()) {
+      return manualInput.value.trim().slice(0, 40);
+    }
+    return "";
   }
 
   function updateSummary() {
@@ -313,11 +623,30 @@
       playerVal ? playerVal + (isPlayerVerified ? " ✓" : "") : "",
       "Non renseigné"
     );
+
+    const nick = getEffectiveNickname();
+    setSummaryValue(
+      "sumNickname",
+      nick ? nick + (detectedProfile && detectedProfile.region ? " (" + detectedProfile.region + ")" : "") : "",
+      playerVal ? "Non détecté" : "En attente de détection"
+    );
+
+    const payLabel =
+      selectedPaymentMethod === "moncash"
+        ? moncashStatus.configured
+          ? "MonCash (Digicel)"
+          : "MonCash (confirmation AYZENO)"
+        : "Commande rapide (WhatsApp)";
+    setSummaryValue("sumPayment", payLabel, "MonCash (Digicel)");
+
     setSummaryValue("sumContact", byId("contact") ? byId("contact").value : "", "+509 ...");
     setSummaryValue("sumNote", byId("topupNote") ? byId("topupNote").value : "", "Aucune note");
 
     const checkoutLabel = byId("checkoutPackLabel");
     const checkoutPrice = byId("checkoutPackPrice");
+    const submitBtn = byId("topupSubmitBtn");
+    const submitSpan = submitBtn ? submitBtn.querySelector("span") : null;
+
     if (checkoutLabel) {
       checkoutLabel.textContent = selectedPack
         ? "Free Fire • " + selectedPack.title + " (" + selectedPack.breakdown + ")"
@@ -325,6 +654,183 @@
     }
     if (checkoutPrice) {
       checkoutPrice.textContent = selectedPack ? formatGds(selectedPack.priceGds) : "— GDS";
+    }
+    if (submitBtn && !submitBtn.disabled) {
+      const isMc = selectedPaymentMethod === "moncash";
+      submitBtn.classList.toggle("is-moncash", isMc);
+      if (submitSpan) {
+        submitSpan.textContent = isMc ? "Payer avec MonCash" : "Commander maintenant";
+      }
+    }
+  }
+
+  function selectPaymentMethod(method) {
+    selectedPaymentMethod = method === "manuel" ? "manuel" : "moncash";
+    const hiddenPay = byId("paymentMethod");
+    if (hiddenPay) hiddenPay.value = selectedPaymentMethod;
+
+    document.querySelectorAll("#paymentMethodGroup .ff-payment-card").forEach(function (card) {
+      const match = card.dataset.payMethod === selectedPaymentMethod;
+      card.classList.toggle("is-selected", match);
+      card.setAttribute("aria-checked", match ? "true" : "false");
+    });
+
+    updateSummary();
+  }
+
+  async function refreshMonCashStatus() {
+    const badge = byId("moncashStatusBadge");
+    try {
+      const response = await global.fetch("/api/moncash-create-payment", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      moncashStatus = {
+        checked: true,
+        configured: Boolean(data && data.configured),
+        mode: data && data.mode === "live" ? "live" : "sandbox",
+      };
+    } catch {
+      moncashStatus = { checked: true, configured: false, mode: "sandbox" };
+    }
+
+    if (badge) {
+      badge.classList.remove("is-live", "is-sandbox");
+      if (moncashStatus.configured && moncashStatus.mode === "live") {
+        badge.textContent = "Paiement direct actif ✓";
+        badge.classList.add("is-live");
+      } else if (moncashStatus.configured) {
+        badge.textContent = "Mode test Sandbox actif";
+        badge.classList.add("is-sandbox");
+      } else {
+        badge.textContent = "API prête à activer";
+      }
+    }
+    updateSummary();
+  }
+
+  async function startMonCashPayment(reference, packId) {
+    const response = await global.fetch("/api/moncash-create-payment", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        reference: reference,
+        packId: packId,
+      }),
+    });
+
+    const data = await response.json().catch(function () {
+      return null;
+    });
+
+    return {
+      status: response.status,
+      ok: Boolean(response.ok && data && data.ok),
+      data: data || {},
+    };
+  }
+
+  function showMonCashReturnBanner(type, text) {
+    const banner = byId("moncashReturnBanner");
+    if (!banner) return;
+    banner.classList.remove("is-paid", "is-warn");
+    if (type === "paid") banner.classList.add("is-paid");
+    if (type === "warn") banner.classList.add("is-warn");
+    banner.textContent = text;
+    banner.hidden = false;
+  }
+
+  async function checkMonCashReturnUrl() {
+    const params = new URLSearchParams(global.location.search || "");
+    const transactionId = (
+      params.get("transactionId") ||
+      params.get("transaction_id") ||
+      ""
+    ).trim();
+    const orderId = (params.get("orderId") || params.get("reference") || "").trim();
+    const isReturn = Boolean(transactionId || params.get("moncash_return"));
+
+    if (!isReturn) return;
+
+    let pendingRef = orderId;
+    if (!pendingRef) {
+      try {
+        pendingRef = global.sessionStorage.getItem(PENDING_MONCASH_KEY) || "";
+      } catch {
+        pendingRef = "";
+      }
+    }
+
+    if (global.AYZENO && global.AYZENO.router && global.AYZENO.router.navigate) {
+      global.AYZENO.router.navigate("topup");
+    } else if (global.location.hash !== "#topup") {
+      global.location.hash = "#topup";
+    }
+
+    showMonCashReturnBanner("loading", "Vérification de ton paiement MonCash en cours...");
+
+    try {
+      const qs = new URLSearchParams();
+      if (transactionId) qs.set("transactionId", transactionId);
+      if (pendingRef) qs.set("orderId", pendingRef);
+
+      const response = await global.fetch("/api/moncash-verify?" + qs.toString(), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json().catch(function () {
+        return null;
+      });
+
+      if (response.ok && data && data.paid) {
+        const ref = data.reference || pendingRef || "ta commande";
+        const tx = data.transactionId || transactionId || "";
+        if (ref && global.AYZENO.storage && global.AYZENO.storage.updateOrderByReference) {
+          global.AYZENO.storage.updateOrderByReference(ref, {
+            paymentMethod: "moncash",
+            paymentStatus: "paye",
+            moncashTxId: tx,
+            status: "Payé via MonCash ✓ (en cours de livraison)",
+          });
+        }
+        try {
+          global.sessionStorage.removeItem(PENDING_MONCASH_KEY);
+        } catch {
+          // ignore
+        }
+        showMonCashReturnBanner(
+          "paid",
+          "✓ Paiement MonCash confirmé ! Commande " +
+            ref +
+            (tx ? " • Transaction MonCash #" + tx : "") +
+            (data.amountGds ? " (" + formatGds(data.amountGds) + ")" : "") +
+            ". Tes diamants Free Fire sont en cours de traitement."
+        );
+        if (global.AYZENO.views && global.AYZENO.views.renderOrders) {
+          global.AYZENO.views.renderOrders();
+        }
+      } else {
+        showMonCashReturnBanner(
+          "warn",
+          (data && (data.message || data.error)) ||
+            "Le paiement MonCash n’a pas encore été confirmé. Vérifie ta commande dans Mon compte ou contacte le support AYZENO."
+        );
+      }
+    } catch {
+      showMonCashReturnBanner(
+        "warn",
+        "Impossible de joindre le serveur de vérification MonCash pour le moment. Ta commande reste suivie dans Mon compte."
+      );
+    } finally {
+      if (global.history && global.history.replaceState) {
+        const cleanUrl = global.location.pathname + "#topup";
+        global.history.replaceState({}, "", cleanUrl);
+      }
     }
   }
 
@@ -394,8 +900,18 @@
       "Service : " + order.game + " (Diamants)",
       "Pack & Prix : " + order.package,
       "ID joueur : " + order.player,
-      "Contact : " + order.contact,
     ];
+    if (order.playerNickname) {
+      lines.push("Nom du compte : " + order.playerNickname);
+    }
+    lines.push(
+      "Paiement : " +
+        (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)")
+    );
+    if (order.moncashTxId) {
+      lines.push("Transaction MonCash : " + order.moncashTxId);
+    }
+    lines.push("Contact : " + order.contact);
     if (order.note) {
       lines.push("Note : " + order.note);
     }
@@ -425,11 +941,12 @@
     });
   }
 
-  function renderConfirmation(result) {
+  function renderConfirmation(result, moncashInfo) {
     const box = byId("topupSuccess");
     if (!box) return;
 
     const order = result.order;
+    const mc = moncashInfo || null;
     lastOrderSummaryText = buildCopyableText(order);
 
     box.textContent = "";
@@ -441,9 +958,15 @@
     top.className = "confirmation-top";
 
     const heading = document.createElement("strong");
-    heading.textContent = result.synced
-      ? "Commande Free Fire enregistrée dans Supabase !"
-      : "Commande enregistrée sur cet appareil";
+    if (mc && mc.notConfigured) {
+      heading.textContent = "Commande enregistrée — Paiement MonCash à confirmer";
+    } else if (mc && mc.error) {
+      heading.textContent = "Commande enregistrée — Redirection MonCash à réessayer";
+    } else {
+      heading.textContent = result.synced
+        ? "Commande Free Fire enregistrée dans Supabase !"
+        : "Commande enregistrée sur cet appareil";
+    }
 
     const ref = document.createElement("span");
     ref.className = "ref-badge";
@@ -454,19 +977,77 @@
 
     const detail = document.createElement("p");
     detail.style.margin = "0";
-    detail.textContent =
-      order.game +
-      " — " +
-      order.package +
-      " • ID joueur " +
-      order.player +
-      ". Notre équipe te contacte rapidement sur " +
-      order.contact +
-      " pour finaliser la recharge." +
-      (result.mode === "error" ? " (Sauvegardée localement : échec d'envoi Supabase.)" : "");
+    const accountLabel = order.playerNickname
+      ? "Compte " + order.playerNickname + " (UID " + order.player + ")"
+      : "ID joueur " + order.player;
+
+    if (mc && mc.notConfigured) {
+      detail.textContent =
+        order.game +
+        " — " +
+        order.package +
+        " • " +
+        accountLabel +
+        ". Le paiement automatique MonCash Business sera actif dès que les clés API Digicel seront ajoutées dans Vercel. En attendant, ta commande est bien enregistrée et notre équipe te contacte sur " +
+        order.contact +
+        " pour finaliser le paiement MonCash.";
+    } else if (mc && mc.error) {
+      detail.textContent =
+        order.game +
+        " — " +
+        order.package +
+        " • " +
+        accountLabel +
+        ". Ta commande est sauvegardée, mais la passerelle MonCash n’a pas répondu (" +
+        mc.error +
+        "). Tu peux réessayer ou finaliser avec notre équipe sur " +
+        order.contact +
+        ".";
+    } else {
+      detail.textContent =
+        order.game +
+        " — " +
+        order.package +
+        " • " +
+        accountLabel +
+        ". Notre équipe te contacte rapidement sur " +
+        order.contact +
+        " pour finaliser la recharge." +
+        (result.mode === "error" ? " (Sauvegardée localement : échec d'envoi Supabase.)" : "");
+    }
 
     const actions = document.createElement("div");
     actions.className = "confirmation-actions";
+
+    if (mc && mc.error && mc.packId) {
+      const retryMcBtn = document.createElement("button");
+      retryMcBtn.type = "button";
+      retryMcBtn.className = "btn btn-primary btn-sm";
+      retryMcBtn.textContent = "Réessayer MonCash";
+      retryMcBtn.addEventListener("click", async function () {
+        retryMcBtn.disabled = true;
+        retryMcBtn.textContent = "Connexion MonCash...";
+        const retryRes = await startMonCashPayment(order.reference, mc.packId);
+        if (retryRes.ok && retryRes.data.redirectUrl) {
+          try {
+            global.sessionStorage.setItem(PENDING_MONCASH_KEY, order.reference);
+          } catch {
+            // ignore
+          }
+          global.location.assign(retryRes.data.redirectUrl);
+          return;
+        }
+        retryMcBtn.disabled = false;
+        retryMcBtn.textContent = "Réessayer MonCash";
+        if (global.AYZENO.views && global.AYZENO.views.showToast) {
+          global.AYZENO.views.showToast(
+            (retryRes.data && (retryRes.data.message || retryRes.data.error)) ||
+              "Passerelle MonCash indisponible."
+          );
+        }
+      });
+      actions.appendChild(retryMcBtn);
+    }
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -519,9 +1100,40 @@
     renderDiamondPacks();
     refreshHistoryButton();
 
+    document.querySelectorAll("#paymentMethodGroup .ff-payment-card").forEach(function (card) {
+      card.addEventListener("click", function () {
+        selectPaymentMethod(card.dataset.payMethod);
+      });
+    });
+    selectPaymentMethod("moncash");
+    refreshMonCashStatus();
+    checkMonCashReturnUrl();
+
     const verifyBtn = byId("verifyPlayerBtn");
     if (verifyBtn) {
-      verifyBtn.addEventListener("click", handleVerifyPlayerId);
+      verifyBtn.addEventListener("click", function () {
+        if (autoLookupTimer) {
+          clearTimeout(autoLookupTimer);
+          autoLookupTimer = null;
+        }
+        handleVerifyPlayerId({ silent: false });
+      });
+    }
+
+    const saveManualBtn = byId("saveManualNicknameBtn");
+    if (saveManualBtn) {
+      saveManualBtn.addEventListener("click", handleSaveManualNickname);
+    }
+
+    const manualInput = byId("manualNickname");
+    if (manualInput) {
+      manualInput.addEventListener("input", updateSummary);
+      manualInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          handleSaveManualNickname();
+        }
+      });
     }
 
     const helpBtn = byId("playerHelpBtn");
@@ -541,7 +1153,7 @@
         const playerInput = byId("player");
         if (saved && playerInput) {
           playerInput.value = saved;
-          handleVerifyPlayerId();
+          handleVerifyPlayerId({ silent: false });
         }
       });
     }
@@ -549,10 +1161,43 @@
     const playerInput = byId("player");
     if (playerInput) {
       playerInput.addEventListener("input", function () {
+        const raw = playerInput.value.trim();
+        if (autoLookupTimer) {
+          clearTimeout(autoLookupTimer);
+          autoLookupTimer = null;
+        }
+        if (lookupAbortController) {
+          try {
+            lookupAbortController.abort();
+          } catch {
+            // ignore
+          }
+        }
+
         isPlayerVerified = false;
         setFieldError("player", "");
+        setProfileCard(null);
+        showManualFallback(false);
         setVerifyFeedback("", "");
         updateSummary();
+
+        // Détection automatique dès que l'UID atteint 8 à 14 chiffres
+        if (/^[0-9]{8,14}$/.test(raw) && raw !== lastLookedUpUid) {
+          autoLookupTimer = setTimeout(function () {
+            handleVerifyPlayerId({ silent: true });
+          }, AUTO_LOOKUP_DEBOUNCE_MS);
+        }
+      });
+
+      playerInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (autoLookupTimer) {
+            clearTimeout(autoLookupTimer);
+            autoLookupTimer = null;
+          }
+          handleVerifyPlayerId({ silent: false });
+        }
       });
     }
 
@@ -571,38 +1216,98 @@
 
       const submitBtn = byId("topupSubmitBtn");
       const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
-      const originalLabel = labelSpan ? labelSpan.textContent : "Commander maintenant";
+      const isMonCash = selectedPaymentMethod === "moncash";
       if (submitBtn) submitBtn.disabled = true;
-      if (labelSpan) labelSpan.textContent = "Enregistrement en cours...";
+      if (labelSpan) {
+        labelSpan.textContent = isMonCash
+          ? "Préparation MonCash..."
+          : "Enregistrement en cours...";
+      }
 
       try {
         const uid = byId("player").value.trim();
+        const nickname = getEffectiveNickname();
+        const packToOrder = selectedPack;
         saveLastPlayerId(uid);
+        if (nickname) {
+          saveCachedProfile(uid, {
+            uid: uid,
+            nickname: nickname,
+            region: detectedProfile ? detectedProfile.region : null,
+            level: detectedProfile ? detectedProfile.level : null,
+            source: detectedProfile ? detectedProfile.source : "manual",
+          });
+        }
 
         const pkgText =
-          selectedPack.title +
+          packToOrder.title +
           " (" +
-          selectedPack.breakdown +
+          packToOrder.breakdown +
           ") — " +
-          formatGds(selectedPack.priceGds);
+          formatGds(packToOrder.priceGds);
+
+        const rawNote = byId("topupNote") ? byId("topupNote").value.trim() : "";
+        const combinedNote = nickname
+          ? "Pseudo Free Fire : " + nickname + (rawNote ? " | " + rawNote : "")
+          : rawNote;
 
         const result = await global.AYZENO.storage.submitOrder({
           type: "Gaming Top-Up",
           service_type: "gaming_topup",
           game: "Free Fire",
           package: pkgText,
-          priceGds: selectedPack.priceGds,
-          diamonds: selectedPack.totalDiamonds,
+          packId: packToOrder.id,
+          priceGds: packToOrder.priceGds,
+          diamonds: packToOrder.totalDiamonds,
           player: uid,
+          playerNickname: nickname,
+          paymentMethod: selectedPaymentMethod,
+          paymentStatus: "en_attente",
           contact: byId("contact").value.trim(),
-          note: byId("topupNote").value.trim(),
+          note: combinedNote,
         });
 
-        renderConfirmation(result);
+        let moncashInfo = null;
+        if (isMonCash) {
+          if (labelSpan) labelSpan.textContent = "Connexion à MonCash...";
+          try {
+            const mcRes = await startMonCashPayment(result.order.reference, packToOrder.id);
+            if (mcRes.ok && mcRes.data && mcRes.data.redirectUrl) {
+              try {
+                global.sessionStorage.setItem(PENDING_MONCASH_KEY, result.order.reference);
+              } catch {
+                // ignore
+              }
+              if (global.AYZENO.views && global.AYZENO.views.showToast) {
+                global.AYZENO.views.showToast("Redirection vers MonCash Digicel...", true);
+              }
+              global.location.assign(mcRes.data.redirectUrl);
+              return;
+            }
+            if (mcRes.data && mcRes.data.code === "MONCASH_NOT_CONFIGURED") {
+              moncashInfo = { notConfigured: true };
+            } else {
+              moncashInfo = {
+                error: (mcRes.data && (mcRes.data.error || mcRes.data.message)) || "Erreur MonCash",
+                packId: packToOrder.id,
+              };
+            }
+          } catch {
+            moncashInfo = {
+              error: "Connexion réseau interrompue",
+              packId: packToOrder.id,
+            };
+          }
+        }
+
+        renderConfirmation(result, moncashInfo);
         form.reset();
         const gameInput = byId("game");
         if (gameInput) gameInput.value = "Free Fire";
         isPlayerVerified = false;
+        lastLookedUpUid = "";
+        setProfileCard(null);
+        showManualFallback(false);
         setVerifyFeedback("", "");
         selectPack(null);
 
@@ -611,7 +1316,7 @@
         }
       } finally {
         if (submitBtn) submitBtn.disabled = false;
-        if (labelSpan) labelSpan.textContent = originalLabel;
+        updateSummary();
       }
     });
 

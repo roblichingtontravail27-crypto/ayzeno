@@ -288,6 +288,10 @@
         row.game,
         row.package_label,
         row.player_id,
+        row.player_nickname,
+        row.payment_method,
+        row.payment_status,
+        row.moncash_tx_id,
         row.full_name,
         row.email,
         row.country,
@@ -372,6 +376,20 @@
         details.appendChild(createKv("Jeu", row.game));
         details.appendChild(createKv("Recharge souhaitée", row.package_label));
         details.appendChild(createKv("ID joueur", row.player_id));
+        if (row.player_nickname) {
+          details.appendChild(createKv("Nom du compte", row.player_nickname));
+        }
+        details.appendChild(
+          createKv(
+            "Paiement",
+            (row.payment_method === "moncash" ? "MonCash" : "Commande rapide") +
+              (row.amount_gds ? " • " + row.amount_gds + " GDS" : "") +
+              (row.payment_status === "paye" ? " (Payé ✓)" : " (En attente)")
+          )
+        );
+        if (row.moncash_tx_id) {
+          details.appendChild(createKv("Transaction MonCash", row.moncash_tx_id));
+        }
         details.appendChild(createKv("Téléphone / WhatsApp", row.phone));
       }
       if (row.note) {
@@ -615,6 +633,11 @@
         "Jeu",
         "Recharge",
         "ID Joueur",
+        "Nom du compte",
+        "Paiement",
+        "Montant GDS",
+        "Statut paiement",
+        "Transaction MonCash",
         "Nom complet",
         "Email",
         "Pays",
@@ -631,6 +654,11 @@
           r.game || "",
           r.package_label || "",
           r.player_id || "",
+          r.player_nickname || "",
+          r.payment_method || "manuel",
+          r.amount_gds || "",
+          r.payment_status || "en_attente",
+          r.moncash_tx_id || "",
           r.full_name || "",
           r.email || "",
           r.country || "",

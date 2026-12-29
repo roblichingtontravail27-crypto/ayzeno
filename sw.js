@@ -3,7 +3,7 @@
  * Permet l'installation native PWA sur Android, Chrome et Edge tout en servant
  * toujours la version la plus récente en ligne (sans bloquer Supabase).
  */
-const CACHE_NAME = "ayzeno-pwa-v5";
+const CACHE_NAME = "ayzeno-pwa-v6";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -72,8 +72,9 @@ self.addEventListener("fetch", function (event) {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Ne jamais mettre en cache les appels API externes (Supabase, Google Fonts, etc.)
+  // Ne jamais mettre en cache les appels API (Supabase, /api/* Vercel, etc.)
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
     fetch(req)

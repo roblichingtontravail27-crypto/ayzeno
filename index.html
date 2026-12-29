@@ -33,6 +33,15 @@
   <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/auth.css">
   <link rel="stylesheet" href="css/admin.css">
+
+  <script>
+    window.__ayzenoDeferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      window.__ayzenoDeferredPrompt = event;
+      window.dispatchEvent(new CustomEvent("ayzeno:pwa-ready"));
+    });
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Aller au contenu principal</a>
@@ -102,7 +111,7 @@
                   <path d="m7 10 5 5 5-5"></path>
                   <path d="M5 21h14"></path>
                 </svg>
-                <span>Télécharger l’app</span>
+                <span>Installer l’app</span>
               </button>
             </div>
             <div class="hero-highlights" aria-label="Points clés AYZENO">
@@ -422,6 +431,11 @@
             <input type="hidden" id="game" name="game" value="Free Fire">
             <input type="hidden" id="package" name="package" value="">
             <input type="hidden" id="packagePrice" name="packagePrice" value="">
+            <input type="hidden" id="playerNickname" name="playerNickname" value="">
+            <input type="hidden" id="paymentMethod" name="paymentMethod" value="moncash">
+
+            <!-- Bandeau de retour paiement MonCash -->
+            <div class="ff-moncash-return" id="moncashReturnBanner" role="status" aria-live="polite" hidden></div>
 
             <!-- ÉTAPE 1 : ID JOUEUR -->
             <div class="ff-step-card">
@@ -450,6 +464,26 @@
               </div>
 
               <div class="ff-id-status" id="playerVerifyStatus" role="status" aria-live="polite" hidden></div>
+
+              <div class="ff-profile-card" id="playerProfileCard" role="status" aria-live="polite" hidden>
+                <div class="ff-profile-avatar" id="playerProfileAvatar" aria-hidden="true">FF</div>
+                <div class="ff-profile-info">
+                  <div class="ff-profile-name-row">
+                    <strong class="ff-profile-name" id="playerProfileName">—</strong>
+                    <span class="ff-profile-badge" id="playerProfileBadge">Compte détecté ✓</span>
+                  </div>
+                  <span class="ff-profile-meta" id="playerProfileMeta">UID —</span>
+                </div>
+              </div>
+
+              <div class="ff-nickname-fallback" id="playerNicknameFallback" hidden>
+                <label class="ff-fallback-label" for="manualNickname">Pseudo Free Fire (optionnel — pour double vérification) :</label>
+                <div class="ff-fallback-row">
+                  <input id="manualNickname" name="manualNickname" type="text" maxlength="40" autocomplete="off" placeholder="Ex. ProGamer_HT">
+                  <button type="button" class="btn btn-secondary btn-sm" id="saveManualNicknameBtn">Confirmer</button>
+                </div>
+              </div>
+
               <span class="field-error" id="playerError" role="alert" hidden></span>
 
               <div class="ff-delivery-bar">
@@ -472,14 +506,40 @@
               <span class="field-error" id="packageError" role="alert" hidden></span>
             </div>
 
-            <!-- ÉTAPE 3 : CONTACT & CONFIRMATION -->
+            <!-- ÉTAPE 3 : PAIEMENT (MONCASH) & CONTACT -->
             <div class="ff-step-card">
               <div class="ff-step-head">
                 <span class="ff-step-num" aria-hidden="true">3</span>
                 <div class="ff-step-title-wrap">
-                  <h2 class="ff-step-title">Contact de suivi</h2>
-                  <span class="ff-step-sub">Pour confirmer ta commande et le règlement en GDS</span>
+                  <h2 class="ff-step-title">Paiement &amp; Contact</h2>
+                  <span class="ff-step-sub">Choisis MonCash (Digicel) ou la validation rapide avec l’équipe AYZENO</span>
                 </div>
+              </div>
+
+              <div class="ff-payment-grid" id="paymentMethodGroup" role="radiogroup" aria-label="Choisir le moyen de paiement">
+                <button type="button" class="ff-payment-card is-selected" data-pay-method="moncash" role="radio" aria-checked="true">
+                  <span class="ff-payment-check" aria-hidden="true">✓</span>
+                  <div class="ff-payment-head">
+                    <span class="ff-moncash-mark" aria-hidden="true">MC</span>
+                    <div class="ff-payment-title-wrap">
+                      <strong>MonCash</strong>
+                      <span>Paiement mobile Digicel (GDS)</span>
+                    </div>
+                  </div>
+                  <span class="ff-payment-pill" id="moncashStatusBadge">API prête à activer</span>
+                </button>
+
+                <button type="button" class="ff-payment-card" data-pay-method="manuel" role="radio" aria-checked="false">
+                  <span class="ff-payment-check" aria-hidden="true">✓</span>
+                  <div class="ff-payment-head">
+                    <span class="ff-manual-mark" aria-hidden="true">⚡</span>
+                    <div class="ff-payment-title-wrap">
+                      <strong>Commande rapide</strong>
+                      <span>Confirmation par WhatsApp / Téléphone</span>
+                    </div>
+                  </div>
+                  <span class="ff-payment-pill is-ready">Disponible 24/7</span>
+                </button>
               </div>
 
               <div class="fields">
@@ -490,8 +550,8 @@
                 </div>
 
                 <div class="field">
-                  <label for="topupNote">Pseudo ou note (facultatif)</label>
-                  <input id="topupNote" name="topupNote" type="text" placeholder="Ex. Mon pseudo en jeu">
+                  <label for="topupNote">Note supplémentaire (facultatif)</label>
+                  <input id="topupNote" name="topupNote" type="text" placeholder="Ex. Précision sur la commande">
                 </div>
               </div>
             </div>
@@ -502,11 +562,11 @@
                 <span class="ff-checkout-label" id="checkoutPackLabel">Choisis un montant</span>
                 <strong class="ff-checkout-price" id="checkoutPackPrice">— GDS</strong>
               </div>
-              <button class="btn btn-primary ff-checkout-btn" id="topupSubmitBtn" type="submit">
+              <button class="btn btn-primary ff-checkout-btn is-moncash" id="topupSubmitBtn" type="submit">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 </svg>
-                <span>Commander maintenant</span>
+                <span>Payer avec MonCash</span>
               </button>
             </div>
           </form>
@@ -536,6 +596,14 @@
             <div class="summary-row">
               <dt>ID joueur</dt>
               <dd id="sumPlayer" class="is-empty">Non renseigné</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Nom du compte</dt>
+              <dd id="sumNickname" class="is-empty">En attente de détection</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Paiement</dt>
+              <dd id="sumPayment">MonCash (Digicel)</dd>
             </div>
             <div class="summary-row">
               <dt>Contact</dt>

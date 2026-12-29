@@ -143,6 +143,14 @@
       game: entry.game || "",
       package_label: entry.package || "",
       player_id: entry.player || "",
+      player_nickname: entry.playerNickname || null,
+      payment_method: entry.paymentMethod === "moncash" ? "moncash" : "manuel",
+      amount_gds:
+        Number.isFinite(Number(entry.priceGds)) && Number(entry.priceGds) > 0
+          ? Math.round(Number(entry.priceGds))
+          : null,
+      payment_status: entry.paymentStatus || "en_attente",
+      moncash_tx_id: entry.moncashTxId || null,
       consent: false,
       user_id: userId || null,
     };
@@ -350,6 +358,11 @@
       base.game = row.game || "";
       base.package = row.package_label || "";
       base.player = row.player_id || "";
+      base.playerNickname = row.player_nickname || "";
+      base.paymentMethod = row.payment_method || "manuel";
+      base.priceGds = row.amount_gds || null;
+      base.paymentStatus = row.payment_status || "en_attente";
+      base.moncashTxId = row.moncash_tx_id || "";
       base.contact = row.phone || "";
     }
 
@@ -418,6 +431,7 @@
     generateReference,
     getOrders,
     saveOrder,
+    updateOrderByReference,
     submitOrder,
     retrySyncOrder,
     fetchUserOrdersFromSupabase,

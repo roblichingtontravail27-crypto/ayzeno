@@ -1,0 +1,183 @@
+/**
+ * AYZENO — Helper serveur Digicel MonCash Business REST API v1
+ * Les identifiants (MONCASH_CLIENT_ID, MONCASH_CLIENT_SECRET) ne quittent JAMAIS le serveur.
+ */
+
+const MONCASH_TIMEOUT_MS = 8000;
+
+// Grille tarifaire officielle Free Fire (source d'autorité serveur en Gourdes GDS)
+export const OFFICIAL_FREE_FIRE_PACKS = Object.freeze({
+  "ff-110": { title: "110 Diamants", priceGds: 145 },
+  "ff-341": { title: "341 Diamants", priceGds: 450 },
+  "ff-572": { title: "572 Diamants", priceGds: 750 },
+  "ff-1166": { title: "1 166 Diamants", priceGds: 1530 },
+  "ff-2398": { title: "2 398 Diamants", priceGds: 3150 },
+  "ff-6160": { title: "6 160 Diamants", priceGds: 8090 },
+});
+
+export function getMonCashConfig() {
+  const clientId = (process.env.MONCASH_CLIENT_ID || "").trim();
+  const clientSecret = (process.env.MONCASH_CLIENT_SECRET || "").trim();
+  const rawMode = (process.env.MONCASH_MODE || "sandbox").trim().toLowerCase();
+  const mode = rawMode === "live" || rawMode === "production" ? "live" : "sandbox";
+
+  const isLive = mode === "live";
+  const apiBase = isLive
+    ? "https://moncashbutton.digicelgroup.com/Api"
+    : "https://sandbox.moncashbutton.digicelgroup.com/Api";
+  const gatewayBase = isLive
+    ? "https://moncashbutton.digicelgroup.com/Moncash-middleware"
+    : "https://sandbox.moncashbutton.digicelgroup.com/Moncash-middleware";
+
+  return {
+    configured: Boolean(clientId && clientSecret),
+    mode,
+    apiBase,
+    gatewayBase,
+    clientId,
+    clientSecret,
+  };
+}
+
+export async function getMonCashAccessToken(cfg) {
+  const credentials = Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString("base64");
+  const response = await fetch(`${cfg.apiBase}/oauth/token`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: `Basic ${credentials}`,
+    },
+    body: "scope=read,write&grant_type=client_credentials",
+    signal: AbortSignal.timeout(MONCASH_TIMEOUT_MS),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || !data.access_token) {
+    const errDetail = data?.error_description || data?.message || `HTTP ${response.status}`;
+    throw new Error(`MonCash OAuth échoué (${errDetail})`);
+  }
+
+  return data.access_token;
+}
+
+export async function createMonCashPayment(cfg, accessToken, { orderId, amountGds }) {
+  const response = await fetch(`${cfg.apiBase}/v1/CreatePayment`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      amount: Number(amountGds),
+      orderId: String(orderId),
+    }),
+    signal: AbortSignal.timeout(MONCASH_TIMEOUT_MS),
+  });
+
+  const data = await response.json().catch(() => null);
+  const paymentToken = data?.payment_token?.token || "";
+  if (!response.ok || !paymentToken) {
+    const errDetail = data?.message || data?.error || `HTTP ${response.status}`;
+    throw new Error(`MonCash CreatePayment échoué (${errDetail})`);
+  }
+
+  return {
+    token: paymentToken,
+    expiresAt: data?.payment_token?.expired || null,
+    redirectUrl: `${cfg.gatewayBase}/Payment/Redirect?token=${encodeURIComponent(paymentToken)}`,
+  };
+}
+
+export async function retrieveMonCashPayment(cfg, accessToken, { transactionId, orderId }) {
+  const byTx = Boolean(transactionId);
+  const endpoint = byTx
+    ? `${cfg.apiBase}/v1/RetrieveTransactionPayment`
+    : `${cfg.apiBase}/v1/RetrieveOrderPayment`;
+  const payload = byTx
+    ? { transactionId: String(transactionId) }
+    : { orderId: String(orderId) };
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(MONCASH_TIMEOUT_MS),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    return {
+      found: false,
+      paid: false,
+      rawStatus: response.status,
+      message: data?.message || `HTTP ${response.status}`,
+    };
+  }
+
+  const payment = data.payment || data;
+  const msg = String(payment?.message || data?.message || "").toLowerCase();
+  const paid = msg === "successful" || msg === "success";
+
+  return {
+    found: true,
+    paid,
+    reference: payment?.reference ? String(payment.reference) : orderId || null,
+    transactionId: payment?.transaction_id ? String(payment.transaction_id) : transactionId || null,
+    amountGds: Number.isFinite(Number(payment?.cost)) ? Number(payment.cost) : null,
+    payer: payment?.payer ? String(payment.payer) : null,
+    message: payment?.message || null,
+  };
+}
+
+export async function markOrderPaidInSupabase({ reference, transactionId }) {
+  const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!supabaseUrl || !serviceKey || !reference) {
+    return false;
+  }
+
+  try {
+    const endpoint = `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}`;
+    const response = await fetch(endpoint, {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        payment_method: "moncash",
+        payment_status: "paye",
+        moncash_tx_id: transactionId || null,
+        status: "en_cours",
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (!response.ok) {
+      console.error("[moncash] Supabase PATCH failed:", response.status);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[moncash] Supabase PATCH error:", err?.message || err);
+    return false;
+  }
+}
+
+export function jsonNoStore(body, status = 200) {
+  return Response.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
