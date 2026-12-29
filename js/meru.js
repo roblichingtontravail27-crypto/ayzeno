@@ -1,16 +1,34 @@
 /**
- * AYZENO — Module Demande de Carte de Débit Meru (Étape 4)
- * Aperçu interactif en temps réel de la carte Meru (sans données sensibles),
- * validation inline complète, référence unique AYZ-MRU-..., copie du récapitulatif
- * et synchronisation Supabase / localStorage.
+ * AYZENO — Module Carte de Débit Meru (2 parties : Création 2 000 GDS & Recharge GDS)
+ * - Onglet 1 : Demande de création de carte Meru (prix du service fixe : 2 000 GDS)
+ * - Onglet 2 : Recharge de carte Meru (Option B : montant libre en Gourdes, min. 500 GDS)
+ * - Aperçu 3D interactif de la carte Meru (zéro donnée bancaire sensible)
+ * - Paiement MonCash Business API (prêt dès configuration des clés) ou Commande rapide WhatsApp
+ * - Synchronisation Supabase / localStorage + suivi dans Mon compte & Tableau Admin
  */
 (function (global) {
   "use strict";
 
-  let lastMeruSummaryText = "";
+  const CREATE_SERVICE_PRICE_GDS = 2000;
+  const RECHARGE_MIN_GDS = 500;
+  const RECHARGE_MAX_GDS = 500000;
+  const PENDING_MONCASH_KEY = "ayzenoPendingMonCashRef";
+  const PENDING_SERVICE_KEY = "ayzenoPendingMonCashService";
+
+  let activeTab = "create";
+  let createPaymentMethod = "moncash";
+  let rechargePaymentMethod = "moncash";
+  let moncashStatus = { checked: false, configured: false, mode: "sandbox" };
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function formatGds(amount) {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+      return "— GDS";
+    }
+    return Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
   }
 
   function copyToClipboard(text) {
@@ -43,23 +61,282 @@
     badge.classList.toggle("is-cloud", cloud);
   }
 
+  function parseRechargeAmount() {
+    const input = byId("meruRechargeAmount");
+    if (!input) return NaN;
+    const raw = input.value.trim();
+    if (!raw) return NaN;
+    const num = Math.round(Number(raw));
+    return Number.isFinite(num) ? num : NaN;
+  }
+
   function updateCardPreview() {
+    const tagEl = byId("cardPreviewTag");
     const nameEl = byId("cardPreviewName");
     const countryEl = byId("cardPreviewCountry");
     const purposeEl = byId("cardPreviewPurpose");
+
+    if (activeTab === "recharge") {
+      const rName = byId("meruRechargeName") ? byId("meruRechargeName").value.trim() : "";
+      const rAmount = parseRechargeAmount();
+      if (tagEl) tagEl.textContent = "AYZENO • RECHARGE MERU";
+      if (nameEl) nameEl.textContent = rName ? rName.toUpperCase() : "VOTRE NOM";
+      if (countryEl) {
+        countryEl.textContent =
+          Number.isFinite(rAmount) && rAmount > 0 ? formatGds(rAmount) : "GDS";
+      }
+      if (purposeEl) purposeEl.textContent = "RECHARGE GDS";
+      return;
+    }
 
     const fullName = byId("fullName") ? byId("fullName").value.trim() : "";
     const country = byId("country") ? byId("country").value.trim() : "";
     const purpose = byId("cardPurpose") ? byId("cardPurpose").value.trim() : "";
 
-    if (nameEl) {
-      nameEl.textContent = fullName ? fullName.toUpperCase() : "VOTRE NOM";
+    if (tagEl) tagEl.textContent = "AYZENO • CRÉATION 2 000 GDS";
+    if (nameEl) nameEl.textContent = fullName ? fullName.toUpperCase() : "VOTRE NOM";
+    if (countryEl) countryEl.textContent = country ? country.toUpperCase() : "HAÏTI";
+    if (purposeEl) purposeEl.textContent = purpose ? purpose.toUpperCase() : "DEBIT CARD";
+  }
+
+  function updateRechargePriceDisplay() {
+    const priceEl = byId("meruRechargePriceDisplay");
+    const labelEl = byId("meruRechargeLabel");
+    const amount = parseRechargeAmount();
+    const valid = Number.isFinite(amount) && amount >= RECHARGE_MIN_GDS && amount <= RECHARGE_MAX_GDS;
+
+    if (priceEl) {
+      priceEl.textContent = Number.isFinite(amount) && amount > 0 ? formatGds(amount) : "— GDS";
     }
-    if (countryEl) {
-      countryEl.textContent = country ? country.toUpperCase() : "HAÏTI";
+    if (labelEl) {
+      labelEl.textContent = valid
+        ? "Recharge carte Meru • " + formatGds(amount)
+        : "Recharge carte Meru (min. 500 GDS)";
     }
-    if (purposeEl) {
-      purposeEl.textContent = purpose ? purpose.toUpperCase() : "DEBIT CARD";
+  }
+
+  function updatePaymentButtons() {
+    const createBtn = byId("meruSubmitBtn");
+    const createSpan = createBtn ? createBtn.querySelector("span") : null;
+    if (createBtn && !createBtn.disabled) {
+      const isMc = createPaymentMethod === "moncash";
+      createBtn.classList.toggle("is-moncash", isMc);
+      if (createSpan) {
+        createSpan.textContent = isMc
+          ? "Payer 2 000 GDS avec MonCash"
+          : "Envoyer ma demande (2 000 GDS)";
+      }
+    }
+
+    const rechargeBtn = byId("meruRechargeSubmitBtn");
+    const rechargeSpan = rechargeBtn ? rechargeBtn.querySelector("span") : null;
+    if (rechargeBtn && !rechargeBtn.disabled) {
+      const isMc = rechargePaymentMethod === "moncash";
+      rechargeBtn.classList.toggle("is-moncash", isMc);
+      if (rechargeSpan) {
+        rechargeSpan.textContent = isMc
+          ? "Payer la recharge avec MonCash"
+          : "Envoyer la demande de recharge";
+      }
+    }
+  }
+
+  function switchTab(tabName) {
+    activeTab = tabName === "recharge" ? "recharge" : "create";
+
+    const createPanel = byId("meruCreatePanel");
+    const rechargePanel = byId("meruRechargePanel");
+    if (createPanel) createPanel.hidden = activeTab !== "create";
+    if (rechargePanel) rechargePanel.hidden = activeTab !== "recharge";
+
+    document.querySelectorAll("#meruModeTabs [data-meru-tab]").forEach(function (btn) {
+      const isMatch = btn.dataset.meruTab === activeTab;
+      btn.classList.toggle("is-active", isMatch);
+      btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
+
+    updateCardPreview();
+  }
+
+  function selectPaymentMethod(scope, method) {
+    const safeMethod = method === "manuel" ? "manuel" : "moncash";
+    if (scope === "recharge") {
+      rechargePaymentMethod = safeMethod;
+      const hidden = byId("meruRechargePaymentMethod");
+      if (hidden) hidden.value = safeMethod;
+    } else {
+      createPaymentMethod = safeMethod;
+      const hidden = byId("meruCreatePaymentMethod");
+      if (hidden) hidden.value = safeMethod;
+    }
+
+    const groupSelector =
+      scope === "recharge" ? "#meruRechargePaymentGroup" : "#meruCreatePaymentGroup";
+    document.querySelectorAll(groupSelector + " [data-meru-pay]").forEach(function (card) {
+      const match = card.dataset.meruPay === safeMethod;
+      card.classList.toggle("is-selected", match);
+      card.setAttribute("aria-checked", match ? "true" : "false");
+    });
+
+    updatePaymentButtons();
+  }
+
+  async function refreshMonCashStatus() {
+    try {
+      const response = await global.fetch("/api/moncash-create-payment", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      moncashStatus = {
+        checked: true,
+        configured: Boolean(data && data.configured),
+        mode: data && data.mode === "live" ? "live" : "sandbox",
+      };
+    } catch {
+      moncashStatus = { checked: true, configured: false, mode: "sandbox" };
+    }
+
+    document.querySelectorAll("[data-meru-mc-badge]").forEach(function (badge) {
+      badge.classList.remove("is-live", "is-sandbox");
+      if (moncashStatus.configured && moncashStatus.mode === "live") {
+        badge.textContent = "Paiement direct actif ✓";
+        badge.classList.add("is-live");
+      } else if (moncashStatus.configured) {
+        badge.textContent = "Mode test Sandbox actif";
+        badge.classList.add("is-sandbox");
+      } else {
+        badge.textContent = "API prête à activer";
+      }
+    });
+  }
+
+  async function startMonCashPayment(reference, packId, amountGds) {
+    const response = await global.fetch("/api/moncash-create-payment", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        reference: reference,
+        packId: packId,
+        amountGds: amountGds,
+      }),
+    });
+
+    const data = await response.json().catch(function () {
+      return null;
+    });
+
+    return {
+      status: response.status,
+      ok: Boolean(response.ok && data && data.ok),
+      data: data || {},
+    };
+  }
+
+  function showMeruReturnBanner(type, text) {
+    const banner = byId("meruMoncashReturnBanner");
+    if (!banner) return;
+    banner.classList.remove("is-paid", "is-warn");
+    if (type === "paid") banner.classList.add("is-paid");
+    if (type === "warn") banner.classList.add("is-warn");
+    banner.textContent = text;
+    banner.hidden = false;
+  }
+
+  async function checkMeruMonCashReturnUrl() {
+    const params = new URLSearchParams(global.location.search || "");
+    const transactionId = (
+      params.get("transactionId") ||
+      params.get("transaction_id") ||
+      ""
+    ).trim();
+    const orderId = (params.get("orderId") || params.get("reference") || "").trim();
+    const isReturn = Boolean(transactionId || params.get("moncash_return"));
+
+    if (!isReturn) return;
+
+    let pendingRef = orderId;
+    let pendingService = "";
+    try {
+      if (!pendingRef) pendingRef = global.sessionStorage.getItem(PENDING_MONCASH_KEY) || "";
+      pendingService = global.sessionStorage.getItem(PENDING_SERVICE_KEY) || "";
+    } catch {
+      // ignore
+    }
+
+    if (pendingService !== "meru" && !/^AYZ-MRU-/i.test(pendingRef)) {
+      return;
+    }
+
+    if (global.AYZENO && global.AYZENO.router && global.AYZENO.router.navigate) {
+      global.AYZENO.router.navigate("meru");
+    } else if (global.location.hash !== "#meru") {
+      global.location.hash = "#meru";
+    }
+
+    showMeruReturnBanner("loading", "Vérification de ton paiement MonCash Meru en cours...");
+
+    try {
+      const qs = new URLSearchParams();
+      if (transactionId) qs.set("transactionId", transactionId);
+      if (pendingRef) qs.set("orderId", pendingRef);
+
+      const response = await global.fetch("/api/moncash-verify?" + qs.toString(), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json().catch(function () {
+        return null;
+      });
+
+      if (response.ok && data && data.paid) {
+        const ref = data.reference || pendingRef || "ta demande Meru";
+        const tx = data.transactionId || transactionId || "";
+        if (ref && global.AYZENO.storage && global.AYZENO.storage.updateOrderByReference) {
+          global.AYZENO.storage.updateOrderByReference(ref, {
+            paymentMethod: "moncash",
+            paymentStatus: "paye",
+            moncashTxId: tx,
+            status: "Payé via MonCash ✓ (en cours de traitement)",
+          });
+        }
+        try {
+          global.sessionStorage.removeItem(PENDING_MONCASH_KEY);
+          global.sessionStorage.removeItem(PENDING_SERVICE_KEY);
+        } catch {
+          // ignore
+        }
+        showMeruReturnBanner(
+          "paid",
+          "✓ Paiement MonCash confirmé ! Dossier Meru " +
+            ref +
+            (tx ? " • Transaction MonCash #" + tx : "") +
+            (data.amountGds ? " (" + formatGds(data.amountGds) + ")" : "") +
+            ". Notre équipe traite ta demande."
+        );
+        if (global.AYZENO.views && global.AYZENO.views.renderOrders) {
+          global.AYZENO.views.renderOrders();
+        }
+      } else {
+        showMeruReturnBanner(
+          "warn",
+          (data && (data.message || data.error)) ||
+            "Le paiement MonCash n’a pas encore été confirmé. Consulte ta demande dans Mon compte ou contacte le support AYZENO."
+        );
+      }
+    } catch {
+      showMeruReturnBanner(
+        "warn",
+        "Impossible de joindre le serveur de vérification MonCash pour le moment. Ta demande reste enregistrée dans Mon compte."
+      );
+    } finally {
+      if (global.history && global.history.replaceState) {
+        global.history.replaceState({}, "", global.location.pathname + "#meru");
+      }
     }
   }
 
@@ -80,7 +357,11 @@
       card.style.setProperty("--glare-x", Math.round(px * 100) + "%");
       card.style.setProperty("--glare-y", Math.round(py * 100) + "%");
       card.style.transform =
-        "perspective(900px) rotateX(" + rotateX.toFixed(2) + "deg) rotateY(" + rotateY.toFixed(2) + "deg)";
+        "perspective(900px) rotateX(" +
+        rotateX.toFixed(2) +
+        "deg) rotateY(" +
+        rotateY.toFixed(2) +
+        "deg)";
     });
 
     card.addEventListener("mouseleave", function () {
@@ -112,7 +393,7 @@
     }
   }
 
-  function validateForm() {
+  function validateCreateForm() {
     let firstInvalid = null;
 
     function mark(fieldId, msg) {
@@ -145,7 +426,52 @@
     const consent = byId("consent").checked;
     mark(
       "consent",
-      consent ? "" : "Tu dois confirmer ton accord pour envoyer cette demande de contact."
+      consent ? "" : "Tu dois confirmer ton accord pour envoyer cette demande."
+    );
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function validateRechargeForm() {
+    let firstInvalid = null;
+
+    function mark(fieldId, msg) {
+      setFieldError(fieldId, msg);
+      if (msg && !firstInvalid) {
+        firstInvalid = byId(fieldId);
+      }
+    }
+
+    const name = byId("meruRechargeName").value.trim();
+    mark("meruRechargeName", name.length >= 3 ? "" : "Saisis le nom du titulaire (minimum 3 caractères).");
+
+    const account = byId("meruRechargeAccount").value.trim();
+    const accountValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(account);
+    mark("meruRechargeAccount", accountValid ? "" : "Saisis l’adresse e-mail de ton compte Meru.");
+
+    const amount = parseRechargeAmount();
+    const amountValid =
+      Number.isFinite(amount) && amount >= RECHARGE_MIN_GDS && amount <= RECHARGE_MAX_GDS;
+    mark(
+      "meruRechargeAmount",
+      amountValid
+        ? ""
+        : "Saisis un montant valide entre " +
+            formatGds(RECHARGE_MIN_GDS) +
+            " et " +
+            formatGds(RECHARGE_MAX_GDS) +
+            "."
+    );
+
+    const phone = byId("meruRechargePhone").value.trim();
+    const digits = phone.replace(/\D/g, "");
+    mark(
+      "meruRechargePhone",
+      digits.length >= 8 ? "" : "Saisis un numéro Téléphone / WhatsApp valide (ex. +509 ...)."
     );
 
     if (firstInvalid) {
@@ -156,28 +482,34 @@
   }
 
   function buildCopyableText(order) {
+    const isRecharge = order.meruAction === "recharge";
     const lines = [
-      "AYZENO — Demande de Carte de Débit Meru",
+      isRecharge ? "AYZENO — Recharge de Carte Meru" : "AYZENO — Création de Carte de Débit Meru",
       "Référence : " + order.reference,
-      "Nom complet : " + order.name,
+      "Service : " + (order.package || order.type),
+      "Nom du titulaire : " + order.name,
       "Téléphone / WhatsApp : " + order.phone,
-      "E-mail : " + order.email,
-      "Pays : " + order.country,
-      "Utilisation prévue : " + order.purpose,
+      "E-mail / Compte Meru : " + order.email,
     ];
-    if (order.note) {
-      lines.push("Note : " + order.note);
-    }
+    if (!isRecharge && order.country) lines.push("Pays : " + order.country);
+    if (!isRecharge && order.purpose) lines.push("Utilisation prévue : " + order.purpose);
+    if (order.priceGds) lines.push("Montant : " + formatGds(order.priceGds));
+    lines.push(
+      "Paiement : " +
+        (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)")
+    );
+    if (order.note) lines.push("Note : " + order.note);
     lines.push("Date : " + order.date);
     return lines.join("\n");
   }
 
-  function renderConfirmation(result) {
-    const box = byId("meruSuccess");
+  function renderConfirmation(boxId, result, moncashInfo) {
+    const box = byId(boxId);
     if (!box) return;
 
     const order = result.order;
-    lastMeruSummaryText = buildCopyableText(order);
+    const mc = moncashInfo || null;
+    const summaryText = buildCopyableText(order);
 
     box.textContent = "";
 
@@ -188,9 +520,15 @@
     top.className = "confirmation-top";
 
     const heading = document.createElement("strong");
-    heading.textContent = result.synced
-      ? "Demande Meru envoyée et enregistrée dans Supabase !"
-      : "Demande Meru enregistrée sur cet appareil";
+    if (mc && mc.notConfigured) {
+      heading.textContent = "Demande Meru enregistrée — Paiement MonCash à confirmer";
+    } else if (mc && mc.error) {
+      heading.textContent = "Demande Meru enregistrée — Redirection MonCash à réessayer";
+    } else {
+      heading.textContent = result.synced
+        ? "Demande Meru enregistrée dans Supabase !"
+        : "Demande Meru enregistrée sur cet appareil";
+    }
 
     const ref = document.createElement("span");
     ref.className = "ref-badge";
@@ -201,20 +539,70 @@
 
     const detail = document.createElement("p");
     detail.style.margin = "0";
-    detail.textContent = result.synced
-      ? "Merci " + order.name + ". Notre équipe te contactera au " + order.phone + " au sujet des étapes et conditions Meru."
-      : "Demande enregistrée sur cet appareil. Pour le moment, elle n’a pas été transmise à Meru ni à un administrateur." +
-        (result.mode === "error" ? " (Échec d’envoi Supabase, copie conservée localement.)" : "");
+    const serviceDesc = order.package || order.type;
+    if (mc && mc.notConfigured) {
+      detail.textContent =
+        serviceDesc +
+        " pour " +
+        order.name +
+        ". Le paiement automatique MonCash Business sera actif dès que les clés API Digicel seront ajoutées dans Vercel. Ta demande est bien enregistrée et notre équipe te contacte au " +
+        order.phone +
+        " pour finaliser par MonCash.";
+    } else if (mc && mc.error) {
+      detail.textContent =
+        serviceDesc +
+        " pour " +
+        order.name +
+        ". Ta demande est sauvegardée, mais la passerelle MonCash n’a pas répondu (" +
+        mc.error +
+        "). Tu peux réessayer ou finaliser avec notre équipe au " +
+        order.phone +
+        ".";
+    } else {
+      detail.textContent =
+        serviceDesc +
+        " — Merci " +
+        order.name +
+        ". Notre équipe te contacte rapidement au " +
+        order.phone +
+        " pour finaliser ton dossier." +
+        (result.mode === "error" ? " (Copie conservée localement : échec d'envoi Supabase.)" : "");
+    }
 
     const actions = document.createElement("div");
     actions.className = "confirmation-actions";
+
+    if (mc && mc.error && mc.packId) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-primary btn-sm";
+      retryBtn.textContent = "Réessayer MonCash";
+      retryBtn.addEventListener("click", async function () {
+        retryBtn.disabled = true;
+        retryBtn.textContent = "Connexion MonCash...";
+        const retryRes = await startMonCashPayment(order.reference, mc.packId, mc.amountGds);
+        if (retryRes.ok && retryRes.data.redirectUrl) {
+          try {
+            global.sessionStorage.setItem(PENDING_MONCASH_KEY, order.reference);
+            global.sessionStorage.setItem(PENDING_SERVICE_KEY, "meru");
+          } catch {
+            // ignore
+          }
+          global.location.assign(retryRes.data.redirectUrl);
+          return;
+        }
+        retryBtn.disabled = false;
+        retryBtn.textContent = "Réessayer MonCash";
+      });
+      actions.appendChild(retryBtn);
+    }
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "btn btn-secondary btn-sm";
     copyBtn.textContent = "Copier le récapitulatif";
     copyBtn.addEventListener("click", function () {
-      copyToClipboard(lastMeruSummaryText)
+      copyToClipboard(summaryText)
         .then(function () {
           copyBtn.textContent = "Récapitulatif copié ✓";
           if (global.AYZENO.views && global.AYZENO.views.showToast) {
@@ -244,85 +632,231 @@
 
     box.appendChild(wrap);
     box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function processMonCashOrConfirm({
+    boxId,
+    result,
+    isMonCash,
+    packId,
+    amountGds,
+    labelSpan,
+  }) {
+    let moncashInfo = null;
+    if (isMonCash) {
+      if (labelSpan) labelSpan.textContent = "Connexion à MonCash...";
+      try {
+        const mcRes = await startMonCashPayment(result.order.reference, packId, amountGds);
+        if (mcRes.ok && mcRes.data && mcRes.data.redirectUrl) {
+          try {
+            global.sessionStorage.setItem(PENDING_MONCASH_KEY, result.order.reference);
+            global.sessionStorage.setItem(PENDING_SERVICE_KEY, "meru");
+          } catch {
+            // ignore
+          }
+          if (global.AYZENO.views && global.AYZENO.views.showToast) {
+            global.AYZENO.views.showToast("Redirection vers MonCash Digicel...", true);
+          }
+          global.location.assign(mcRes.data.redirectUrl);
+          return true;
+        }
+        if (mcRes.data && mcRes.data.code === "MONCASH_NOT_CONFIGURED") {
+          moncashInfo = { notConfigured: true };
+        } else {
+          moncashInfo = {
+            error: (mcRes.data && (mcRes.data.error || mcRes.data.message)) || "Erreur MonCash",
+            packId: packId,
+            amountGds: amountGds,
+          };
+        }
+      } catch {
+        moncashInfo = {
+          error: "Connexion réseau interrompue",
+          packId: packId,
+          amountGds: amountGds,
+        };
+      }
+    }
+
+    renderConfirmation(boxId, result, moncashInfo);
+    return false;
   }
 
   function init() {
-    const form = byId("meruForm");
-    if (!form) return;
-
-    ["fullName", "meruPhone", "email", "country", "meruNote"].forEach(function (id) {
-      const el = byId(id);
-      if (!el) return;
-      el.addEventListener("input", function () {
-        setFieldError(id, "");
-        updateCardPreview();
+    document.querySelectorAll("#meruModeTabs [data-meru-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        switchTab(btn.dataset.meruTab);
       });
     });
 
-    const purposeSelect = byId("cardPurpose");
-    if (purposeSelect) {
-      purposeSelect.addEventListener("change", function () {
-        setFieldError("cardPurpose", "");
-        updateCardPreview();
+    document.querySelectorAll("[data-meru-pay]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        selectPaymentMethod(card.dataset.meruScope || "create", card.dataset.meruPay);
       });
-    }
+    });
 
-    const consentBox = byId("consent");
-    if (consentBox) {
-      consentBox.addEventListener("change", function () {
-        if (consentBox.checked) {
-          setFieldError("consent", "");
-        }
-      });
-    }
-
-    form.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      if (!validateForm()) return;
-
-      const submitBtn = byId("meruSubmitBtn");
-      const originalLabel = submitBtn ? submitBtn.textContent : "";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Enregistrement en cours...";
-      }
-
-      try {
-        const result = await global.AYZENO.storage.submitOrder({
-          type: "Demande de carte Meru",
-          service_type: "meru_card",
-          name: byId("fullName").value.trim(),
-          phone: byId("meruPhone").value.trim(),
-          email: byId("email").value.trim(),
-          country: byId("country").value.trim(),
-          purpose: byId("cardPurpose").value.trim(),
-          note: byId("meruNote") ? byId("meruNote").value.trim() : "",
-          consent: byId("consent").checked,
+    const createForm = byId("meruForm");
+    if (createForm) {
+      ["fullName", "meruPhone", "email", "country", "meruNote"].forEach(function (id) {
+        const el = byId(id);
+        if (!el) return;
+        el.addEventListener("input", function () {
+          setFieldError(id, "");
+          updateCardPreview();
         });
+      });
 
-        renderConfirmation(result);
-        form.reset();
-        byId("country").value = "Haïti";
-        updateCardPreview();
-        if (global.AYZENO.views) {
-          global.AYZENO.views.updateOrderBadges();
-        }
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalLabel || "Envoyer ma demande Meru";
-        }
+      const purposeSelect = byId("cardPurpose");
+      if (purposeSelect) {
+        purposeSelect.addEventListener("change", function () {
+          setFieldError("cardPurpose", "");
+          updateCardPreview();
+        });
       }
-    });
+
+      const consentBox = byId("consent");
+      if (consentBox) {
+        consentBox.addEventListener("change", function () {
+          if (consentBox.checked) setFieldError("consent", "");
+        });
+      }
+
+      createForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!validateCreateForm()) return;
+
+        const submitBtn = byId("meruSubmitBtn");
+        const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
+        const isMonCash = createPaymentMethod === "moncash";
+
+        if (submitBtn) submitBtn.disabled = true;
+        if (labelSpan) {
+          labelSpan.textContent = isMonCash ? "Préparation MonCash..." : "Enregistrement...";
+        }
+
+        try {
+          const result = await global.AYZENO.storage.submitOrder({
+            type: "Création de carte Meru",
+            service_type: "meru_card",
+            meruAction: "create",
+            package: "Création de carte Meru — " + formatGds(CREATE_SERVICE_PRICE_GDS),
+            priceGds: CREATE_SERVICE_PRICE_GDS,
+            paymentMethod: createPaymentMethod,
+            paymentStatus: "en_attente",
+            name: byId("fullName").value.trim(),
+            phone: byId("meruPhone").value.trim(),
+            email: byId("email").value.trim(),
+            country: byId("country").value.trim(),
+            purpose: byId("cardPurpose").value.trim(),
+            note: byId("meruNote") ? byId("meruNote").value.trim() : "",
+            consent: byId("consent").checked,
+          });
+
+          const redirected = await processMonCashOrConfirm({
+            boxId: "meruSuccess",
+            result: result,
+            isMonCash: isMonCash,
+            packId: "meru-create",
+            amountGds: CREATE_SERVICE_PRICE_GDS,
+            labelSpan: labelSpan,
+          });
+          if (redirected) return;
+
+          createForm.reset();
+          byId("country").value = "Haïti";
+          selectPaymentMethod("create", createPaymentMethod);
+          updateCardPreview();
+          if (global.AYZENO.views) global.AYZENO.views.updateOrderBadges();
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+          updatePaymentButtons();
+        }
+      });
+    }
+
+    const rechargeForm = byId("meruRechargeForm");
+    if (rechargeForm) {
+      ["meruRechargeName", "meruRechargeAccount", "meruRechargeAmount", "meruRechargePhone", "meruRechargeNote"].forEach(
+        function (id) {
+          const el = byId(id);
+          if (!el) return;
+          el.addEventListener("input", function () {
+            setFieldError(id, "");
+            updateRechargePriceDisplay();
+            updateCardPreview();
+          });
+        }
+      );
+
+      rechargeForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!validateRechargeForm()) return;
+
+        const submitBtn = byId("meruRechargeSubmitBtn");
+        const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
+        const isMonCash = rechargePaymentMethod === "moncash";
+        const amountGds = parseRechargeAmount();
+
+        if (submitBtn) submitBtn.disabled = true;
+        if (labelSpan) {
+          labelSpan.textContent = isMonCash ? "Préparation MonCash..." : "Enregistrement...";
+        }
+
+        try {
+          const result = await global.AYZENO.storage.submitOrder({
+            type: "Recharge carte Meru",
+            service_type: "meru_card",
+            meruAction: "recharge",
+            package: "Recharge carte Meru — " + formatGds(amountGds),
+            priceGds: amountGds,
+            paymentMethod: rechargePaymentMethod,
+            paymentStatus: "en_attente",
+            name: byId("meruRechargeName").value.trim(),
+            phone: byId("meruRechargePhone").value.trim(),
+            email: byId("meruRechargeAccount").value.trim(),
+            country: "Haïti",
+            purpose: "Recharge de carte Meru",
+            note: byId("meruRechargeNote") ? byId("meruRechargeNote").value.trim() : "",
+            consent: true,
+          });
+
+          const redirected = await processMonCashOrConfirm({
+            boxId: "meruRechargeSuccess",
+            result: result,
+            isMonCash: isMonCash,
+            packId: "meru-recharge",
+            amountGds: amountGds,
+            labelSpan: labelSpan,
+          });
+          if (redirected) return;
+
+          rechargeForm.reset();
+          selectPaymentMethod("recharge", rechargePaymentMethod);
+          updateRechargePriceDisplay();
+          updateCardPreview();
+          if (global.AYZENO.views) global.AYZENO.views.updateOrderBadges();
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+          updatePaymentButtons();
+        }
+      });
+    }
 
     initCardTilt();
-    updateCardPreview();
+    switchTab("create");
+    selectPaymentMethod("create", "moncash");
+    selectPaymentMethod("recharge", "moncash");
+    updateRechargePriceDisplay();
     updateSyncBadge();
+    refreshMonCashStatus();
+    checkMeruMonCashReturnUrl();
   }
 
   global.AYZENO = global.AYZENO || {};
   global.AYZENO.meru = {
     init,
+    switchTab,
     updateCardPreview,
   };
 })(window);

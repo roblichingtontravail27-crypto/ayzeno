@@ -758,12 +758,17 @@
     if (!isReturn) return;
 
     let pendingRef = orderId;
-    if (!pendingRef) {
-      try {
-        pendingRef = global.sessionStorage.getItem(PENDING_MONCASH_KEY) || "";
-      } catch {
-        pendingRef = "";
-      }
+    let pendingService = "";
+    try {
+      if (!pendingRef) pendingRef = global.sessionStorage.getItem(PENDING_MONCASH_KEY) || "";
+      pendingService = global.sessionStorage.getItem("ayzenoPendingMonCashService") || "";
+    } catch {
+      // ignore
+    }
+
+    // Si le retour MonCash concerne une commande Carte Meru, laisser js/meru.js le traiter
+    if (pendingService === "meru" || /^AYZ-MRU-/i.test(pendingRef)) {
+      return;
     }
 
     if (global.AYZENO && global.AYZENO.router && global.AYZENO.router.navigate) {

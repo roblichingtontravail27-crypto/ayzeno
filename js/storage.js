@@ -129,6 +129,14 @@
         email: entry.email || "",
         country: entry.country || "Haïti",
         card_purpose: entry.purpose || "",
+        package_label: entry.package || null,
+        payment_method: entry.paymentMethod === "moncash" ? "moncash" : "manuel",
+        amount_gds:
+          Number.isFinite(Number(entry.priceGds)) && Number(entry.priceGds) > 0
+            ? Math.round(Number(entry.priceGds))
+            : null,
+        payment_status: entry.paymentStatus || "en_attente",
+        moncash_tx_id: entry.moncashTxId || null,
         consent: Boolean(entry.consent !== false),
         user_id: userId || null,
       };
@@ -348,11 +356,27 @@
     };
 
     if (isMeru) {
+      const isRecharge =
+        String(row.card_purpose || "").toLowerCase().includes("recharge") ||
+        String(row.package_label || "").toLowerCase().includes("recharge");
+      base.meruAction = isRecharge ? "recharge" : "create";
+      base.type = isRecharge ? "Recharge carte Meru" : "Création de carte Meru";
       base.name = row.full_name || "";
       base.phone = row.phone || "";
       base.email = row.email || "";
       base.country = row.country || "Haïti";
       base.purpose = row.card_purpose || "";
+      base.package =
+        row.package_label ||
+        (isRecharge
+          ? row.amount_gds
+            ? "Recharge carte Meru — " + row.amount_gds + " GDS"
+            : "Recharge carte Meru"
+          : "Création de carte Meru — 2 000 GDS");
+      base.priceGds = row.amount_gds || (isRecharge ? null : 2000);
+      base.paymentMethod = row.payment_method || "manuel";
+      base.paymentStatus = row.payment_status || "en_attente";
+      base.moncashTxId = row.moncash_tx_id || "";
       base.consent = Boolean(row.consent);
     } else {
       base.game = row.game || "";

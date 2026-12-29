@@ -63,11 +63,26 @@
     ];
 
     if (isMeru) {
+      if (order.package) lines.push("Service Meru : " + order.package);
       if (order.name) lines.push("Nom complet : " + order.name);
       if (order.phone) lines.push("Téléphone / WhatsApp : " + order.phone);
-      if (order.email) lines.push("E-mail : " + order.email);
+      if (order.email) lines.push("E-mail / Compte Meru : " + order.email);
       if (order.country) lines.push("Pays : " + order.country);
-      if (order.purpose) lines.push("Utilisation prévue : " + order.purpose);
+      if (order.purpose) lines.push("Utilisation / Type : " + order.purpose);
+      if (order.priceGds) lines.push("Montant : " + order.priceGds + " GDS");
+      if (order.paymentMethod) {
+        lines.push(
+          "Paiement : " +
+            (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide")
+        );
+      }
+      if (order.paymentStatus) {
+        lines.push(
+          "Statut paiement : " +
+            (order.paymentStatus === "paye" ? "Payé ✓" : order.paymentStatus === "echoue" ? "Échoué" : "En attente")
+        );
+      }
+      if (order.moncashTxId) lines.push("Transaction MonCash : " + order.moncashTxId);
     } else {
       if (order.game) lines.push("Jeu : " + order.game);
       if (order.package) lines.push("Recharge : " + order.package);
@@ -329,11 +344,34 @@
     appendDetailRow(list, "Référence", order.reference || order.id);
     appendDetailRow(list, "Service", order.type);
     if (isMeru) {
+      appendDetailRow(list, "Type de service", order.package || order.type);
       appendDetailRow(list, "Nom complet", order.name);
       appendDetailRow(list, "Téléphone / WhatsApp", order.phone);
-      appendDetailRow(list, "Adresse e-mail", order.email);
+      appendDetailRow(list, "E-mail / Compte Meru", order.email);
       appendDetailRow(list, "Pays de résidence", order.country);
-      appendDetailRow(list, "Utilisation prévue", order.purpose);
+      appendDetailRow(list, "Utilisation / Type", order.purpose);
+      if (order.priceGds) {
+        appendDetailRow(list, "Montant", order.priceGds + " GDS");
+      }
+      if (order.paymentMethod) {
+        appendDetailRow(
+          list,
+          "Moyen de paiement",
+          order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)"
+        );
+      }
+      if (order.paymentStatus) {
+        appendDetailRow(
+          list,
+          "Statut paiement",
+          order.paymentStatus === "paye"
+            ? "Payé via MonCash ✓"
+            : order.paymentStatus === "echoue"
+            ? "Échoué"
+            : "En attente"
+        );
+      }
+      appendDetailRow(list, "ID Transaction MonCash", order.moncashTxId);
     } else {
       appendDetailRow(list, "Jeu", order.game);
       appendDetailRow(list, "Recharge souhaitée", order.package);

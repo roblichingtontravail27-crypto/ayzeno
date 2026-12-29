@@ -5,15 +5,53 @@
 
 const MONCASH_TIMEOUT_MS = 8000;
 
-// Grille tarifaire officielle Free Fire (source d'autorité serveur en Gourdes GDS)
+// Grille tarifaire officielle (source d'autorité serveur en Gourdes GDS)
 export const OFFICIAL_FREE_FIRE_PACKS = Object.freeze({
-  "ff-110": { title: "110 Diamants", priceGds: 145 },
-  "ff-341": { title: "341 Diamants", priceGds: 450 },
-  "ff-572": { title: "572 Diamants", priceGds: 750 },
-  "ff-1166": { title: "1 166 Diamants", priceGds: 1530 },
-  "ff-2398": { title: "2 398 Diamants", priceGds: 3150 },
-  "ff-6160": { title: "6 160 Diamants", priceGds: 8090 },
+  "ff-110": { title: "110 Diamants", priceGds: 145, service: "freefire" },
+  "ff-341": { title: "341 Diamants", priceGds: 450, service: "freefire" },
+  "ff-572": { title: "572 Diamants", priceGds: 750, service: "freefire" },
+  "ff-1166": { title: "1 166 Diamants", priceGds: 1530, service: "freefire" },
+  "ff-2398": { title: "2 398 Diamants", priceGds: 3150, service: "freefire" },
+  "ff-6160": { title: "6 160 Diamants", priceGds: 8090, service: "freefire" },
+  "meru-create": { title: "Création de carte Meru", priceGds: 2000, service: "meru_create" },
 });
+
+export const MERU_RECHARGE_MIN_GDS = 500;
+export const MERU_RECHARGE_MAX_GDS = 500000;
+
+export function resolveMonCashOrderAmount(packId, requestedAmountGds) {
+  const fixedPack = OFFICIAL_FREE_FIRE_PACKS[packId];
+  if (fixedPack) {
+    return {
+      ok: true,
+      title: fixedPack.title,
+      priceGds: fixedPack.priceGds,
+      service: fixedPack.service,
+    };
+  }
+
+  if (packId === "meru-recharge") {
+    const parsed = Math.round(Number(requestedAmountGds));
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < MERU_RECHARGE_MIN_GDS ||
+      parsed > MERU_RECHARGE_MAX_GDS
+    ) {
+      return {
+        ok: false,
+        error: `Montant de recharge Meru invalide (minimum ${MERU_RECHARGE_MIN_GDS} GDS, maximum ${MERU_RECHARGE_MAX_GDS} GDS).`,
+      };
+    }
+    return {
+      ok: true,
+      title: `Recharge carte Meru (${parsed} GDS)`,
+      priceGds: parsed,
+      service: "meru_recharge",
+    };
+  }
+
+  return { ok: false, error: "Pack ou service AYZENO introuvable." };
+}
 
 export function getMonCashConfig() {
   const clientId = (process.env.MONCASH_CLIENT_ID || "").trim();

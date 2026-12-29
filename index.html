@@ -200,22 +200,22 @@
         <div class="catalog-block" data-catalog-section="meru">
           <div class="catalog-heading-row is-violet">
             <h2 class="catalog-heading">CARTE MERU</h2>
-            <span class="catalog-count-pill">1 service</span>
+            <span class="catalog-count-pill">Création &amp; Recharge</span>
           </div>
 
           <div class="folders-grid folders-grid-meru">
-            <button type="button" class="folder-card folder-card-meru" data-go="meru" aria-label="Ouvrir le dossier Carte de débit Meru">
+            <button type="button" class="folder-card folder-card-meru" data-go="meru" aria-label="Ouvrir le dossier Carte de débit Meru (Création et Recharge)">
               <div class="folder-media folder-media-meru">
                 <img class="folder-cover folder-cover-meru" src="assets/games/meru/cover.jpg" alt="Meru — Logo officiel" width="360" height="360" loading="lazy" decoding="async">
                 <span class="folder-meru-wordmark" aria-hidden="true">Meru</span>
-                <span class="folder-badge is-violet">Accompagnement</span>
+                <span class="folder-badge is-violet">2 000 GDS • Recharge</span>
               </div>
               <div class="folder-body">
                 <div class="folder-meta">
                   <strong>Carte de débit Meru</strong>
-                  <span>Demande d’accompagnement</span>
+                  <span>Création (2 000 GDS) &amp; Recharge GDS</span>
                 </div>
-                <span class="folder-action-btn is-violet">Demander carte Meru <span aria-hidden="true">→</span></span>
+                <span class="folder-action-btn is-violet">Ouvrir Carte Meru <span aria-hidden="true">→</span></span>
               </div>
             </button>
           </div>
@@ -251,15 +251,15 @@
           <article class="card card-accent-violet">
             <div class="card-icon" aria-hidden="true">💳</div>
             <div class="tag">CARTE DE DÉBIT</div>
-            <h3>Création de carte Meru</h3>
-            <p class="muted">Dépose une demande pour être accompagné dans la procédure officielle de carte Meru.</p>
+            <h3>Carte Meru — Création &amp; Recharge</h3>
+            <p class="muted">Demande la création de ta carte Meru (2 000 GDS) ou recharge facilement ta carte existante en Gourdes.</p>
             <ul class="feature-list">
-              <li>Accompagnement étape par étape</li>
-              <li>Achats en ligne &amp; paiements internationaux</li>
-              <li>Respect strict des règles de sécurité Meru</li>
+              <li>Création de carte Meru : service à 2 000 GDS</li>
+              <li>Recharge de carte Meru (montant libre en GDS)</li>
+              <li>Paiement MonCash ou confirmation WhatsApp</li>
             </ul>
             <div class="card-footer">
-              <button type="button" class="btn btn-secondary btn-sm" data-go="meru">Faire une demande</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-go="meru">Ouvrir Meru</button>
             </div>
           </article>
 
@@ -622,79 +622,267 @@
       </div>
     </section>
 
-    <!-- VUE 3 : CARTE DE DÉBIT MERU -->
+    <!-- VUE 3 : CARTE DE DÉBIT MERU (2 PARTIES : CRÉATION 2 000 GDS & RECHARGE GDS) -->
     <section class="view" id="meru" aria-labelledby="meruTitle" hidden>
       <div class="meru-layout">
         <div class="form-card meru-main-card">
-          <div class="form-card-header">
-            <div class="tag">SERVICE CARTE DE DÉBIT</div>
-            <h1 id="meruTitle">Demande de carte Meru</h1>
-            <p class="muted">Soumets tes coordonnées pour être contacté au sujet des conditions et étapes de demande d'une carte Meru.</p>
+          <div class="form-card-header meru-top-head">
+            <div class="meru-top-copy">
+              <div class="tag">SERVICE CARTE MERU</div>
+              <h1 id="meruTitle">Carte de débit Meru</h1>
+              <p class="muted">Choisis entre une <strong>demande de création de carte (2 000 GDS)</strong> ou une <strong>recharge en Gourdes (GDS)</strong>.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm ff-back-btn" data-go="home">← Retour</button>
           </div>
 
-          <div class="notice meru-notice" role="note">
-            <span class="meru-notice-icon" aria-hidden="true">!</span>
-            <div>
-              <strong>Important :</strong> AYZENO recueille ici une demande de contact uniquement. Cette page ne crée pas ni n'émet une carte Meru. L'approbation, l'éligibilité, la vérification d'identité, les frais et l'émission dépendent de Meru et de ses procédures officielles. Ne saisis jamais ton mot de passe, ton code PIN, ton CVV ou un numéro de carte existante.
-            </div>
+          <!-- Sélecteur 2 parties : Création (2 000 GDS) / Recharge -->
+          <div class="meru-mode-tabs" id="meruModeTabs" role="tablist" aria-label="Services Carte Meru">
+            <button
+              type="button"
+              class="meru-mode-tab is-active"
+              id="meruTabCreate"
+              data-meru-tab="create"
+              role="tab"
+              aria-selected="true"
+              aria-controls="meruCreatePanel"
+            >
+              <span class="meru-tab-icon" aria-hidden="true">💳</span>
+              <span class="meru-tab-text">
+                <strong>Création de carte</strong>
+                <span>Accompagnement complet</span>
+              </span>
+              <span class="meru-tab-price">2 000 GDS</span>
+            </button>
+
+            <button
+              type="button"
+              class="meru-mode-tab"
+              id="meruTabRecharge"
+              data-meru-tab="recharge"
+              role="tab"
+              aria-selected="false"
+              aria-controls="meruRechargePanel"
+            >
+              <span class="meru-tab-icon is-cyan" aria-hidden="true">⚡</span>
+              <span class="meru-tab-text">
+                <strong>Recharge de carte</strong>
+                <span>Montant libre en Gourdes</span>
+              </span>
+              <span class="meru-tab-price is-cyan">Dès 500 GDS</span>
+            </button>
           </div>
 
-          <form id="meruForm" class="fields" novalidate>
-            <div class="field">
-              <label for="fullName">Nom complet</label>
-              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Prénom et nom" required>
-              <span class="field-error" id="fullNameError" role="alert" hidden></span>
+          <!-- Bandeau de retour vérification paiement MonCash Meru -->
+          <div class="ff-moncash-return" id="meruMoncashReturnBanner" role="status" aria-live="polite" hidden></div>
+
+          <!-- PARTIE 1 : CRÉATION DE CARTE MERU (2 000 GDS) -->
+          <div class="meru-panel" id="meruCreatePanel" role="tabpanel" aria-labelledby="meruTabCreate">
+            <div class="meru-price-banner">
+              <div class="meru-price-banner-info">
+                <span class="meru-price-kicker">TARIF DU SERVICE CRÉATION MERU</span>
+                <strong>Accompagnement &amp; dossier création de carte Meru</strong>
+              </div>
+              <span class="meru-price-amount">2 000 GDS</span>
             </div>
 
-            <div class="field">
-              <label for="meruPhone">Téléphone / WhatsApp</label>
-              <input id="meruPhone" name="meruPhone" type="tel" autocomplete="tel" placeholder="+509 ..." required>
-              <span class="field-error" id="meruPhoneError" role="alert" hidden></span>
+            <div class="notice meru-notice" role="note">
+              <span class="meru-notice-icon" aria-hidden="true">!</span>
+              <div>
+                <strong>Important :</strong> AYZENO t’accompagne pour la création de ta carte Meru (frais de service : <strong>2 000 GDS</strong>). L'approbation, l'éligibilité, la vérification d'identité (KYC) et l'émission dépendent des procédures officielles de Meru. Ne saisis jamais ton mot de passe, ton code PIN, ton CVV ou un numéro de carte existante.
+              </div>
             </div>
 
-            <div class="field">
-              <label for="email">Adresse e-mail</label>
-              <input id="email" name="email" type="email" autocomplete="email" placeholder="nom@email.com" required>
-              <span class="field-error" id="emailError" role="alert" hidden></span>
+            <form id="meruForm" class="fields" novalidate>
+              <input type="hidden" id="meruCreatePaymentMethod" name="meruCreatePaymentMethod" value="moncash">
+
+              <div class="field">
+                <label for="fullName">Nom complet <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Prénom et nom" required>
+                <span class="field-error" id="fullNameError" role="alert" hidden></span>
+              </div>
+
+              <div class="field">
+                <label for="meruPhone">Téléphone / WhatsApp <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruPhone" name="meruPhone" type="tel" autocomplete="tel" placeholder="+509 ..." required>
+                <span class="field-error" id="meruPhoneError" role="alert" hidden></span>
+              </div>
+
+              <div class="field">
+                <label for="email">Adresse e-mail <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="nom@email.com" required>
+                <span class="field-error" id="emailError" role="alert" hidden></span>
+              </div>
+
+              <div class="field">
+                <label for="country">Pays de résidence <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="country" name="country" type="text" autocomplete="country-name" value="Haïti" required>
+                <span class="field-error" id="countryError" role="alert" hidden></span>
+              </div>
+
+              <div class="field full">
+                <label for="cardPurpose">Utilisation prévue <span class="req-star" aria-hidden="true">*</span></label>
+                <select id="cardPurpose" name="cardPurpose" required>
+                  <option value="">Choisir</option>
+                  <option value="Achats en ligne">Achats en ligne</option>
+                  <option value="Abonnements numériques">Abonnements numériques</option>
+                  <option value="Paiements internationaux">Paiements internationaux</option>
+                  <option value="Autre">Autre</option>
+                </select>
+                <span class="field-error" id="cardPurposeError" role="alert" hidden></span>
+              </div>
+
+              <div class="field full">
+                <label for="meruNote">Précision complémentaire (facultatif)</label>
+                <input id="meruNote" name="meruNote" type="text" placeholder="Disponibilité préférée ou question">
+              </div>
+
+              <div class="field full">
+                <label>Moyen de paiement du service (2 000 GDS)</label>
+                <div class="ff-payment-grid" id="meruCreatePaymentGroup" role="radiogroup" aria-label="Moyen de paiement création Meru">
+                  <button type="button" class="ff-payment-card is-selected" data-meru-pay="moncash" data-meru-scope="create" role="radio" aria-checked="true">
+                    <span class="ff-payment-check" aria-hidden="true">✓</span>
+                    <div class="ff-payment-head">
+                      <span class="ff-moncash-mark" aria-hidden="true">MC</span>
+                      <div class="ff-payment-title-wrap">
+                        <strong>MonCash</strong>
+                        <span>Paiement mobile Digicel (2 000 GDS)</span>
+                      </div>
+                    </div>
+                    <span class="ff-payment-pill" data-meru-mc-badge>API prête à activer</span>
+                  </button>
+
+                  <button type="button" class="ff-payment-card" data-meru-pay="manuel" data-meru-scope="create" role="radio" aria-checked="false">
+                    <span class="ff-payment-check" aria-hidden="true">✓</span>
+                    <div class="ff-payment-head">
+                      <span class="ff-manual-mark" aria-hidden="true">⚡</span>
+                      <div class="ff-payment-title-wrap">
+                        <strong>Commande rapide</strong>
+                        <span>Confirmation par WhatsApp / Téléphone</span>
+                      </div>
+                    </div>
+                    <span class="ff-payment-pill is-ready">Disponible 24/7</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label class="consent-label" id="consentLabel" for="consent">
+                  <input type="checkbox" id="consent" name="consent" required>
+                  <span>J'accepte les frais de service de 2 000 GDS pour l’accompagnement création de carte Meru et comprends que l’approbation finale dépend de Meru.</span>
+                </label>
+                <span class="field-error" id="consentError" role="alert" hidden></span>
+              </div>
+
+              <div class="field full">
+                <div class="ff-checkout-bar">
+                  <div class="ff-checkout-info">
+                    <span class="ff-checkout-label">Service Création de carte Meru</span>
+                    <strong class="ff-checkout-price">2 000 GDS</strong>
+                  </div>
+                  <button class="btn btn-primary ff-checkout-btn is-moncash" id="meruSubmitBtn" type="submit">
+                    <span>Payer 2 000 GDS avec MonCash</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div class="alert-success" id="meruSuccess" role="status" aria-live="polite" hidden></div>
+          </div>
+
+          <!-- PARTIE 2 : RECHARGE DE CARTE MERU (MONTANT LIBRE EN GDS) -->
+          <div class="meru-panel" id="meruRechargePanel" role="tabpanel" aria-labelledby="meruTabRecharge" hidden>
+            <div class="meru-price-banner is-cyan">
+              <div class="meru-price-banner-info">
+                <span class="meru-price-kicker">RECHARGE CARTE MERU EN GOURDES</span>
+                <strong>Entre le montant exact en GDS que tu souhaites recharger</strong>
+              </div>
+              <span class="meru-price-amount is-cyan">Min. 500 GDS</span>
             </div>
 
-            <div class="field">
-              <label for="country">Pays de résidence</label>
-              <input id="country" name="country" type="text" autocomplete="country-name" value="Haïti" required>
-              <span class="field-error" id="countryError" role="alert" hidden></span>
+            <div class="notice meru-notice" role="note">
+              <span class="meru-notice-icon" aria-hidden="true">!</span>
+              <div>
+                <strong>Sécurité recharge :</strong> Indique uniquement le nom du titulaire et l’e-mail ou identifiant de ton compte Meru. Ne saisis <strong>jamais</strong> ton mot de passe Meru, ton code PIN, ton code CVV ni les 16 chiffres complets de ta carte.
+              </div>
             </div>
 
-            <div class="field full">
-              <label for="cardPurpose">Utilisation prévue</label>
-              <select id="cardPurpose" name="cardPurpose" required>
-                <option value="">Choisir</option>
-                <option value="Achats en ligne">Achats en ligne</option>
-                <option value="Abonnements numériques">Abonnements numériques</option>
-                <option value="Paiements internationaux">Paiements internationaux</option>
-                <option value="Autre">Autre</option>
-              </select>
-              <span class="field-error" id="cardPurposeError" role="alert" hidden></span>
-            </div>
+            <form id="meruRechargeForm" class="fields" novalidate>
+              <input type="hidden" id="meruRechargePaymentMethod" name="meruRechargePaymentMethod" value="moncash">
 
-            <div class="field full">
-              <label for="meruNote">Précision complémentaire (facultatif)</label>
-              <input id="meruNote" name="meruNote" type="text" placeholder="Disponibilité préférée ou question">
-            </div>
+              <div class="field">
+                <label for="meruRechargeName">Nom du titulaire <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargeName" name="meruRechargeName" type="text" autocomplete="name" placeholder="Nom sur le compte Meru" required>
+                <span class="field-error" id="meruRechargeNameError" role="alert" hidden></span>
+              </div>
 
-            <div class="field full">
-              <label class="consent-label" id="consentLabel" for="consent">
-                <input type="checkbox" id="consent" name="consent" required>
-                <span>J'accepte d'être contacté au sujet de cette demande et comprends qu'elle ne garantit pas l'obtention d'une carte.</span>
-              </label>
-              <span class="field-error" id="consentError" role="alert" hidden></span>
-            </div>
+              <div class="field">
+                <label for="meruRechargeAccount">E-mail / Compte Meru <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargeAccount" name="meruRechargeAccount" type="email" autocomplete="email" placeholder="compte.meru@email.com" required>
+                <span class="field-error" id="meruRechargeAccountError" role="alert" hidden></span>
+              </div>
 
-            <div class="field full">
-              <button class="btn btn-primary" id="meruSubmitBtn" type="submit">Envoyer ma demande Meru</button>
-            </div>
-          </form>
+              <div class="field">
+                <label for="meruRechargeAmount">Montant de la recharge (GDS) <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargeAmount" name="meruRechargeAmount" type="number" inputmode="numeric" min="500" max="500000" step="50" placeholder="Ex. 2500" required>
+                <span class="field-hint">Montant libre en Gourdes haïtiennes (minimum 500 GDS).</span>
+                <span class="field-error" id="meruRechargeAmountError" role="alert" hidden></span>
+              </div>
 
-          <div class="alert-success" id="meruSuccess" role="status" aria-live="polite" hidden></div>
+              <div class="field">
+                <label for="meruRechargePhone">Téléphone / WhatsApp <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargePhone" name="meruRechargePhone" type="tel" autocomplete="tel" placeholder="+509 ..." required>
+                <span class="field-error" id="meruRechargePhoneError" role="alert" hidden></span>
+              </div>
+
+              <div class="field full">
+                <label for="meruRechargeNote">Précision supplémentaire (facultatif)</label>
+                <input id="meruRechargeNote" name="meruRechargeNote" type="text" placeholder="Ex. Recharge urgente pour achat en ligne">
+              </div>
+
+              <div class="field full">
+                <label>Moyen de paiement de la recharge</label>
+                <div class="ff-payment-grid" id="meruRechargePaymentGroup" role="radiogroup" aria-label="Moyen de paiement recharge Meru">
+                  <button type="button" class="ff-payment-card is-selected" data-meru-pay="moncash" data-meru-scope="recharge" role="radio" aria-checked="true">
+                    <span class="ff-payment-check" aria-hidden="true">✓</span>
+                    <div class="ff-payment-head">
+                      <span class="ff-moncash-mark" aria-hidden="true">MC</span>
+                      <div class="ff-payment-title-wrap">
+                        <strong>MonCash</strong>
+                        <span>Paiement mobile Digicel en GDS</span>
+                      </div>
+                    </div>
+                    <span class="ff-payment-pill" data-meru-mc-badge>API prête à activer</span>
+                  </button>
+
+                  <button type="button" class="ff-payment-card" data-meru-pay="manuel" data-meru-scope="recharge" role="radio" aria-checked="false">
+                    <span class="ff-payment-check" aria-hidden="true">✓</span>
+                    <div class="ff-payment-head">
+                      <span class="ff-manual-mark" aria-hidden="true">⚡</span>
+                      <div class="ff-payment-title-wrap">
+                        <strong>Commande rapide</strong>
+                        <span>Confirmation par WhatsApp / Téléphone</span>
+                      </div>
+                    </div>
+                    <span class="ff-payment-pill is-ready">Disponible 24/7</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field full">
+                <div class="ff-checkout-bar">
+                  <div class="ff-checkout-info">
+                    <span class="ff-checkout-label" id="meruRechargeLabel">Recharge carte Meru</span>
+                    <strong class="ff-checkout-price" id="meruRechargePriceDisplay">— GDS</strong>
+                  </div>
+                  <button class="btn btn-primary ff-checkout-btn is-moncash" id="meruRechargeSubmitBtn" type="submit">
+                    <span>Payer la recharge avec MonCash</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div class="alert-success" id="meruRechargeSuccess" role="status" aria-live="polite" hidden></div>
+          </div>
         </div>
 
         <aside class="meru-sidebar" aria-label="Aperçu de la carte et étapes d'accompagnement">
@@ -706,7 +894,7 @@
 
             <div class="debit-card debit-card-interactive" id="meruCardVisual" aria-label="Aperçu visuel interactif de la carte de débit Meru">
               <div class="debit-card-top">
-                <span class="debit-card-label">AYZENO • CARD REQUEST</span>
+                <span class="debit-card-label" id="cardPreviewTag">AYZENO • CRÉATION 2 000 GDS</span>
                 <span class="debit-card-chip" aria-hidden="true"></span>
               </div>
 

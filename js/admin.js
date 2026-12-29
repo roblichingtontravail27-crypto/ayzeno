@@ -346,7 +346,15 @@
 
       const serviceChip = document.createElement("span");
       serviceChip.className = isMeru ? "chip chip-violet" : "chip";
-      serviceChip.textContent = isMeru ? "Carte Meru" : "Gaming Top-Up";
+      const isMeruRecharge =
+        isMeru &&
+        (String(row.card_purpose || "").toLowerCase().includes("recharge") ||
+          String(row.package_label || "").toLowerCase().includes("recharge"));
+      serviceChip.textContent = isMeru
+        ? isMeruRecharge
+          ? "Recharge Meru"
+          : "Création Meru"
+        : "Gaming Top-Up";
 
       const statusBadge = document.createElement("span");
       statusBadge.className = "status-badge is-" + (row.status || "recue");
@@ -367,11 +375,30 @@
       details.className = "admin-req-details";
 
       if (isMeru) {
+        details.appendChild(
+          createKv(
+            "Service Meru",
+            row.package_label || (isMeruRecharge ? "Recharge carte Meru" : "Création de carte Meru (2 000 GDS)")
+          )
+        );
         details.appendChild(createKv("Nom complet", row.full_name));
         details.appendChild(createKv("Téléphone / WhatsApp", row.phone));
-        details.appendChild(createKv("E-mail", row.email));
-        details.appendChild(createKv("Pays", row.country));
-        details.appendChild(createKv("Utilisation prévue", row.card_purpose));
+        details.appendChild(createKv("E-mail / Compte Meru", row.email));
+        if (!isMeruRecharge) {
+          details.appendChild(createKv("Pays", row.country));
+          details.appendChild(createKv("Utilisation prévue", row.card_purpose));
+        }
+        details.appendChild(
+          createKv(
+            "Paiement",
+            (row.payment_method === "moncash" ? "MonCash" : "Commande rapide") +
+              (row.amount_gds ? " • " + row.amount_gds + " GDS" : "") +
+              (row.payment_status === "paye" ? " (Payé ✓)" : " (En attente)")
+          )
+        );
+        if (row.moncash_tx_id) {
+          details.appendChild(createKv("Transaction MonCash", row.moncash_tx_id));
+        }
       } else {
         details.appendChild(createKv("Jeu", row.game));
         details.appendChild(createKv("Recharge souhaitée", row.package_label));
