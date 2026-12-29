@@ -16,6 +16,9 @@
       global.AYZENO.home.init();
     }
     global.AYZENO.views.init();
+    if (global.AYZENO.pwa) {
+      global.AYZENO.pwa.init();
+    }
     global.AYZENO.router.init();
   });
 })(window);

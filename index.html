@@ -15,7 +15,8 @@
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/ayzeno-icon.svg">
-  <link rel="apple-touch-icon" href="assets/ayzeno-icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,8 +54,18 @@
         </button>
       </nav>
 
-      <div class="header-cta">
-        <button type="button" class="btn btn-primary btn-sm" data-go="topup">Recharger un jeu</button>
+      <div class="header-actions">
+        <button type="button" class="btn btn-pwa btn-sm" id="installPwaHeaderBtn" data-install-pwa aria-label="Télécharger l'application AYZENO">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path>
+            <path d="m7 10 5 5 5-5"></path>
+            <path d="M5 21h14"></path>
+          </svg>
+          <span>Installer l’app</span>
+        </button>
+        <div class="header-cta">
+          <button type="button" class="btn btn-primary btn-sm" data-go="topup">Recharger un jeu</button>
+        </div>
       </div>
     </div>
   </header>
@@ -71,6 +82,14 @@
             <div class="hero-actions">
               <button type="button" class="btn btn-primary" data-go="topup">Recharger un jeu</button>
               <button type="button" class="btn btn-secondary" data-go="meru">Demander une carte Meru</button>
+              <button type="button" class="btn btn-pwa" id="installPwaHeroBtn" data-install-pwa>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"></path>
+                  <path d="m7 10 5 5 5-5"></path>
+                  <path d="M5 21h14"></path>
+                </svg>
+                <span>Télécharger l’app</span>
+              </button>
             </div>
             <div class="hero-highlights" aria-label="Points clés AYZENO">
               <span class="hero-pill"><span class="hero-pill-dot" aria-hidden="true"></span>Free Fire, eFootball &amp; plus</span>
@@ -668,6 +687,24 @@
     </div>
   </div>
 
+  <!-- Modale : Installation PWA (iOS / guide navigateur) -->
+  <div class="modal-backdrop" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle" hidden>
+    <div class="modal-dialog is-compact">
+      <div class="modal-head">
+        <div>
+          <div class="tag">APPLICATION MOBILE &amp; DESKTOP</div>
+          <h2 id="pwaModalTitle">Installer AYZENO</h2>
+        </div>
+        <button type="button" class="modal-close" id="pwaModalClose" aria-label="Fermer la fenêtre">&times;</button>
+      </div>
+      <p class="muted" id="pwaInstallIntro" style="margin: 0;"></p>
+      <ol class="pwa-steps-list" id="pwaInstallSteps"></ol>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="pwaModalOk">Compris</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="footer-inner">
       <span class="footer-brand">AYZENO © 2026 • POWER YOUR PLAY</span>
@@ -720,6 +757,7 @@
   <script src="js/meru.js" defer></script>
   <script src="js/home.js" defer></script>
   <script src="js/views.js" defer></script>
+  <script src="js/pwa.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
