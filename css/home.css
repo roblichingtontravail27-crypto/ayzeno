@@ -102,24 +102,44 @@
 
 .mini-game {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
   border-radius: var(--radius-sm);
   background: rgba(24, 30, 56, 0.72);
   border: 1px solid rgba(140, 162, 230, 0.14);
   text-align: left;
-  transition: border-color var(--ease-fast), background var(--ease-fast);
+  transition: border-color var(--ease-fast), background var(--ease-fast), transform var(--ease-fast);
 }
 
 .mini-game:hover {
+  transform: translateY(-1px);
   border-color: rgba(36, 215, 255, 0.45);
   background: rgba(30, 38, 70, 0.9);
+}
+
+.mini-game-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mini-game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .mini-game strong {
   font-size: 13px;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mini-game span {
@@ -207,6 +227,287 @@
 /* Espacement des sections Accueil */
 .home-section {
   margin-top: 46px;
+}
+
+/* ==========================================================================
+   Catalogue Boutique par Dossiers (Jeux officiels & Carte Meru)
+   ========================================================================== */
+.catalog-section {
+  margin-top: 34px;
+}
+
+.catalog-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 24px;
+  scrollbar-width: none;
+}
+
+.catalog-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.catalog-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 19, 37, 0.9);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform var(--ease-fast), background var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast), box-shadow var(--ease-fast);
+}
+
+.catalog-pill:hover {
+  border-color: rgba(36, 215, 255, 0.45);
+  color: var(--text-primary);
+}
+
+.catalog-pill.is-active {
+  background: var(--grad-cta);
+  border-color: transparent;
+  color: var(--text-on-brand);
+  box-shadow: 0 8px 22px rgba(36, 215, 255, 0.25);
+}
+
+.catalog-block {
+  margin-bottom: 34px;
+}
+
+.catalog-block:last-child {
+  margin-bottom: 0;
+}
+
+.catalog-block[hidden] {
+  display: none;
+}
+
+.catalog-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-left: 14px;
+  border-left: 4px solid var(--cyan);
+}
+
+.catalog-heading-row.is-violet {
+  border-left-color: var(--violet);
+}
+
+.catalog-heading {
+  margin: 0;
+  font-size: clamp(20px, 2.8vw, 26px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.catalog-count-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(245, 247, 255, 0.92);
+  color: #0b1024;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.folders-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.folders-grid-meru {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.folder-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(20, 26, 52, 0.95) 0%, rgba(11, 14, 30, 0.98) 100%);
+  border: 1px solid rgba(140, 162, 230, 0.2);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  overflow: hidden;
+  transition: transform var(--ease-base), border-color var(--ease-base), box-shadow var(--ease-base);
+}
+
+.folder-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(36, 215, 255, 0.58);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.48), 0 0 24px rgba(36, 215, 255, 0.16);
+}
+
+.folder-card-meru:hover {
+  border-color: rgba(163, 76, 255, 0.65);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.48), 0 0 24px rgba(163, 76, 255, 0.2);
+}
+
+.folder-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #090d1f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.folder-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.03);
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.folder-card:hover .folder-cover {
+  transform: scale(1.08);
+}
+
+.folder-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 10, 24, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(36, 215, 255, 0.45);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.folder-badge.is-violet {
+  border-color: rgba(163, 76, 255, 0.6);
+  background: rgba(18, 10, 38, 0.88);
+}
+
+.folder-media-other {
+  background: radial-gradient(circle at 30% 25%, rgba(36, 215, 255, 0.26), rgba(163, 76, 255, 0.22) 55%, #0a0d22 100%);
+  display: grid;
+  place-items: center;
+}
+
+.folder-other-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--cyan);
+}
+
+.folder-other-art svg {
+  width: 66px;
+  height: 66px;
+  filter: drop-shadow(0 0 18px rgba(36, 215, 255, 0.42));
+}
+
+.folder-other-art span {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--text-primary);
+}
+
+.folder-media-meru {
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-cover-meru {
+  object-fit: contain;
+  padding: 28% 12% 10%;
+  transform: scale(1);
+}
+
+.folder-card-meru:hover .folder-cover-meru {
+  transform: scale(1.04);
+}
+
+.folder-meru-wordmark {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0b0d14;
+  pointer-events: none;
+}
+
+.folder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 4px 4px;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.folder-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.folder-meta strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.folder-meta span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.folder-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--grad-cta);
+  color: var(--text-on-brand);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(36, 215, 255, 0.22);
+}
+
+.folder-action-btn.is-violet {
+  background: linear-gradient(110deg, var(--violet) 0%, #5b6cff 55%, var(--cyan) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(163, 76, 255, 0.28);
 }
 
 /* Section Comment ça marche (3 étapes) */
@@ -404,11 +705,52 @@
   .trust-grid {
     grid-template-columns: 1fr;
   }
+
+  .folders-grid,
+  .folders-grid-meru {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }
 
 @media (max-width: 520px) {
   .showcase-games {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .folder-card {
+    padding: 9px;
+    border-radius: 18px;
+  }
+
+  .folder-media {
+    border-radius: 13px;
+  }
+
+  .folder-badge {
+    top: 7px;
+    right: 7px;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .folder-body {
+    padding: 10px 2px 2px;
+    gap: 8px;
+  }
+
+  .folder-meta strong {
+    font-size: 14px;
+  }
+
+  .folder-meta span {
+    font-size: 11px;
+  }
+
+  .folder-action-btn {
+    padding: 9px 8px;
+    font-size: 11px;
+    border-radius: 11px;
   }
 
   .cta-banner-actions {

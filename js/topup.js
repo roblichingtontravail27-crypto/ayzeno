@@ -14,6 +14,27 @@
       "1060 diamants",
       "Pass Hebdomadaire",
     ],
+    "Blood Strike": [
+      "100 Gold",
+      "300 Gold",
+      "520 Gold",
+      "1050 Gold",
+      "Strike Pass",
+    ],
+    "PUBG Mobile": [
+      "60 UC",
+      "325 UC",
+      "660 UC",
+      "1800 UC",
+      "Royale Pass",
+    ],
+    Roblox: [
+      "400 Robux",
+      "800 Robux",
+      "1700 Robux",
+      "4500 Robux",
+      "Roblox Premium",
+    ],
     eFootball: [
       "130 coins",
       "300 coins",

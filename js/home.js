@@ -41,9 +41,31 @@
     });
   }
 
+  function initCatalogFilters() {
+    const buttons = document.querySelectorAll("[data-catalog-filter]");
+    const sections = document.querySelectorAll("[data-catalog-section]");
+    if (!buttons.length || !sections.length) return;
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const target = btn.dataset.catalogFilter || "all";
+        buttons.forEach(function (other) {
+          const isActive = other === btn;
+          other.classList.toggle("is-active", isActive);
+          other.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+        sections.forEach(function (sec) {
+          const kind = sec.dataset.catalogSection;
+          sec.hidden = target !== "all" && kind !== target;
+        });
+      });
+    });
+  }
+
   function init() {
     initFaqAccordion();
     initHeroGameShortcuts();
+    initCatalogFilters();
   }
 
   global.AYZENO = global.AYZENO || {};

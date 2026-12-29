@@ -14,8 +14,9 @@
   <title>AYZENO — POWER YOUR PLAY</title>
 
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="assets/ayzeno-icon.svg">
+  <meta property="og:image" content="assets/icon-512.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="shortcut icon" type="image/png" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +40,7 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="#home" class="brand" data-go="home" aria-label="AYZENO — Retour à l'accueil">
-        <span class="brand-mark" aria-hidden="true">A</span>
+        <img class="brand-mark-img" src="assets/ayzeno-logo.jpg" alt="" width="42" height="42" decoding="async">
         <span class="brand-text">
           <span class="brand-name">AYZENO</span>
           <span class="brand-tagline">POWER YOUR PLAY</span>
@@ -105,7 +106,7 @@
               </button>
             </div>
             <div class="hero-highlights" aria-label="Points clés AYZENO">
-              <span class="hero-pill"><span class="hero-pill-dot" aria-hidden="true"></span>Free Fire, eFootball &amp; plus</span>
+              <span class="hero-pill"><span class="hero-pill-dot" aria-hidden="true"></span>Free Fire, Blood Strike, PUBG, Roblox &amp; eFootball</span>
               <span class="hero-pill"><span class="hero-pill-dot violet" aria-hidden="true"></span>Accompagnement Carte Meru</span>
               <span class="hero-pill"><span class="hero-pill-dot good" aria-hidden="true"></span>Suivi clair de tes demandes</span>
             </div>
@@ -122,12 +123,32 @@
               </div>
               <div class="showcase-games">
                 <button type="button" class="mini-game" data-quick-game="Free Fire">
-                  <strong>Free Fire</strong>
-                  <span>Diamants &amp; packs</span>
+                  <img class="mini-game-thumb" src="assets/games/free-fire/cover.jpg" alt="" width="34" height="34" decoding="async">
+                  <span class="mini-game-text">
+                    <strong>Free Fire</strong>
+                    <span>Diamants &amp; packs</span>
+                  </span>
+                </button>
+                <button type="button" class="mini-game" data-quick-game="Blood Strike">
+                  <img class="mini-game-thumb" src="assets/games/blood-strike/cover.jpg" alt="" width="34" height="34" decoding="async">
+                  <span class="mini-game-text">
+                    <strong>Blood Strike</strong>
+                    <span>Gold &amp; Strike Pass</span>
+                  </span>
+                </button>
+                <button type="button" class="mini-game" data-quick-game="PUBG Mobile">
+                  <img class="mini-game-thumb" src="assets/games/pubg/cover.jpg" alt="" width="34" height="34" decoding="async">
+                  <span class="mini-game-text">
+                    <strong>PUBG Mobile</strong>
+                    <span>UC &amp; Royale Pass</span>
+                  </span>
                 </button>
                 <button type="button" class="mini-game" data-quick-game="eFootball">
-                  <strong>eFootball</strong>
-                  <span>Coins &amp; recharges</span>
+                  <img class="mini-game-thumb" src="assets/games/efootball/cover.jpg" alt="" width="34" height="34" decoding="async">
+                  <span class="mini-game-text">
+                    <strong>eFootball</strong>
+                    <span>Coins &amp; packs</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -141,6 +162,149 @@
               <div class="showcase-meru-row">
                 <strong class="debit-card-brand">MERU</strong>
                 <span class="debit-card-label">DEBIT CARD</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Catalogue visuel par dossiers (Gaming Top-Up & Carte Meru uniquement) -->
+      <div class="home-section catalog-section" aria-labelledby="catalogHeading">
+        <div class="catalog-filter-bar" role="group" aria-label="Filtrer le catalogue AYZENO">
+          <button type="button" class="catalog-pill is-active" data-catalog-filter="all" aria-pressed="true">
+            <span aria-hidden="true">✦</span>
+            <span>Tout</span>
+          </button>
+          <button type="button" class="catalog-pill" data-catalog-filter="topup" aria-pressed="false">
+            <span aria-hidden="true">🎮</span>
+            <span>Jeux (Top-Up)</span>
+          </button>
+          <button type="button" class="catalog-pill" data-catalog-filter="meru" aria-pressed="false">
+            <span aria-hidden="true">💳</span>
+            <span>Carte Meru</span>
+          </button>
+        </div>
+
+        <div class="catalog-block" data-catalog-section="topup">
+          <div class="catalog-heading-row">
+            <h2 id="catalogHeading" class="catalog-heading">GAMING TOP-UP</h2>
+            <span class="catalog-count-pill">6 dossiers</span>
+          </div>
+
+          <div class="folders-grid">
+            <button type="button" class="folder-card" data-quick-game="Free Fire" aria-label="Ouvrir le dossier Free Fire pour recharger">
+              <div class="folder-media">
+                <img class="folder-cover" src="assets/games/free-fire/cover.jpg" alt="Free Fire — Photo officielle" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-badge">5 packs</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>Free Fire</strong>
+                  <span>Diamants &amp; Pass</span>
+                </div>
+                <span class="folder-action-btn">Recharger Free Fire <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+
+            <button type="button" class="folder-card" data-quick-game="Blood Strike" aria-label="Ouvrir le dossier Blood Strike pour recharger">
+              <div class="folder-media">
+                <img class="folder-cover" src="assets/games/blood-strike/cover.jpg" alt="Blood Strike — Photo officielle" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-badge">5 packs</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>Blood Strike</strong>
+                  <span>Gold &amp; Strike Pass</span>
+                </div>
+                <span class="folder-action-btn">Recharger Blood Strike <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+
+            <button type="button" class="folder-card" data-quick-game="PUBG Mobile" aria-label="Ouvrir le dossier PUBG Mobile pour recharger">
+              <div class="folder-media">
+                <img class="folder-cover" src="assets/games/pubg/cover.jpg" alt="PUBG Mobile — Photo officielle" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-badge">5 packs</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>PUBG Mobile</strong>
+                  <span>UC &amp; Royale Pass</span>
+                </div>
+                <span class="folder-action-btn">Recharger PUBG <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+
+            <button type="button" class="folder-card" data-quick-game="Roblox" aria-label="Ouvrir le dossier Roblox pour recharger des Robux">
+              <div class="folder-media">
+                <img class="folder-cover" src="assets/games/roblox/cover.jpg" alt="Roblox — Photo officielle" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-badge">5 packs</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>Roblox</strong>
+                  <span>Robux &amp; Premium</span>
+                </div>
+                <span class="folder-action-btn">Roblox — Robux <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+
+            <button type="button" class="folder-card" data-quick-game="eFootball" aria-label="Ouvrir le dossier eFootball pour recharger">
+              <div class="folder-media">
+                <img class="folder-cover" src="assets/games/efootball/cover.jpg" alt="eFootball — Photo officielle" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-badge">5 packs</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>eFootball</strong>
+                  <span>eFootball Coins</span>
+                </div>
+                <span class="folder-action-btn">Top-Up eFootball <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+
+            <button type="button" class="folder-card folder-card-other" data-quick-game="Autre jeu" aria-label="Ouvrir le dossier Autre jeu pour une recharge personnalisée">
+              <div class="folder-media folder-media-other">
+                <div class="folder-other-art" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+                    <path d="M6 12h4M8 10v4"></path>
+                    <circle cx="15.5" cy="11" r="1"></circle>
+                    <circle cx="17.5" cy="13" r="1"></circle>
+                  </svg>
+                  <span>SUR MESURE</span>
+                </div>
+                <span class="folder-badge">Libre</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>Autre jeu</strong>
+                  <span>Call of Duty, FC Mobile…</span>
+                </div>
+                <span class="folder-action-btn">Choisir un autre jeu <span aria-hidden="true">→</span></span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog-block" data-catalog-section="meru">
+          <div class="catalog-heading-row is-violet">
+            <h2 class="catalog-heading">CARTE MERU</h2>
+            <span class="catalog-count-pill">1 service</span>
+          </div>
+
+          <div class="folders-grid folders-grid-meru">
+            <button type="button" class="folder-card folder-card-meru" data-go="meru" aria-label="Ouvrir le dossier Carte de débit Meru">
+              <div class="folder-media folder-media-meru">
+                <img class="folder-cover folder-cover-meru" src="assets/games/meru/cover.jpg" alt="Meru — Logo officiel" width="360" height="360" loading="lazy" decoding="async">
+                <span class="folder-meru-wordmark" aria-hidden="true">Meru</span>
+                <span class="folder-badge is-violet">Accompagnement</span>
+              </div>
+              <div class="folder-body">
+                <div class="folder-meta">
+                  <strong>Carte de débit Meru</strong>
+                  <span>Demande d’accompagnement</span>
+                </div>
+                <span class="folder-action-btn is-violet">Demander carte Meru <span aria-hidden="true">→</span></span>
               </div>
             </button>
           </div>
@@ -164,7 +328,7 @@
             <h3>Gaming Top-Up</h3>
             <p class="muted">Soumettre une demande de recharge pour tes jeux préférés en quelques secondes.</p>
             <ul class="feature-list">
-              <li>Free Fire, eFootball ou autre jeu</li>
+              <li>Free Fire, Blood Strike, PUBG, Roblox, eFootball…</li>
               <li>Saisie simple avec ton ID joueur</li>
               <li>Contact rapide par téléphone / WhatsApp</li>
             </ul>
@@ -284,7 +448,7 @@
               <span class="faq-chevron" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
-              Tu peux soumettre une demande pour <strong>Free Fire</strong>, <strong>eFootball</strong> ou sélectionner <strong>Autre jeu</strong> pour préciser un autre titre et le montant de recharge souhaité.
+              Tu peux soumettre une demande pour <strong>Free Fire</strong>, <strong>Blood Strike</strong>, <strong>PUBG Mobile</strong>, <strong>Roblox</strong>, <strong>eFootball</strong> ou sélectionner <strong>Autre jeu</strong> pour préciser un autre titre et le montant de recharge souhaité.
             </div>
           </details>
 
@@ -346,19 +510,46 @@
 
           <div class="game-picker" role="group" aria-label="Sélection rapide du jeu">
             <button type="button" class="game-tile" data-game-tile="Free Fire" aria-pressed="false">
-              <span class="game-tile-icon" aria-hidden="true">🔥</span>
-              <strong>Free Fire</strong>
-              <span>Diamants &amp; Pass</span>
+              <img class="game-tile-thumb" src="assets/games/free-fire/cover.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+              <span class="game-tile-info">
+                <strong>Free Fire</strong>
+                <span>Diamants &amp; Pass</span>
+              </span>
+            </button>
+            <button type="button" class="game-tile" data-game-tile="Blood Strike" aria-pressed="false">
+              <img class="game-tile-thumb" src="assets/games/blood-strike/cover.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+              <span class="game-tile-info">
+                <strong>Blood Strike</strong>
+                <span>Gold &amp; Strike Pass</span>
+              </span>
+            </button>
+            <button type="button" class="game-tile" data-game-tile="PUBG Mobile" aria-pressed="false">
+              <img class="game-tile-thumb" src="assets/games/pubg/cover.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+              <span class="game-tile-info">
+                <strong>PUBG Mobile</strong>
+                <span>UC &amp; Royale Pass</span>
+              </span>
+            </button>
+            <button type="button" class="game-tile" data-game-tile="Roblox" aria-pressed="false">
+              <img class="game-tile-thumb" src="assets/games/roblox/cover.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+              <span class="game-tile-info">
+                <strong>Roblox</strong>
+                <span>Robux &amp; Premium</span>
+              </span>
             </button>
             <button type="button" class="game-tile" data-game-tile="eFootball" aria-pressed="false">
-              <span class="game-tile-icon" aria-hidden="true">⚽</span>
-              <strong>eFootball</strong>
-              <span>eFootball Coins</span>
+              <img class="game-tile-thumb" src="assets/games/efootball/cover.jpg" alt="" width="48" height="48" loading="lazy" decoding="async">
+              <span class="game-tile-info">
+                <strong>eFootball</strong>
+                <span>eFootball Coins</span>
+              </span>
             </button>
             <button type="button" class="game-tile" data-game-tile="Autre jeu" aria-pressed="false">
-              <span class="game-tile-icon" aria-hidden="true">🎮</span>
-              <strong>Autre jeu</strong>
-              <span>Préciser le titre</span>
+              <span class="game-tile-thumb game-tile-thumb-other" aria-hidden="true">🎮</span>
+              <span class="game-tile-info">
+                <strong>Autre jeu</strong>
+                <span>Préciser le titre</span>
+              </span>
             </button>
           </div>
 
@@ -376,6 +567,9 @@
               <select id="game" name="game" required>
                 <option value="">Choisir un jeu</option>
                 <option value="Free Fire">Free Fire</option>
+                <option value="Blood Strike">Blood Strike</option>
+                <option value="PUBG Mobile">PUBG Mobile</option>
+                <option value="Roblox">Roblox</option>
                 <option value="eFootball">eFootball</option>
                 <option value="Autre jeu">Autre jeu</option>
               </select>
