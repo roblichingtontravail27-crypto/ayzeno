@@ -142,15 +142,15 @@
               </div>
             </div>
 
-            <button type="button" class="showcase-meru" data-go="meru" aria-label="Accéder au formulaire de demande de carte de débit Meru">
-              <div class="showcase-meru-row">
-                <span class="debit-card-label">AYZENO • ACCOMPAGNEMENT</span>
-                <span class="debit-card-chip" aria-hidden="true"></span>
+            <button type="button" class="showcase-meru showcase-meru-real" data-go="meru" aria-label="Accéder au service Carte de débit Meru">
+              <div class="showcase-meru-thumb-wrap">
+                <img class="showcase-meru-img" src="assets/games/meru/meru-card.jpg" alt="Carte de débit Meru VISA officielle" loading="eager" decoding="async">
               </div>
-              <div class="showcase-meru-digits">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
-              <div class="showcase-meru-row">
-                <strong class="debit-card-brand">MERU</strong>
-                <span class="debit-card-label">DEBIT CARD</span>
+              <div class="showcase-meru-copy">
+                <span class="chip chip-violet">Carte de débit Meru</span>
+                <strong>Création &amp; Recharge</strong>
+                <span>Création : 2 000 GDS • Recharge dès 4 USD</span>
+                <span class="showcase-meru-cta">Ouvrir Carte Meru <span aria-hidden="true">→</span></span>
               </div>
             </button>
           </div>
@@ -965,32 +965,30 @@
               <span class="sync-pill" id="meruSyncBadge">Mode local prêt Supabase</span>
             </div>
 
-            <div class="debit-card debit-card-interactive" id="meruCardVisual" aria-label="Aperçu visuel interactif de la carte de débit Meru">
-              <div class="debit-card-top">
-                <span class="debit-card-label" id="cardPreviewTag">AYZENO • CRÉATION 2 000 GDS</span>
-                <span class="debit-card-chip" aria-hidden="true"></span>
+            <div class="meru-real-card-stage">
+              <div class="meru-real-card-frame" id="meruCardVisual" aria-label="Visuel officiel de la carte de débit Meru VISA">
+                <img class="meru-real-card-img" src="assets/games/meru/meru-card.jpg" alt="Carte de débit Meru VISA Corporate officielle" loading="lazy" decoding="async">
               </div>
 
-              <div class="debit-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
-
-              <div class="debit-card-holder-row">
-                <div class="debit-card-meta-col">
-                  <span class="debit-card-micro">Titulaire</span>
-                  <span class="debit-card-value" id="cardPreviewName">VOTRE NOM</span>
+              <div class="meru-live-strip" aria-label="Résumé en temps réel de votre demande Meru">
+                <div class="meru-live-strip-top">
+                  <span class="meru-live-tag" id="cardPreviewTag">AYZENO • CRÉATION 2 000 GDS</span>
+                  <span class="meru-live-purpose" id="cardPreviewPurpose">DEBIT CARD</span>
                 </div>
-                <div class="debit-card-meta-col align-right">
-                  <span class="debit-card-micro">Pays</span>
-                  <span class="debit-card-value" id="cardPreviewCountry">HAÏTI</span>
+                <div class="meru-live-strip-row">
+                  <div class="meru-live-col">
+                    <span class="meru-live-label">Titulaire</span>
+                    <strong class="meru-live-val" id="cardPreviewName">VOTRE NOM</strong>
+                  </div>
+                  <div class="meru-live-col align-right">
+                    <span class="meru-live-label">Pays / Montant</span>
+                    <strong class="meru-live-val" id="cardPreviewCountry">HAÏTI</strong>
+                  </div>
                 </div>
-              </div>
-
-              <div class="debit-card-bottom">
-                <strong class="debit-card-brand">MERU</strong>
-                <span class="debit-card-label" id="cardPreviewPurpose">DEBIT CARD</span>
               </div>
             </div>
 
-            <p class="meru-preview-caption">Aperçu illustratif uniquement — aucune donnée bancaire n’est générée ni stockée sur cette page.</p>
+            <p class="meru-preview-caption">Visuel officiel de la carte Meru — aucune donnée bancaire sensible n’est demandée ni stockée sur cette page.</p>
           </div>
 
           <div class="meru-steps-box">

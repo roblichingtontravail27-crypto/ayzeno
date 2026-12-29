@@ -170,51 +170,73 @@
   color: var(--text-muted);
 }
 
-.showcase-meru {
-  position: relative;
-  overflow: hidden;
-  padding: 20px 22px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(130deg, #0f172a 0%, #4c1d95 56%, #0284c7 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.2);
-  color: #ffffff;
-  text-align: left;
-  width: 100%;
-  transition: transform var(--ease-base), box-shadow var(--ease-base);
-}
-
-.showcase-meru:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 42px rgba(2, 132, 199, 0.24);
-}
-
-.showcase-meru::after {
-  content: "";
-  position: absolute;
-  width: 160px;
-  height: 160px;
-  right: -40px;
-  top: -55px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: 0 0 0 22px rgba(255, 255, 255, 0.05);
-  pointer-events: none;
-}
-
-.showcase-meru-row {
+.showcase-meru.showcase-meru-real {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  text-align: left;
+  width: 100%;
+  transition: transform var(--ease-base), border-color var(--ease-base), box-shadow var(--ease-base);
 }
 
-.showcase-meru-digits {
-  margin: 18px 0 14px;
+.showcase-meru.showcase-meru-real::after {
+  display: none;
+}
+
+.showcase-meru.showcase-meru-real:hover {
+  transform: translateY(-2px);
+  border-color: rgba(124, 58, 237, 0.42);
+  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12);
+}
+
+.showcase-meru-thumb-wrap {
+  width: 96px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.24);
+  background: #0a0a0c;
+}
+
+.showcase-meru-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.showcase-meru-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.showcase-meru-copy strong {
   font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.92);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.showcase-meru-copy > span:not(.chip):not(.showcase-meru-cta) {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.showcase-meru-cta {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--violet);
 }
 
 /* Liste d'avantages dans les cartes de service */
