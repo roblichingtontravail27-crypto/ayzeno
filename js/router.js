@@ -11,6 +11,7 @@
     topup: "Gaming Top-Up — AYZENO",
     meru: "Carte de Débit Meru — AYZENO",
     account: "Mon compte — AYZENO",
+    admin: "Espace Admin — AYZENO",
   };
 
   const DEFAULT_VIEW = "home";

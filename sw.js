@@ -3,7 +3,7 @@
  * Permet l'installation native PWA sur Android, Chrome et Edge tout en servant
  * toujours la version la plus récente en ligne (sans bloquer Supabase).
  */
-const CACHE_NAME = "ayzeno-pwa-v1";
+const CACHE_NAME = "ayzeno-pwa-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -19,13 +19,17 @@ const CORE_ASSETS = [
   "./css/topup.css",
   "./css/meru.css",
   "./css/account.css",
+  "./css/auth.css",
+  "./css/admin.css",
   "./js/supabase-config.js",
+  "./js/auth.js",
   "./js/storage.js",
   "./js/router.js",
   "./js/topup.js",
   "./js/meru.js",
   "./js/home.js",
   "./js/views.js",
+  "./js/admin.js",
   "./js/pwa.js",
   "./js/app.js",
 ];

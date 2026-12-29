@@ -117,7 +117,7 @@
     return filtered.length;
   }
 
-  function buildSupabasePayload(entry) {
+  function buildSupabasePayload(entry, userId) {
     if (entry.service_type === "meru_card") {
       return {
         reference: entry.reference,
@@ -130,6 +130,7 @@
         country: entry.country || "Haïti",
         card_purpose: entry.purpose || "",
         consent: Boolean(entry.consent !== false),
+        user_id: userId || null,
       };
     }
 
@@ -143,10 +144,11 @@
       package_label: entry.package || "",
       player_id: entry.player || "",
       consent: false,
+      user_id: userId || null,
     };
   }
 
-  function buildApiHeaders(cfg, extra) {
+  function buildApiHeaders(cfg, extra, accessToken) {
     const headers = Object.assign(
       {
         apikey: cfg.anonKey,
@@ -154,8 +156,10 @@
       },
       extra || {}
     );
-    // Les clés modernes sb_publishable_* s'authentifient via le header apikey uniquement
-    if (cfg.anonKey && !cfg.anonKey.startsWith("sb_publishable_")) {
+    if (accessToken) {
+      headers.Authorization = "Bearer " + accessToken;
+    } else if (cfg.anonKey && !cfg.anonKey.startsWith("sb_publishable_")) {
+      // Les clés modernes sb_publishable_* s'authentifient via le header apikey uniquement
       headers.Authorization = "Bearer " + cfg.anonKey;
     }
     return headers;
@@ -171,14 +175,24 @@
       };
     }
 
+    let accessToken = null;
+    let userId = null;
+    if (global.AYZENO && global.AYZENO.auth && global.AYZENO.auth.isLoggedIn()) {
+      const session = await global.AYZENO.auth.ensureValidSession();
+      if (session && session.access_token && session.user) {
+        accessToken = session.access_token;
+        userId = session.user.id;
+      }
+    }
+
     const cfg = getConfig();
     const endpoint = cfg.url + "/rest/v1/" + encodeURIComponent(cfg.table);
-    const payload = buildSupabasePayload(entry);
+    const payload = buildSupabasePayload(entry, userId);
 
     try {
       const response = await global.fetch(endpoint, {
         method: "POST",
-        headers: buildApiHeaders(cfg, { Prefer: "return=minimal" }),
+        headers: buildApiHeaders(cfg, { Prefer: "return=minimal" }, accessToken),
         body: JSON.stringify(payload),
       });
 
@@ -310,6 +324,84 @@
     };
   }
 
+  function mapSupabaseRowToOrder(row) {
+    const isMeru = row.service_type === "meru_card";
+    const statusLabel = STATUS_LABELS[row.status] || row.status || "Reçue par AYZENO";
+    const base = {
+      id: row.reference,
+      reference: row.reference,
+      service_type: isMeru ? "meru_card" : "gaming_topup",
+      type: isMeru ? "Demande de carte Meru" : "Gaming Top-Up",
+      date: row.created_at ? new Date(row.created_at).toLocaleString("fr-FR") : "",
+      createdAt: row.created_at || new Date().toISOString(),
+      status: statusLabel + " (Supabase)",
+      syncStatus: "synced",
+      note: row.note || "",
+    };
+
+    if (isMeru) {
+      base.name = row.full_name || "";
+      base.phone = row.phone || "";
+      base.email = row.email || "";
+      base.country = row.country || "Haïti";
+      base.purpose = row.card_purpose || "";
+      base.consent = Boolean(row.consent);
+    } else {
+      base.game = row.game || "";
+      base.package = row.package_label || "";
+      base.player = row.player_id || "";
+      base.contact = row.phone || "";
+    }
+
+    return base;
+  }
+
+  async function fetchUserOrdersFromSupabase() {
+    if (!isSupabaseConfigured()) return [];
+    if (!global.AYZENO || !global.AYZENO.auth || !global.AYZENO.auth.isLoggedIn()) return [];
+
+    const session = await global.AYZENO.auth.ensureValidSession();
+    if (!session || !session.access_token || !session.user) return [];
+
+    const cfg = getConfig();
+    const url =
+      cfg.url +
+      "/rest/v1/" +
+      encodeURIComponent(cfg.table) +
+      "?user_id=eq." +
+      encodeURIComponent(session.user.id) +
+      "&order=created_at.desc";
+
+    try {
+      const response = await global.fetch(url, {
+        method: "GET",
+        headers: buildApiHeaders(cfg, null, session.access_token),
+      });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      if (!Array.isArray(rows)) return [];
+
+      const localOrders = getOrders();
+      const byRef = new Map();
+      localOrders.forEach(function (item) {
+        byRef.set(item.reference, item);
+      });
+
+      rows.forEach(function (row) {
+        const mapped = mapSupabaseRowToOrder(row);
+        byRef.set(mapped.reference, mapped);
+      });
+
+      const merged = Array.from(byRef.values()).sort(function (a, b) {
+        return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+      });
+      persistOrders(merged);
+      return merged;
+    } catch {
+      return [];
+    }
+  }
+
   function clearOrders() {
     global.localStorage.removeItem(STORAGE_KEY);
   }
@@ -321,12 +413,14 @@
   global.AYZENO = global.AYZENO || {};
   global.AYZENO.storage = {
     STORAGE_KEY,
+    STATUS_LABELS,
     isSupabaseConfigured,
     generateReference,
     getOrders,
     saveOrder,
     submitOrder,
     retrySyncOrder,
+    fetchUserOrdersFromSupabase,
     lookupStatus,
     deleteOrder,
     clearOrders,

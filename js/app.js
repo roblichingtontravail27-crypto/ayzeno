@@ -6,6 +6,9 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     if (!global.AYZENO) return;
+    if (global.AYZENO.auth) {
+      global.AYZENO.auth.init();
+    }
     if (global.AYZENO.topup) {
       global.AYZENO.topup.init();
     }
@@ -16,6 +19,9 @@
       global.AYZENO.home.init();
     }
     global.AYZENO.views.init();
+    if (global.AYZENO.admin) {
+      global.AYZENO.admin.init();
+    }
     if (global.AYZENO.pwa) {
       global.AYZENO.pwa.init();
     }

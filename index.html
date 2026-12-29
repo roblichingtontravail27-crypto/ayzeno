@@ -30,6 +30,8 @@
   <link rel="stylesheet" href="css/topup.css">
   <link rel="stylesheet" href="css/meru.css">
   <link rel="stylesheet" href="css/account.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Aller au contenu principal</a>
@@ -52,6 +54,7 @@
           <span>Mon compte</span>
           <span class="nav-badge" data-orders-count hidden>0</span>
         </button>
+        <button type="button" class="nav-link is-admin-link" id="adminDesktopNavBtn" data-view="admin" hidden>Admin</button>
       </nav>
 
       <div class="header-actions">
@@ -62,6 +65,16 @@
             <path d="M5 21h14"></path>
           </svg>
           <span>Installer l’app</span>
+        </button>
+        <button type="button" class="btn btn-auth btn-sm" id="authHeaderBtn" aria-label="S’inscrire ou se connecter à AYZENO">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M19 8v6"></path>
+            <path d="M22 11h-6"></path>
+          </svg>
+          <span id="authHeaderLabel">S’inscrire</span>
+          <span class="auth-header-role" id="authHeaderRole" hidden>ADMIN</span>
         </button>
         <div class="header-cta">
           <button type="button" class="btn btn-primary btn-sm" data-go="topup">Recharger un jeu</button>
@@ -590,6 +603,8 @@
     <!-- VUE 4 : MON COMPTE -->
     <section class="view" id="account" aria-labelledby="accountTitle" hidden>
       <div class="account-shell">
+        <div class="account-auth-card" id="accountAuthBanner" aria-live="polite"></div>
+
         <div class="form-card account-header-card">
           <div class="account-head-row">
             <div class="form-card-header" style="margin-bottom: 0;">
@@ -652,6 +667,122 @@
         </div>
       </div>
     </section>
+
+    <!-- VUE 5 : ESPACE ADMINISTRATEUR -->
+    <section class="view" id="admin" aria-labelledby="adminTitle" hidden>
+      <div class="admin-shell">
+        <div class="admin-guard-card" id="adminGuardCard">
+          <div class="admin-guard-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div class="tag">ACCÈS RESTREINT</div>
+          <h1>Espace Administrateur</h1>
+          <p class="muted" id="adminGuardMessage">
+            Connecte-toi avec ton compte Administrateur AYZENO pour voir tous les utilisateurs inscrits et gérer les demandes clients.
+          </p>
+          <div class="admin-guard-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="adminGuardLoginBtn">Se connecter en Admin</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-go="home">Retour à l’accueil</button>
+          </div>
+        </div>
+
+        <div class="admin-dashboard" id="adminDashboard" hidden>
+          <div class="form-card admin-panel">
+            <div class="admin-top-bar">
+              <div class="form-card-header" style="margin-bottom: 0;">
+                <div class="tag">ADMINISTRATION AYZENO</div>
+                <h1 id="adminTitle">Tableau de bord Admin</h1>
+                <p class="muted" id="adminLastSync">Consulte tous les inscrits et gère les demandes Gaming Top-Up &amp; Carte Meru.</p>
+              </div>
+              <div class="admin-top-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="adminExportCsvBtn">Exporter CSV</button>
+                <button type="button" class="btn btn-primary btn-sm" id="adminRefreshBtn">Actualiser</button>
+              </div>
+            </div>
+
+            <div class="admin-kpi-grid" aria-label="Indicateurs clés AYZENO">
+              <div class="stat-card accent-violet">
+                <span class="stat-label">Personnes inscrites</span>
+                <span class="stat-value" id="adminStatUsers">0</span>
+              </div>
+              <div class="stat-card accent-cyan">
+                <span class="stat-label">Total demandes</span>
+                <span class="stat-value" id="adminStatRequests">0</span>
+              </div>
+              <div class="stat-card accent-warn">
+                <span class="stat-label">À traiter (Reçues / En cours)</span>
+                <span class="stat-value" id="adminStatPending">0</span>
+              </div>
+              <div class="stat-card accent-good">
+                <span class="stat-label">Top-Up / Carte Meru</span>
+                <span class="stat-value" id="adminStatSplit">0 / 0</span>
+              </div>
+            </div>
+
+            <div class="admin-tabs" role="tablist" aria-label="Sections administrateur">
+              <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-admin-tab="requests">
+                <span>Toutes les demandes</span>
+                <span class="admin-tab-count" id="adminTabRequestsCount">0</span>
+              </button>
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="users">
+                <span>Personnes inscrites</span>
+                <span class="admin-tab-count" id="adminTabUsersCount">0</span>
+              </button>
+            </div>
+
+            <!-- Panneau Demandes -->
+            <div class="admin-section-panel" id="adminPanelRequests">
+              <div class="admin-toolbar">
+                <div class="admin-toolbar-left">
+                  <div class="filter-pills" role="group" aria-label="Filtrer par service">
+                    <button type="button" class="filter-pill is-active" data-admin-service="all" aria-pressed="true">Toutes</button>
+                    <button type="button" class="filter-pill" data-admin-service="gaming_topup" aria-pressed="false">Gaming Top-Up</button>
+                    <button type="button" class="filter-pill" data-admin-service="meru_card" aria-pressed="false">Carte Meru</button>
+                  </div>
+
+                  <label class="sr-only" for="adminStatusFilter">Filtrer par statut</label>
+                  <select id="adminStatusFilter" class="admin-status-filter">
+                    <option value="all">Tous les statuts</option>
+                    <option value="recue">Reçue</option>
+                    <option value="en_cours">En cours</option>
+                    <option value="terminee">Terminée</option>
+                    <option value="annulee">Annulée</option>
+                  </select>
+                </div>
+
+                <div class="search-box">
+                  <label class="sr-only" for="adminRequestsSearch">Rechercher une demande</label>
+                  <input id="adminRequestsSearch" type="search" placeholder="Réf., nom, jeu, ID joueur, tél...">
+                </div>
+              </div>
+
+              <div id="adminRequestsList" class="admin-requests-list" aria-live="polite"></div>
+            </div>
+
+            <!-- Panneau Utilisateurs inscrits -->
+            <div class="admin-section-panel" id="adminPanelUsers" hidden>
+              <div class="admin-toolbar">
+                <div class="filter-pills" role="group" aria-label="Filtrer par rôle">
+                  <button type="button" class="filter-pill is-active" data-admin-role="all" aria-pressed="true">Tous</button>
+                  <button type="button" class="filter-pill" data-admin-role="client" aria-pressed="false">Clients</button>
+                  <button type="button" class="filter-pill" data-admin-role="admin" aria-pressed="false">Admins</button>
+                </div>
+
+                <div class="search-box">
+                  <label class="sr-only" for="adminUsersSearch">Rechercher un inscrit</label>
+                  <input id="adminUsersSearch" type="search" placeholder="Rechercher par nom, e-mail, téléphone...">
+                </div>
+              </div>
+
+              <div id="adminUsersList" class="admin-users-grid" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Modale : Détails d'une demande -->
@@ -684,6 +815,83 @@
         <button type="button" class="btn btn-secondary btn-sm" id="confirmCancelBtn">Annuler</button>
         <button type="button" class="btn btn-danger-outline btn-sm" id="confirmAcceptBtn">Confirmer</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modale : Inscription / Connexion AYZENO -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+    <div class="modal-dialog is-compact">
+      <div class="modal-head">
+        <div>
+          <div class="tag">COMPTE AYZENO</div>
+          <h2 id="authModalTitle">Créer un compte AYZENO</h2>
+        </div>
+        <button type="button" class="modal-close" id="authModalClose" aria-label="Fermer la fenêtre">&times;</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Choix inscription ou connexion">
+        <button type="button" class="auth-tab is-active" role="tab" aria-selected="true" data-auth-tab="signup">Inscription</button>
+        <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="login">Connexion</button>
+      </div>
+
+      <div class="auth-alert" id="authModalAlert" role="alert" hidden></div>
+
+      <form id="authSignupForm" class="auth-form" novalidate>
+        <div class="field">
+          <label for="authSignupName">Nom complet</label>
+          <input id="authSignupName" name="fullName" type="text" autocomplete="name" placeholder="Ex. Jean Baptiste" required>
+        </div>
+
+        <div class="field">
+          <label for="authSignupPhone">Téléphone / WhatsApp</label>
+          <input id="authSignupPhone" name="phone" type="tel" autocomplete="tel" placeholder="+509 ..." required>
+        </div>
+
+        <div class="field">
+          <label for="authSignupEmail">Adresse e-mail</label>
+          <input id="authSignupEmail" name="email" type="email" autocomplete="email" placeholder="nom@email.com" required>
+        </div>
+
+        <div class="field">
+          <label for="authSignupPassword">Mot de passe</label>
+          <div class="password-wrap">
+            <input id="authSignupPassword" name="password" type="password" autocomplete="new-password" placeholder="Minimum 6 caractères" required>
+            <button type="button" class="password-toggle" data-toggle-password="authSignupPassword">Voir</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="authSignupConfirm">Confirmer le mot de passe</label>
+          <input id="authSignupConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Répète ton mot de passe" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="authSignupSubmit">Créer mon compte</button>
+
+        <p class="auth-footnote">
+          Déjà inscrit ? <button type="button" data-switch-auth="login">Se connecter</button>
+        </p>
+      </form>
+
+      <form id="authLoginForm" class="auth-form" novalidate hidden>
+        <div class="field">
+          <label for="authLoginEmail">Adresse e-mail</label>
+          <input id="authLoginEmail" name="email" type="email" autocomplete="email" placeholder="nom@email.com" required>
+        </div>
+
+        <div class="field">
+          <label for="authLoginPassword">Mot de passe</label>
+          <div class="password-wrap">
+            <input id="authLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe" required>
+            <button type="button" class="password-toggle" data-toggle-password="authLoginPassword">Voir</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="authLoginSubmit">Se connecter</button>
+
+        <p class="auth-footnote">
+          Pas encore de compte ? <button type="button" data-switch-auth="signup">Créer un compte</button>
+        </p>
+      </form>
     </div>
   </div>
 
@@ -748,15 +956,23 @@
       <span>Compte</span>
       <span class="nav-badge" data-orders-count hidden>0</span>
     </button>
+    <button type="button" class="mobile-nav-btn is-admin-link" id="adminMobileNavBtn" data-view="admin" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>Admin</span>
+    </button>
   </nav>
 
   <script src="js/supabase-config.js" defer></script>
+  <script src="js/auth.js" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/router.js" defer></script>
   <script src="js/topup.js" defer></script>
   <script src="js/meru.js" defer></script>
   <script src="js/home.js" defer></script>
   <script src="js/views.js" defer></script>
+  <script src="js/admin.js" defer></script>
   <script src="js/pwa.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>

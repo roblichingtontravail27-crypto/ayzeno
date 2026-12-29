@@ -232,7 +232,7 @@
 }
 
 /* Responsive Tablette & Mobile */
-@media (max-width: 880px) {
+@media (max-width: 1040px) {
   .header-cta {
     display: none;
   }

@@ -569,9 +569,30 @@
     updateOrderBadges();
     updateAccountSyncBadge();
 
+    if (global.AYZENO.auth && global.AYZENO.auth.onChange) {
+      global.AYZENO.auth.onChange(function (authState) {
+        if (authState.isLoggedIn && global.AYZENO.storage.fetchUserOrdersFromSupabase) {
+          global.AYZENO.storage.fetchUserOrdersFromSupabase().then(function () {
+            renderOrders();
+          });
+        } else {
+          renderOrders();
+        }
+      });
+    }
+
     global.AYZENO.router.onChange(function (viewId) {
       if (viewId === "account") {
         renderOrders();
+        if (
+          global.AYZENO.auth &&
+          global.AYZENO.auth.isLoggedIn() &&
+          global.AYZENO.storage.fetchUserOrdersFromSupabase
+        ) {
+          global.AYZENO.storage.fetchUserOrdersFromSupabase().then(function () {
+            renderOrders();
+          });
+        }
       }
     });
   }
