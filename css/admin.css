@@ -1,10 +1,10 @@
 /* ==========================================================================
-   AYZENO — Espace Administrateur (Étape 3)
-   KPI, onglets Demandes / Inscrits, filtres, changement de statut & WhatsApp
+   AYZENO — Espace Administrateur (Tableau de bord épuré — 5 indicateurs clés)
+   Clients inscrits • Demandes en cours • Diamants vendus • Dollars Meru • Argent entré
    ========================================================================== */
 
 .admin-shell {
-  max-width: 1120px;
+  max-width: 980px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -17,7 +17,7 @@
   padding: 28px;
   border-radius: var(--radius-xl);
   background: var(--bg-panel);
-  border: 1px solid rgba(163, 76, 255, 0.36);
+  border: 1px solid rgba(124, 58, 237, 0.28);
   box-shadow: var(--shadow-md);
   text-align: center;
   display: flex;
@@ -55,7 +55,7 @@
   margin-top: 8px;
 }
 
-/* Header tableau de bord */
+/* Panneau tableau de bord */
 .admin-panel {
   max-width: none;
   margin: 0;
@@ -75,12 +75,79 @@
   gap: 8px;
 }
 
-/* Grille 4 KPI */
-.admin-kpi-grid {
+/* Grille 5 indicateurs clés */
+.admin-kpi-grid.admin-kpi-five {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.admin-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  border: 1.5px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--ease-fast), border-color var(--ease-fast), box-shadow var(--ease-fast);
+}
+
+.admin-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(2, 132, 199, 0.36);
+  box-shadow: var(--shadow-md);
+}
+
+.admin-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.admin-kpi-icon.is-violet {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+}
+
+.admin-kpi-icon.is-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.admin-kpi-icon.is-cyan {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.admin-kpi-icon.is-good {
+  background: var(--good-bg);
+  border: 1px solid var(--good-border);
+}
+
+.admin-kpi-card .stat-value {
+  font-size: clamp(26px, 4vw, 34px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.admin-kpi-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .stat-card.accent-good .stat-value {
@@ -91,348 +158,15 @@
   color: var(--warn);
 }
 
-/* Onglets Admin */
-.admin-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px;
-  margin-top: 22px;
-  border-radius: var(--radius-md);
-  background: var(--bg-panel-2);
-  border: 1px solid var(--border-default);
+/* 5e carte mise en valeur : Argent entré en tout */
+.admin-kpi-revenue {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 100%);
+  border-color: var(--good-border);
 }
 
-.admin-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text-muted);
-  transition: background var(--ease-fast), color var(--ease-fast);
-}
-
-.admin-tab:hover {
-  color: var(--text-primary);
-}
-
-.admin-tab.is-active {
-  color: var(--cyan);
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(2, 132, 199, 0.24);
-}
-
-.admin-tab-count {
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--cyan-soft);
-  color: var(--cyan);
-}
-
-.admin-section-panel {
-  margin-top: 18px;
-}
-
-.admin-section-panel[hidden] {
-  display: none;
-}
-
-/* Barre d'outils Admin */
-.admin-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.admin-toolbar-left {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-status-filter {
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
-  outline: none;
-}
-
-.admin-status-filter:focus {
-  border-color: var(--cyan);
-}
-
-/* Cartes Demandes Admin */
-.admin-requests-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-req-card {
-  padding: 18px 20px;
-  border-radius: var(--radius-lg);
-  background: var(--grad-card);
-  border: 1px solid var(--border-default);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  transition: border-color var(--ease-fast);
-}
-
-.admin-req-card:hover {
-  border-color: rgba(36, 215, 255, 0.34);
-}
-
-.admin-req-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-req-badges {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.status-badge.is-recue {
-  background: #e0f2fe;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
-}
-
-.status-badge.is-en_cours {
-  background: var(--warn-bg);
-  color: var(--warn-text);
-  border: 1px solid var(--warn-border);
-}
-
-.status-badge.is-terminee {
-  background: var(--good-bg);
-  color: var(--good-text);
-  border: 1px solid var(--good-border);
-}
-
-.status-badge.is-annulee {
-  background: var(--danger-bg);
-  color: var(--danger-text);
-  border: 1px solid var(--danger-border);
-}
-
-.admin-req-date {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.admin-req-details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 10px 16px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  border: 1px solid var(--border-default);
-}
-
-.admin-kv {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.admin-kv-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.admin-kv-val {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-  word-break: break-word;
-}
-
-.admin-req-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-status-control {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.admin-status-control label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.admin-status-select {
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
-  outline: none;
-}
-
-.admin-status-select:focus {
-  border-color: var(--cyan);
-}
-
-.admin-req-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.btn-whatsapp {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  text-decoration: none;
-  transition: background var(--ease-fast), border-color var(--ease-fast);
-}
-
-.btn-whatsapp:hover {
-  text-decoration: none;
-  background: #d1fae5;
-  border-color: var(--good);
-}
-
-/* Liste / Cartes Utilisateurs inscrits */
-.admin-users-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 14px;
-}
-
-.admin-user-card {
-  padding: 18px;
-  border-radius: var(--radius-lg);
-  background: var(--grad-card);
-  border: 1px solid var(--border-default);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-user-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.admin-user-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #e0f2fe, #ede9fe);
-  border: 1px solid #bae6fd;
-  color: var(--cyan);
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.admin-user-avatar.is-admin {
-  background: var(--grad-brand);
-  color: var(--text-on-brand);
-  border-color: transparent;
-}
-
-.admin-user-name-wrap {
-  min-width: 0;
-  flex: 1;
-}
-
-.admin-user-name-wrap h3 {
-  margin: 0;
-  font-size: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.admin-user-email {
-  font-size: 12px;
-  color: var(--text-secondary);
-  word-break: break-all;
-}
-
-.admin-user-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  border: 1px solid var(--border-default);
-}
-
-.admin-user-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
+.admin-kpi-revenue .stat-value {
+  font-size: clamp(30px, 4.8vw, 42px);
 }
 
 /* Nav admin masquée par défaut pour non-admins */
@@ -455,23 +189,12 @@
   grid-template-columns: repeat(5, 1fr);
 }
 
-@media (max-width: 900px) {
-  .admin-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .admin-kpi-grid {
+@media (max-width: 600px) {
+  .admin-kpi-grid.admin-kpi-five {
     grid-template-columns: 1fr;
   }
 
-  .admin-req-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-status-control {
-    justify-content: space-between;
+  .admin-kpi-revenue {
+    grid-column: auto;
   }
 }

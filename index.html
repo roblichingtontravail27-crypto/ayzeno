@@ -1093,89 +1093,58 @@
               <div class="form-card-header" style="margin-bottom: 0;">
                 <div class="tag">ADMINISTRATION AYZENO</div>
                 <h1 id="adminTitle">Tableau de bord Admin</h1>
-                <p class="muted" id="adminLastSync">Consulte tous les inscrits et gère les demandes Gaming Top-Up &amp; Carte Meru.</p>
+                <p class="muted" id="adminLastSync">Synthèse en temps réel depuis Supabase.</p>
               </div>
               <div class="admin-top-actions">
-                <button type="button" class="btn btn-secondary btn-sm" id="adminExportCsvBtn">Exporter CSV</button>
                 <button type="button" class="btn btn-primary btn-sm" id="adminRefreshBtn">Actualiser</button>
               </div>
             </div>
 
-            <div class="admin-kpi-grid" aria-label="Indicateurs clés AYZENO">
-              <div class="stat-card accent-violet">
-                <span class="stat-label">Personnes inscrites</span>
-                <span class="stat-value" id="adminStatUsers">0</span>
-              </div>
-              <div class="stat-card accent-cyan">
-                <span class="stat-label">Total demandes</span>
-                <span class="stat-value" id="adminStatRequests">0</span>
-              </div>
-              <div class="stat-card accent-warn">
-                <span class="stat-label">À traiter (Reçues / En cours)</span>
+            <div class="admin-kpi-grid admin-kpi-five" aria-label="Indicateurs clés AYZENO">
+              <article class="stat-card admin-kpi-card accent-violet">
+                <div class="admin-kpi-head">
+                  <span class="stat-label">Clients inscrits</span>
+                  <span class="admin-kpi-icon is-violet" aria-hidden="true">👥</span>
+                </div>
+                <span class="stat-value" id="adminStatClients">0</span>
+                <span class="admin-kpi-sub">Comptes clients enregistrés</span>
+              </article>
+
+              <article class="stat-card admin-kpi-card accent-warn">
+                <div class="admin-kpi-head">
+                  <span class="stat-label">Demandes en cours</span>
+                  <span class="admin-kpi-icon is-warn" aria-hidden="true">⏳</span>
+                </div>
                 <span class="stat-value" id="adminStatPending">0</span>
-              </div>
-              <div class="stat-card accent-good">
-                <span class="stat-label">Top-Up / Carte Meru</span>
-                <span class="stat-value" id="adminStatSplit">0 / 0</span>
-              </div>
-            </div>
+                <span class="admin-kpi-sub">Commandes reçues ou en traitement</span>
+              </article>
 
-            <div class="admin-tabs" role="tablist" aria-label="Sections administrateur">
-              <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-admin-tab="requests">
-                <span>Toutes les demandes</span>
-                <span class="admin-tab-count" id="adminTabRequestsCount">0</span>
-              </button>
-              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="users">
-                <span>Personnes inscrites</span>
-                <span class="admin-tab-count" id="adminTabUsersCount">0</span>
-              </button>
-            </div>
-
-            <!-- Panneau Demandes -->
-            <div class="admin-section-panel" id="adminPanelRequests">
-              <div class="admin-toolbar">
-                <div class="admin-toolbar-left">
-                  <div class="filter-pills" role="group" aria-label="Filtrer par service">
-                    <button type="button" class="filter-pill is-active" data-admin-service="all" aria-pressed="true">Toutes</button>
-                    <button type="button" class="filter-pill" data-admin-service="gaming_topup" aria-pressed="false">Gaming Top-Up</button>
-                    <button type="button" class="filter-pill" data-admin-service="meru_card" aria-pressed="false">Carte Meru</button>
-                  </div>
-
-                  <label class="sr-only" for="adminStatusFilter">Filtrer par statut</label>
-                  <select id="adminStatusFilter" class="admin-status-filter">
-                    <option value="all">Tous les statuts</option>
-                    <option value="recue">Reçue</option>
-                    <option value="en_cours">En cours</option>
-                    <option value="terminee">Terminée</option>
-                    <option value="annulee">Annulée</option>
-                  </select>
+              <article class="stat-card admin-kpi-card accent-cyan">
+                <div class="admin-kpi-head">
+                  <span class="stat-label">Diamants vendus</span>
+                  <span class="admin-kpi-icon is-cyan" aria-hidden="true">💎</span>
                 </div>
+                <span class="stat-value" id="adminStatDiamonds">0</span>
+                <span class="admin-kpi-sub">Total Free Fire livrés / payés</span>
+              </article>
 
-                <div class="search-box">
-                  <label class="sr-only" for="adminRequestsSearch">Rechercher une demande</label>
-                  <input id="adminRequestsSearch" type="search" placeholder="Réf., nom, jeu, ID joueur, tél...">
+              <article class="stat-card admin-kpi-card accent-violet">
+                <div class="admin-kpi-head">
+                  <span class="stat-label">Dollars vendus sur Meru</span>
+                  <span class="admin-kpi-icon is-violet" aria-hidden="true">💵</span>
                 </div>
-              </div>
+                <span class="stat-value" id="adminStatMeruUsd">$0.00</span>
+                <span class="admin-kpi-sub">Total USD rechargés sur Meru</span>
+              </article>
 
-              <div id="adminRequestsList" class="admin-requests-list" aria-live="polite"></div>
-            </div>
-
-            <!-- Panneau Utilisateurs inscrits -->
-            <div class="admin-section-panel" id="adminPanelUsers" hidden>
-              <div class="admin-toolbar">
-                <div class="filter-pills" role="group" aria-label="Filtrer par rôle">
-                  <button type="button" class="filter-pill is-active" data-admin-role="all" aria-pressed="true">Tous</button>
-                  <button type="button" class="filter-pill" data-admin-role="client" aria-pressed="false">Clients</button>
-                  <button type="button" class="filter-pill" data-admin-role="admin" aria-pressed="false">Admins</button>
+              <article class="stat-card admin-kpi-card admin-kpi-revenue accent-good">
+                <div class="admin-kpi-head">
+                  <span class="stat-label">Argent entré en tout</span>
+                  <span class="admin-kpi-icon is-good" aria-hidden="true">💰</span>
                 </div>
-
-                <div class="search-box">
-                  <label class="sr-only" for="adminUsersSearch">Rechercher un inscrit</label>
-                  <input id="adminUsersSearch" type="search" placeholder="Rechercher par nom, e-mail, téléphone...">
-                </div>
-              </div>
-
-              <div id="adminUsersList" class="admin-users-grid" aria-live="polite"></div>
+                <span class="stat-value" id="adminStatRevenueGds">0 GDS</span>
+                <span class="admin-kpi-sub">Total encaissé (Free Fire + Création Meru + Recharges Meru)</span>
+              </article>
             </div>
           </div>
         </div>
