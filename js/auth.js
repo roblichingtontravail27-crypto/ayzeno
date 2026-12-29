@@ -97,6 +97,9 @@
           profile: state.profile,
           isLoggedIn: isLoggedIn(),
           isAdmin: isAdmin(),
+          isReseller: isReseller(),
+          hasWallet: hasWallet(),
+          walletBalance: getWalletBalance(),
         });
       } catch {
         // Isoler les callbacks
@@ -204,7 +207,7 @@
       cfg.url +
       "/rest/v1/profiles?id=eq." +
       encodeURIComponent(session.user.id) +
-      "&select=id,email,full_name,phone,role,created_at";
+      "&select=id,email,full_name,phone,role,wallet_balance_gds,created_at";
 
     try {
       const res = await global.fetch(url, {
@@ -442,10 +445,12 @@
     const banner = byId("accountAuthBanner");
     const loggedIn = isLoggedIn();
     const admin = isAdmin();
+    const reseller = isReseller();
+    const bal = getWalletBalance();
 
     if (headerBtn && headerLabel) {
       headerBtn.classList.toggle("is-logged-in", loggedIn);
-      headerBtn.classList.toggle("is-admin", admin);
+      headerBtn.classList.toggle("is-admin", admin || reseller);
       if (loggedIn) {
         const shortName = getDisplayName().split(/\s+/)[0].slice(0, 14);
         headerLabel.textContent = shortName;
@@ -455,7 +460,15 @@
         headerBtn.setAttribute("aria-label", "S’inscrire ou se connecter à AYZENO");
       }
       if (headerRole) {
-        headerRole.hidden = !admin;
+        if (admin) {
+          headerRole.textContent = "Admin";
+          headerRole.hidden = false;
+        } else if (reseller) {
+          headerRole.textContent = bal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
+          headerRole.hidden = false;
+        } else {
+          headerRole.hidden = true;
+        }
       }
     }
 
@@ -489,8 +502,12 @@
         heading.textContent = displayName;
 
         const roleChip = document.createElement("span");
-        roleChip.className = admin ? "chip chip-violet" : "chip";
-        roleChip.textContent = admin ? "Administrateur" : "Compte client";
+        roleChip.className = admin || reseller ? "chip chip-violet" : "chip";
+        roleChip.textContent = admin
+          ? "Administrateur"
+          : reseller
+          ? "Compte Revendeur"
+          : "Compte client";
 
         titleRow.appendChild(heading);
         titleRow.appendChild(roleChip);
@@ -807,6 +824,8 @@
           if (global.AYZENO && global.AYZENO.views && global.AYZENO.views.showToast) {
             const welcome = isAdmin()
               ? "Connecté en tant qu’Administrateur AYZENO."
+              : isReseller()
+              ? "Connecté en tant que Revendeur AYZENO (Portefeuille : " + getWalletBalance() + " GDS)."
               : "Bon retour, " + getDisplayName() + " !";
             global.AYZENO.views.showToast(welcome, true);
           }
@@ -840,6 +859,30 @@
     }
   }
 
+  function isReseller() {
+    return Boolean(state.profile && state.profile.role === "reseller");
+  }
+
+  function hasWallet() {
+    return Boolean(
+      state.profile && (state.profile.role === "reseller" || state.profile.role === "admin")
+    );
+  }
+
+  function getWalletBalance() {
+    if (!state.profile) return 0;
+    const n = Number(state.profile.wallet_balance_gds);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+  }
+
+  function setWalletBalance(nextBalance) {
+    if (!state.profile) return;
+    const n = Number(nextBalance);
+    if (!Number.isFinite(n) || n < 0) return;
+    state.profile.wallet_balance_gds = Math.round(n);
+    notifyChange();
+  }
+
   global.AYZENO = global.AYZENO || {};
   global.AYZENO.auth = {
     init,
@@ -856,6 +899,10 @@
     getProfile,
     isLoggedIn,
     isAdmin,
+    isReseller,
+    hasWallet,
+    getWalletBalance,
+    setWalletBalance,
     openAuthModal,
     closeAuthModal,
     onChange,

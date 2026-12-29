@@ -72,11 +72,12 @@ async function handleVerify(request, params) {
       );
     }
 
-    let supabaseUpdated = false;
+    let supabaseResult = { updated: false, walletCredited: false, newBalanceGds: null };
     if (result.paid && result.reference) {
-      supabaseUpdated = await markOrderPaidInSupabase({
+      supabaseResult = await markOrderPaidInSupabase({
         reference: result.reference,
         transactionId: result.transactionId,
+        amountGds: result.amountGds,
       });
     }
 
@@ -93,7 +94,9 @@ async function handleVerify(request, params) {
       transactionId: result.transactionId,
       amountGds: result.amountGds,
       payer: result.payer,
-      supabaseUpdated,
+      supabaseUpdated: Boolean(supabaseResult.updated),
+      walletCredited: Boolean(supabaseResult.walletCredited),
+      newBalanceGds: supabaseResult.newBalanceGds,
     });
   } catch (err) {
     outcome = "error";

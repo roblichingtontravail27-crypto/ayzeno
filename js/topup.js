@@ -14,7 +14,7 @@
   const AUTO_LOOKUP_DEBOUNCE_MS = 450;
   const MAX_CACHED_PROFILES = 25;
 
-  // Grille officielle Free Fire — Diamants (base : 110 diamants = 145 GDS)
+  // Grille officielle Free Fire — Diamants (Client : 110 = 145 GDS | Revendeur : 110 = 135 GDS)
   const FREE_FIRE_PACKS = [
     {
       id: "ff-110",
@@ -24,6 +24,7 @@
       badge: "Populaire",
       isPopular: true,
       priceGds: 145,
+      resellerPriceGds: 135,
     },
     {
       id: "ff-341",
@@ -33,6 +34,7 @@
       badge: "+31 bonus",
       isPopular: false,
       priceGds: 450,
+      resellerPriceGds: 420,
     },
     {
       id: "ff-572",
@@ -42,6 +44,7 @@
       badge: "+52 bonus",
       isPopular: false,
       priceGds: 750,
+      resellerPriceGds: 700,
     },
     {
       id: "ff-1166",
@@ -51,6 +54,7 @@
       badge: "+106 bonus",
       isPopular: false,
       priceGds: 1530,
+      resellerPriceGds: 1430,
     },
     {
       id: "ff-2398",
@@ -60,6 +64,7 @@
       badge: "+218 bonus",
       isPopular: false,
       priceGds: 3150,
+      resellerPriceGds: 2940,
     },
     {
       id: "ff-6160",
@@ -69,6 +74,7 @@
       badge: "+560 bonus",
       isPopular: false,
       priceGds: 8090,
+      resellerPriceGds: 7560,
     },
   ];
 
@@ -89,6 +95,21 @@
   function formatGds(amount) {
     if (typeof amount !== "number" || !Number.isFinite(amount)) return "— GDS";
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
+  }
+
+  function isResellerMode() {
+    return Boolean(global.AYZENO && global.AYZENO.auth && global.AYZENO.auth.isReseller());
+  }
+
+  function getWalletBalance() {
+    return global.AYZENO && global.AYZENO.auth && global.AYZENO.auth.getWalletBalance
+      ? global.AYZENO.auth.getWalletBalance()
+      : 0;
+  }
+
+  function getPackPrice(pack) {
+    if (!pack) return 0;
+    return isResellerMode() ? pack.resellerPriceGds : pack.priceGds;
   }
 
   function getCachedProfiles() {
@@ -209,9 +230,16 @@
       sub.textContent = pack.breakdown;
       btn.appendChild(sub);
 
+      if (isResellerMode()) {
+        const oldPrice = document.createElement("span");
+        oldPrice.className = "diamond-old-price";
+        oldPrice.textContent = formatGds(pack.priceGds);
+        btn.appendChild(oldPrice);
+      }
+
       const price = document.createElement("span");
       price.className = "diamond-price";
-      price.textContent = formatGds(pack.priceGds);
+      price.textContent = formatGds(getPackPrice(pack));
       btn.appendChild(price);
 
       btn.addEventListener("click", function () {
@@ -227,13 +255,14 @@
 
     const pkgInput = byId("package");
     const priceInput = byId("packagePrice");
+    const activePrice = selectedPack ? getPackPrice(selectedPack) : 0;
     if (pkgInput) {
       pkgInput.value = selectedPack
-        ? selectedPack.title + " (" + selectedPack.breakdown + ") — " + formatGds(selectedPack.priceGds)
+        ? selectedPack.title + " (" + selectedPack.breakdown + ") — " + formatGds(activePrice)
         : "";
     }
     if (priceInput) {
-      priceInput.value = selectedPack ? String(selectedPack.priceGds) : "";
+      priceInput.value = selectedPack ? String(activePrice) : "";
     }
 
     setFieldError("package", "");
@@ -648,7 +677,46 @@
     return "";
   }
 
+  function syncResellerPaymentUI() {
+    const reseller = isResellerMode();
+    const banner = byId("resellerPricingBanner");
+    const walletBox = byId("resellerWalletPayBox");
+    const payGrid = byId("paymentMethodGroup");
+    const balEl = byId("topupWalletBalance");
+    const statusEl = byId("topupWalletStatus");
+
+    if (banner) banner.hidden = !reseller;
+    if (walletBox) walletBox.hidden = !reseller;
+    if (payGrid) payGrid.hidden = reseller;
+
+    if (reseller) {
+      const bal = getWalletBalance();
+      if (balEl) balEl.textContent = formatGds(bal);
+      if (statusEl) {
+        statusEl.classList.remove("is-ok", "is-low");
+        if (!selectedPack) {
+          statusEl.textContent = "Sélectionne un pack pour vérifier ton solde";
+        } else {
+          const needed = getPackPrice(selectedPack);
+          if (bal >= needed) {
+            statusEl.textContent = "✓ Solde suffisant (reste après achat : " + formatGds(bal - needed) + ")";
+            statusEl.classList.add("is-ok");
+          } else {
+            statusEl.textContent =
+              "Solde insuffisant — il manque " + formatGds(needed - bal) + " pour ce pack";
+            statusEl.classList.add("is-low");
+          }
+        }
+      }
+    }
+  }
+
   function updateSummary() {
+    const reseller = isResellerMode();
+    const activePrice = selectedPack ? getPackPrice(selectedPack) : null;
+
+    syncResellerPaymentUI();
+
     setSummaryValue("sumGame", "Free Fire — Diamants", "Free Fire — Diamants");
     setSummaryValue(
       "sumPackage",
@@ -657,7 +725,7 @@
     );
     setSummaryValue(
       "sumPrice",
-      selectedPack ? formatGds(selectedPack.priceGds) : "",
+      activePrice ? formatGds(activePrice) + (reseller ? " (Revendeur)" : "") : "",
       "—"
     );
 
@@ -675,12 +743,13 @@
       playerVal ? "Non détecté" : "En attente de détection"
     );
 
-    const payLabel =
-      selectedPaymentMethod === "moncash"
-        ? moncashStatus.configured
-          ? "MonCash (Digicel)"
-          : "MonCash (confirmation AYZENO)"
-        : "Commande rapide (WhatsApp)";
+    const payLabel = reseller
+      ? "Portefeuille AYZENO (" + formatGds(getWalletBalance()) + ")"
+      : selectedPaymentMethod === "moncash"
+      ? moncashStatus.configured
+        ? "MonCash (Digicel)"
+        : "MonCash (confirmation AYZENO)"
+      : "Commande rapide (WhatsApp)";
     setSummaryValue("sumPayment", payLabel, "MonCash (Digicel)");
 
     setSummaryValue("sumContact", byId("contact") ? byId("contact").value : "", "+509 ...");
@@ -693,17 +762,26 @@
 
     if (checkoutLabel) {
       checkoutLabel.textContent = selectedPack
-        ? "Free Fire • " + selectedPack.title + " (" + selectedPack.breakdown + ")"
+        ? "Free Fire • " + selectedPack.title + (reseller ? " (Tarif Revendeur)" : " (" + selectedPack.breakdown + ")")
         : "Choisis un montant";
     }
     if (checkoutPrice) {
-      checkoutPrice.textContent = selectedPack ? formatGds(selectedPack.priceGds) : "— GDS";
+      checkoutPrice.textContent = activePrice ? formatGds(activePrice) : "— GDS";
     }
     if (submitBtn && !submitBtn.disabled) {
-      const isMc = selectedPaymentMethod === "moncash";
-      submitBtn.classList.toggle("is-moncash", isMc);
-      if (submitSpan) {
-        submitSpan.textContent = isMc ? "Payer avec MonCash" : "Commander maintenant";
+      if (reseller) {
+        submitBtn.classList.remove("is-moncash");
+        if (submitSpan) {
+          submitSpan.textContent = activePrice
+            ? "Payer via Portefeuille (" + formatGds(activePrice) + ")"
+            : "Payer via Portefeuille AYZENO";
+        }
+      } else {
+        const isMc = selectedPaymentMethod === "moncash";
+        submitBtn.classList.toggle("is-moncash", isMc);
+        if (submitSpan) {
+          submitSpan.textContent = isMc ? "Payer avec MonCash" : "Commander maintenant";
+        }
       }
     }
   }
@@ -810,8 +888,12 @@
       // ignore
     }
 
-    // Si le retour MonCash concerne une commande Carte Meru, laisser js/meru.js le traiter
-    if (pendingService === "meru" || /^AYZ-MRU-/i.test(pendingRef)) {
+    // Si le retour MonCash concerne Carte Meru ou Portefeuille Revendeur, laisser son module le traiter
+    if (
+      pendingService === "meru" ||
+      pendingService === "wallet" ||
+      /^AYZ-(?:MRU|WLT)-/i.test(pendingRef)
+    ) {
       return;
     }
 
@@ -955,7 +1037,11 @@
     }
     lines.push(
       "Paiement : " +
-        (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)")
+        (order.paymentMethod === "wallet"
+          ? "Portefeuille AYZENO (Payé ✓)"
+          : order.paymentMethod === "moncash"
+          ? "MonCash (Digicel)"
+          : "Commande rapide (WhatsApp)")
     );
     if (order.moncashTxId) {
       lines.push("Transaction MonCash : " + order.moncashTxId);
@@ -1007,7 +1093,9 @@
     top.className = "confirmation-top";
 
     const heading = document.createElement("strong");
-    if (mc && mc.notConfigured) {
+    if (mc && mc.walletPaid) {
+      heading.textContent = "Commande payée via Portefeuille AYZENO ✓";
+    } else if (mc && mc.notConfigured) {
       heading.textContent = "Commande enregistrée — Paiement MonCash à confirmer";
     } else if (mc && mc.error) {
       heading.textContent = "Commande enregistrée — Redirection MonCash à réessayer";
@@ -1030,7 +1118,17 @@
       ? "Compte " + order.playerNickname + " (UID " + order.player + ")"
       : "ID joueur " + order.player;
 
-    if (mc && mc.notConfigured) {
+    if (mc && mc.walletPaid) {
+      detail.textContent =
+        order.game +
+        " — " +
+        order.package +
+        " • " +
+        accountLabel +
+        ". Débité instantanément de ton Portefeuille AYZENO (nouveau solde : " +
+        formatGds(mc.balanceAfter) +
+        "). Livraison des diamants en cours !";
+    } else if (mc && mc.notConfigured) {
       detail.textContent =
         order.game +
         " — " +
@@ -1276,10 +1374,29 @@
 
       const submitBtn = byId("topupSubmitBtn");
       const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
-      const isMonCash = selectedPaymentMethod === "moncash";
+      const reseller = isResellerMode();
+      const isMonCash = !reseller && selectedPaymentMethod === "moncash";
+      const packToOrder = selectedPack;
+      const activePrice = getPackPrice(packToOrder);
+
+      if (reseller && getWalletBalance() < activePrice) {
+        if (global.AYZENO.views && global.AYZENO.views.showToast) {
+          global.AYZENO.views.showToast(
+            "Solde Portefeuille insuffisant (" +
+              formatGds(getWalletBalance()) +
+              " disponibles pour " +
+              formatGds(activePrice) +
+              "). Recharge ton portefeuille dans Mon compte."
+          );
+        }
+        return;
+      }
+
       if (submitBtn) submitBtn.disabled = true;
       if (labelSpan) {
-        labelSpan.textContent = isMonCash
+        labelSpan.textContent = reseller
+          ? "Débit Portefeuille..."
+          : isMonCash
           ? "Préparation MonCash..."
           : "Enregistrement en cours...";
       }
@@ -1287,7 +1404,6 @@
       try {
         const uid = byId("player").value.trim();
         const nickname = getEffectiveNickname();
-        const packToOrder = selectedPack;
         saveLastPlayerId(uid);
         if (nickname) {
           saveCachedProfile(uid, {
@@ -1300,17 +1416,58 @@
           saveNicknameToSharedCache(uid, nickname);
         }
 
+        const rawNote = byId("topupNote") ? byId("topupNote").value.trim() : "";
+        const combinedNote = nickname
+          ? "Pseudo Free Fire : " + nickname + (rawNote ? " | " + rawNote : "")
+          : rawNote;
+
+        // FLUX REVENDEUR : paiement atomique exclusif par Portefeuille AYZENO
+        if (reseller) {
+          const walletRes = await global.AYZENO.storage.payDiamondsWithWallet({
+            packId: packToOrder.id,
+            playerId: uid,
+            playerNickname: nickname,
+            phone: byId("contact").value.trim(),
+            note: combinedNote,
+          });
+
+          if (!walletRes || !walletRes.ok) {
+            if (global.AYZENO.views && global.AYZENO.views.showToast) {
+              global.AYZENO.views.showToast(
+                (walletRes && walletRes.error) || "Impossible de payer avec ton Portefeuille AYZENO."
+              );
+            }
+            return;
+          }
+
+          if (global.AYZENO.auth && global.AYZENO.auth.setWalletBalance) {
+            global.AYZENO.auth.setWalletBalance(walletRes.balance_after);
+          }
+
+          renderConfirmation(
+            { order: walletRes.order, synced: true, mode: "supabase" },
+            { walletPaid: true, balanceAfter: walletRes.balance_after }
+          );
+
+          form.reset();
+          const gameInput = byId("game");
+          if (gameInput) gameInput.value = "Free Fire";
+          isPlayerVerified = false;
+          lastLookedUpUid = "";
+          setProfileCard(null);
+          showManualFallback(false);
+          setVerifyFeedback("", "");
+          selectPack(null);
+          if (global.AYZENO.views) global.AYZENO.views.updateOrderBadges();
+          return;
+        }
+
         const pkgText =
           packToOrder.title +
           " (" +
           packToOrder.breakdown +
           ") — " +
-          formatGds(packToOrder.priceGds);
-
-        const rawNote = byId("topupNote") ? byId("topupNote").value.trim() : "";
-        const combinedNote = nickname
-          ? "Pseudo Free Fire : " + nickname + (rawNote ? " | " + rawNote : "")
-          : rawNote;
+          formatGds(activePrice);
 
         const result = await global.AYZENO.storage.submitOrder({
           type: "Gaming Top-Up",
@@ -1318,7 +1475,7 @@
           game: "Free Fire",
           package: pkgText,
           packId: packToOrder.id,
-          priceGds: packToOrder.priceGds,
+          priceGds: activePrice,
           diamonds: packToOrder.totalDiamonds,
           player: uid,
           playerNickname: nickname,
@@ -1380,6 +1537,13 @@
         updateSummary();
       }
     });
+
+    if (global.AYZENO.auth && global.AYZENO.auth.onChange) {
+      global.AYZENO.auth.onChange(function () {
+        renderDiamondPacks();
+        updateSummary();
+      });
+    }
 
     updateSummary();
     updateSyncBadge();

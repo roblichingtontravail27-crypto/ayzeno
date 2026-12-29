@@ -513,6 +513,10 @@
                 <span class="chip">Free Fire</span>
               </div>
 
+              <div class="ff-reseller-banner" id="resellerPricingBanner" hidden>
+                <strong>Tarif Revendeur AYZENO actif</strong> — 110 Diamants = <strong>135 GDS</strong> • Paiement direct par Portefeuille AYZENO
+              </div>
+
               <div id="diamondPacksGrid" class="diamond-grid" role="radiogroup" aria-label="Choisir une quantité de diamants Free Fire"></div>
               <span class="field-error" id="packageError" role="alert" hidden></span>
             </div>
@@ -524,6 +528,27 @@
                 <div class="ff-step-title-wrap">
                   <h2 class="ff-step-title">Paiement &amp; Contact</h2>
                   <span class="ff-step-sub">Choisis MonCash (Digicel) ou la validation rapide avec l’équipe AYZENO</span>
+                </div>
+              </div>
+
+              <!-- Bloc paiement exclusif Portefeuille AYZENO (visible uniquement pour les comptes Revendeurs) -->
+              <div class="ff-wallet-pay-box" id="resellerWalletPayBox" hidden>
+                <div class="ff-wallet-pay-head">
+                  <div class="ff-wallet-pay-title">
+                    <span class="ff-wallet-icon" aria-hidden="true">💼</span>
+                    <div>
+                      <strong>Portefeuille AYZENO</strong>
+                      <span>Moyen de paiement exclusif Revendeur</span>
+                    </div>
+                  </div>
+                  <div class="ff-wallet-bal-col">
+                    <span class="ff-wallet-bal-label">Solde disponible</span>
+                    <strong class="ff-wallet-bal-val" id="topupWalletBalance">0 GDS</strong>
+                  </div>
+                </div>
+                <div class="ff-wallet-pay-foot">
+                  <span class="ff-wallet-status-pill" id="topupWalletStatus">Sélectionne un pack pour vérifier le solde</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-go="account">Recharger via MonCash →</button>
                 </div>
               </div>
 
@@ -1003,6 +1028,49 @@
       <div class="account-shell">
         <div class="account-auth-card" id="accountAuthBanner" aria-live="polite"></div>
 
+        <!-- Portefeuille AYZENO (affiché pour les comptes Revendeurs & Admin) -->
+        <section class="form-card wallet-card" id="resellerWalletCard" aria-labelledby="walletTitle" hidden>
+          <div class="wallet-hero">
+            <div class="wallet-hero-left">
+              <div class="tag">PORTEFEUILLE REVENDEUR</div>
+              <h2 id="walletTitle">Portefeuille AYZENO</h2>
+              <p class="muted">Recharge ton solde avec MonCash et paie tes commandes Free Fire instantanément au tarif revendeur (110 💎 = 135 GDS).</p>
+            </div>
+            <div class="wallet-balance-box">
+              <span class="wallet-balance-label">Solde disponible</span>
+              <strong class="wallet-balance-value" id="walletBalanceValue">0 GDS</strong>
+            </div>
+          </div>
+
+          <div class="ff-moncash-return" id="walletMoncashReturnBanner" role="status" aria-live="polite" hidden></div>
+
+          <form id="walletTopupForm" class="wallet-topup-form" novalidate>
+            <div class="wallet-topup-head">
+              <label for="walletTopupAmount"><strong>Recharger mon portefeuille via MonCash (GDS)</strong></label>
+              <div class="wallet-quick-chips" role="group" aria-label="Montants rapides">
+                <button type="button" class="wallet-chip" data-wallet-quick="500">+500 GDS</button>
+                <button type="button" class="wallet-chip" data-wallet-quick="1000">+1 000 GDS</button>
+                <button type="button" class="wallet-chip" data-wallet-quick="2500">+2 500 GDS</button>
+                <button type="button" class="wallet-chip" data-wallet-quick="5000">+5 000 GDS</button>
+              </div>
+            </div>
+
+            <div class="wallet-topup-row">
+              <input id="walletTopupAmount" name="walletTopupAmount" type="number" inputmode="numeric" min="500" max="500000" step="50" placeholder="Minimum 500 GDS" required>
+              <button type="submit" class="btn btn-primary ff-checkout-btn is-moncash" id="walletTopupSubmitBtn">
+                <span>Recharger via MonCash</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="alert-success" id="walletTopupStatus" role="status" aria-live="polite" hidden></div>
+
+          <div class="wallet-tx-section">
+            <h3>Historique du portefeuille</h3>
+            <div id="walletTransactionsList" class="wallet-tx-list" aria-live="polite"></div>
+          </div>
+        </section>
+
         <div class="form-card account-header-card">
           <div class="account-head-row">
             <div class="form-card-header" style="margin-bottom: 0;">
@@ -1145,6 +1213,64 @@
                 <span class="stat-value" id="adminStatRevenueGds">0 GDS</span>
                 <span class="admin-kpi-sub">Total encaissé (Free Fire + Création Meru + Recharges Meru)</span>
               </article>
+            </div>
+          </div>
+
+          <!-- Gestion des Comptes Revendeurs & Portefeuilles AYZENO -->
+          <div class="form-card admin-panel admin-resellers-card" id="adminResellersCard">
+            <div class="admin-top-bar">
+              <div class="form-card-header" style="margin-bottom: 0;">
+                <div class="tag">ESPACE REVENDEURS</div>
+                <h2>Comptes Revendeurs &amp; Portefeuilles</h2>
+                <p class="muted">Crée des accès e-mail + mot de passe pour tes revendeurs (tarif 110 💎 = 135 GDS) et crédite leur Portefeuille AYZENO.</p>
+              </div>
+              <span class="chip chip-violet" id="adminResellersCountBadge">0 revendeur</span>
+            </div>
+
+            <div class="notice admin-key-notice" id="adminServiceKeyNotice" role="note" hidden>
+              <strong>Configuration requise pour créer un compte :</strong> ajoute la variable secrète <code>SUPABASE_SERVICE_ROLE_KEY</code> dans <strong>Vercel → Settings → Environment Variables</strong> (puis redéploie) afin d’activer la création automatique d’e-mail et mot de passe depuis cette page.
+            </div>
+
+            <form id="adminCreateResellerForm" class="fields reseller-create-form" novalidate>
+              <div class="field">
+                <label for="resellerName">Nom du revendeur <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="resellerName" name="resellerName" type="text" placeholder="Ex. Jean Boutique FF" required>
+              </div>
+
+              <div class="field">
+                <label for="resellerEmail">E-mail de connexion <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="resellerEmail" name="resellerEmail" type="email" autocomplete="off" placeholder="revendeur@ayzeno.ht" required>
+              </div>
+
+              <div class="field">
+                <label for="resellerPassword">Mot de passe <span class="req-star" aria-hidden="true">*</span></label>
+                <div class="reseller-pwd-row">
+                  <input id="resellerPassword" name="resellerPassword" type="text" autocomplete="off" placeholder="Min. 6 caractères" required>
+                  <button type="button" class="btn btn-secondary btn-sm" id="resellerGenPwdBtn">Générer</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="resellerPhone">Téléphone / WhatsApp (optionnel)</label>
+                <input id="resellerPhone" name="resellerPhone" type="tel" placeholder="+509 ...">
+              </div>
+
+              <div class="field">
+                <label for="resellerInitialGds">Solde initial Portefeuille (GDS)</label>
+                <input id="resellerInitialGds" name="resellerInitialGds" type="number" inputmode="numeric" min="0" max="5000000" step="50" value="0" placeholder="0">
+              </div>
+
+              <div class="field reseller-submit-field">
+                <button type="submit" class="btn btn-primary" id="resellerCreateBtn">Créer le compte revendeur</button>
+              </div>
+            </form>
+
+            <div class="alert-error" id="resellerCreateError" role="alert" hidden></div>
+            <div class="alert-success" id="resellerCreateSuccess" role="status" aria-live="polite" hidden></div>
+
+            <div class="admin-resellers-list-wrap">
+              <h3 class="admin-sub-heading">Revendeurs actifs &amp; soldes Portefeuille</h3>
+              <div id="adminResellersList" class="admin-resellers-list" aria-live="polite"></div>
             </div>
           </div>
         </div>

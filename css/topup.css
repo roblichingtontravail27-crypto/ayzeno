@@ -633,6 +633,131 @@
   color: #4f46e5;
 }
 
+.diamond-old-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-decoration: line-through;
+  margin-top: 2px;
+}
+
+.ff-reseller-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #f5f3ff 0%, #f0f9ff 100%);
+  border: 1px solid #ddd6fe;
+  color: #4c1d95;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ff-reseller-banner[hidden] {
+  display: none;
+}
+
+/* Paiement exclusif Portefeuille AYZENO (Revendeur) */
+.ff-wallet-pay-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #f0fdf4 100%);
+  border: 1.5px solid #c4b5fd;
+}
+
+.ff-wallet-pay-box[hidden] {
+  display: none;
+}
+
+.ff-wallet-pay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ff-wallet-pay-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ff-wallet-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--grad-cta);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.ff-wallet-pay-title strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.ff-wallet-pay-title span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ff-wallet-bal-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.ff-wallet-bal-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.ff-wallet-bal-val {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--good);
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-wallet-pay-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(124, 58, 237, 0.16);
+}
+
+.ff-wallet-status-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ff-wallet-status-pill.is-ok {
+  color: var(--good-text);
+}
+
+.ff-wallet-status-pill.is-low {
+  color: var(--danger-text);
+}
+
+.ff-payment-grid[hidden] {
+  display: none;
+}
+
 /* Barre de commande en bas */
 .ff-checkout-bar {
   display: flex;

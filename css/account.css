@@ -11,6 +11,196 @@
   gap: 20px;
 }
 
+/* Portefeuille AYZENO (Revendeur) */
+.wallet-card {
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 52%, #f0f9ff 100%);
+  border: 1.5px solid #ddd6fe;
+}
+
+.wallet-card[hidden] {
+  display: none;
+}
+
+.wallet-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.wallet-hero-left {
+  flex: 1 1 280px;
+}
+
+.wallet-hero-left h2 {
+  margin: 6px 0 4px;
+  font-size: 24px;
+}
+
+.wallet-hero-left p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wallet-balance-box {
+  padding: 16px 22px;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  border: 1.5px solid var(--good-border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 200px;
+}
+
+.wallet-balance-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.wallet-balance-value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--good);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.wallet-topup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+}
+
+.wallet-topup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.wallet-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wallet-chip {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  transition: border-color var(--ease-fast), color var(--ease-fast), background var(--ease-fast);
+}
+
+.wallet-chip:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: #f0f9ff;
+}
+
+.wallet-topup-row {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wallet-topup-row input {
+  flex: 1 1 200px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+}
+
+.wallet-topup-row input:focus {
+  background: #ffffff;
+  border-color: var(--cyan);
+}
+
+.wallet-tx-section h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wallet-tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wallet-tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  font-size: 13px;
+}
+
+.wallet-tx-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wallet-tx-info strong {
+  color: var(--text-primary);
+}
+
+.wallet-tx-info small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.wallet-tx-amount {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-tx-amount.is-credit {
+  color: var(--good);
+}
+
+.wallet-tx-amount.is-debit {
+  color: #be123c;
+}
+
 .account-header-card {
   max-width: none;
   margin: 0;

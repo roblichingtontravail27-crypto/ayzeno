@@ -73,7 +73,11 @@
       if (order.paymentMethod) {
         lines.push(
           "Paiement : " +
-            (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide")
+            (order.paymentMethod === "wallet"
+              ? "Portefeuille AYZENO"
+              : order.paymentMethod === "moncash"
+              ? "MonCash (Digicel)"
+              : "Commande rapide")
         );
       }
       if (order.paymentStatus) {
@@ -91,7 +95,11 @@
       if (order.paymentMethod) {
         lines.push(
           "Paiement : " +
-            (order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide")
+            (order.paymentMethod === "wallet"
+              ? "Portefeuille AYZENO"
+              : order.paymentMethod === "moncash"
+              ? "MonCash (Digicel)"
+              : "Commande rapide")
         );
       }
       if (order.paymentStatus) {
@@ -357,7 +365,11 @@
         appendDetailRow(
           list,
           "Moyen de paiement",
-          order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)"
+          order.paymentMethod === "wallet"
+            ? "Portefeuille AYZENO"
+            : order.paymentMethod === "moncash"
+            ? "MonCash (Digicel)"
+            : "Commande rapide (WhatsApp)"
         );
       }
       if (order.paymentStatus) {
@@ -365,7 +377,9 @@
           list,
           "Statut paiement",
           order.paymentStatus === "paye"
-            ? "Payé via MonCash ✓"
+            ? order.paymentMethod === "wallet"
+              ? "Payé via Portefeuille AYZENO ✓"
+              : "Payé via MonCash ✓"
             : order.paymentStatus === "echoue"
             ? "Échoué"
             : "En attente"
@@ -384,7 +398,11 @@
         appendDetailRow(
           list,
           "Moyen de paiement",
-          order.paymentMethod === "moncash" ? "MonCash (Digicel)" : "Commande rapide (WhatsApp)"
+          order.paymentMethod === "wallet"
+            ? "Portefeuille AYZENO"
+            : order.paymentMethod === "moncash"
+            ? "MonCash (Digicel)"
+            : "Commande rapide (WhatsApp)"
         );
       }
       if (order.paymentStatus) {
@@ -392,7 +410,9 @@
           list,
           "Statut paiement",
           order.paymentStatus === "paye"
-            ? "Payé via MonCash ✓"
+            ? order.paymentMethod === "wallet"
+              ? "Payé via Portefeuille AYZENO ✓"
+              : "Payé via MonCash ✓"
             : order.paymentStatus === "echoue"
             ? "Échoué"
             : "En attente"
@@ -640,15 +660,291 @@
     });
   }
 
+  const WALLET_TX_LABELS = {
+    topup_moncash: "Recharge MonCash",
+    topup_admin: "Crédit Administrateur",
+    debit_diamonds: "Achat Diamants Free Fire",
+    refund: "Remboursement",
+  };
+
+  function formatGds(amount) {
+    const n = Math.round(Number(amount) || 0);
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
+  }
+
+  function renderWalletTransactions(txList) {
+    const container = byId("walletTransactionsList");
+    if (!container) return;
+    container.textContent = "";
+
+    if (!Array.isArray(txList) || !txList.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Aucune opération sur ton Portefeuille AYZENO pour le moment.";
+      container.appendChild(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    txList.forEach(function (tx) {
+      const row = document.createElement("div");
+      row.className = "wallet-tx-row";
+
+      const info = document.createElement("div");
+      info.className = "wallet-tx-info";
+
+      const title = document.createElement("strong");
+      title.textContent = tx.note || WALLET_TX_LABELS[tx.type] || "Opération portefeuille";
+
+      const dateStr = tx.created_at
+        ? new Date(tx.created_at).toLocaleString("fr-FR")
+        : "";
+      const meta = document.createElement("small");
+      meta.textContent = [
+        WALLET_TX_LABELS[tx.type] || tx.type,
+        tx.reference,
+        dateStr,
+        "Solde : " + formatGds(tx.balance_after),
+      ]
+        .filter(Boolean)
+        .join(" • ");
+
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      const amt = document.createElement("span");
+      const isCredit = Number(tx.amount_gds) > 0;
+      amt.className = "wallet-tx-amount " + (isCredit ? "is-credit" : "is-debit");
+      amt.textContent = (isCredit ? "+" : "") + formatGds(tx.amount_gds);
+
+      row.appendChild(info);
+      row.appendChild(amt);
+      fragment.appendChild(row);
+    });
+
+    container.appendChild(fragment);
+  }
+
+  async function refreshWalletSection() {
+    const card = byId("resellerWalletCard");
+    if (!card) return;
+
+    const hasWallet = Boolean(
+      global.AYZENO && global.AYZENO.auth && global.AYZENO.auth.hasWallet()
+    );
+    card.hidden = !hasWallet;
+    if (!hasWallet) return;
+
+    const balEl = byId("walletBalanceValue");
+    if (balEl) {
+      balEl.textContent = formatGds(global.AYZENO.auth.getWalletBalance());
+    }
+
+    if (global.AYZENO.storage && global.AYZENO.storage.fetchWalletTransactions) {
+      const txs = await global.AYZENO.storage.fetchWalletTransactions();
+      renderWalletTransactions(txs);
+    }
+  }
+
+  function showWalletReturnBanner(type, text) {
+    const banner = byId("walletMoncashReturnBanner");
+    if (!banner) return;
+    banner.classList.remove("is-paid", "is-warn");
+    if (type === "paid") banner.classList.add("is-paid");
+    if (type === "warn") banner.classList.add("is-warn");
+    banner.textContent = text;
+    banner.hidden = false;
+  }
+
+  async function checkWalletMonCashReturnUrl() {
+    const params = new URLSearchParams(global.location.search || "");
+    const transactionId = (
+      params.get("transactionId") ||
+      params.get("transaction_id") ||
+      ""
+    ).trim();
+    const orderId = (params.get("orderId") || params.get("reference") || "").trim();
+    const isReturn = Boolean(transactionId || params.get("moncash_return"));
+    if (!isReturn) return;
+
+    let pendingRef = orderId;
+    let pendingService = "";
+    try {
+      if (!pendingRef) pendingRef = global.sessionStorage.getItem("ayzenoPendingMonCashRef") || "";
+      pendingService = global.sessionStorage.getItem("ayzenoPendingMonCashService") || "";
+    } catch {
+      // ignore
+    }
+
+    if (pendingService !== "wallet" && !/^AYZ-WLT-/i.test(pendingRef)) {
+      return;
+    }
+
+    if (global.AYZENO && global.AYZENO.router && global.AYZENO.router.navigate) {
+      global.AYZENO.router.navigate("account");
+    }
+
+    showWalletReturnBanner("loading", "Vérification de ta recharge Portefeuille MonCash...");
+
+    try {
+      const qs = new URLSearchParams();
+      if (transactionId) qs.set("transactionId", transactionId);
+      if (pendingRef) qs.set("orderId", pendingRef);
+
+      const response = await global.fetch("/api/moncash-verify?" + qs.toString(), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      const data = await response.json().catch(function () {
+        return null;
+      });
+
+      if (response.ok && data && data.paid) {
+        try {
+          global.sessionStorage.removeItem("ayzenoPendingMonCashRef");
+          global.sessionStorage.removeItem("ayzenoPendingMonCashService");
+        } catch {
+          // ignore
+        }
+        if (global.AYZENO.auth && global.AYZENO.auth.fetchProfile) {
+          await global.AYZENO.auth.fetchProfile();
+        }
+        await refreshWalletSection();
+        showWalletReturnBanner(
+          "paid",
+          "✓ Recharge Portefeuille MonCash confirmée !" +
+            (data.amountGds ? " +" + formatGds(data.amountGds) + " ajoutés à ton solde." : "") +
+            (data.transactionId ? " (Tx #" + data.transactionId + ")" : "")
+        );
+      } else {
+        showWalletReturnBanner(
+          "warn",
+          (data && (data.message || data.error)) ||
+            "La recharge MonCash n’a pas encore été confirmée."
+        );
+      }
+    } catch {
+      showWalletReturnBanner(
+        "warn",
+        "Impossible de joindre le serveur de vérification MonCash pour le moment."
+      );
+    } finally {
+      if (global.history && global.history.replaceState) {
+        global.history.replaceState({}, "", global.location.pathname + "#account");
+      }
+    }
+  }
+
+  function bindWalletTopup() {
+    document.querySelectorAll("[data-wallet-quick]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        const input = byId("walletTopupAmount");
+        if (input) {
+          input.value = chip.dataset.walletQuick || "500";
+          input.focus();
+        }
+      });
+    });
+
+    const form = byId("walletTopupForm");
+    if (!form) return;
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const input = byId("walletTopupAmount");
+      const statusBox = byId("walletTopupStatus");
+      const submitBtn = byId("walletTopupSubmitBtn");
+      const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
+
+      const amountGds = Math.round(Number(input ? input.value : 0));
+      if (!Number.isFinite(amountGds) || amountGds < 500 || amountGds > 500000) {
+        showToast("Saisis un montant entre 500 GDS et 500 000 GDS.");
+        if (input) input.focus();
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (labelSpan) labelSpan.textContent = "Connexion MonCash...";
+      if (statusBox) statusBox.hidden = true;
+
+      try {
+        const profile = global.AYZENO.auth ? global.AYZENO.auth.getProfile() : null;
+        const orderRes = await global.AYZENO.storage.submitOrder({
+          type: "Recharge Portefeuille AYZENO",
+          service_type: "wallet_topup",
+          package: "Recharge Portefeuille AYZENO — " + formatGds(amountGds),
+          priceGds: amountGds,
+          paymentMethod: "moncash",
+          paymentStatus: "en_attente",
+          phone: (profile && profile.phone) || "Revendeur AYZENO",
+          note: "Recharge Portefeuille Revendeur via MonCash (" + formatGds(amountGds) + ")",
+        });
+
+        const mcRes = await global.fetch("/api/moncash-create-payment", {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            reference: orderRes.order.reference,
+            packId: "wallet-topup",
+            amountGds: amountGds,
+          }),
+        });
+        const mcData = await mcRes.json().catch(function () {
+          return {};
+        });
+
+        if (mcRes.ok && mcData && mcData.ok && mcData.redirectUrl) {
+          try {
+            global.sessionStorage.setItem("ayzenoPendingMonCashRef", orderRes.order.reference);
+            global.sessionStorage.setItem("ayzenoPendingMonCashService", "wallet");
+          } catch {
+            // ignore
+          }
+          showToast("Redirection vers MonCash Digicel...", true);
+          global.location.assign(mcData.redirectUrl);
+          return;
+        }
+
+        if (statusBox) {
+          statusBox.textContent =
+            mcData && mcData.code === "MONCASH_NOT_CONFIGURED"
+              ? "Demande de recharge " +
+                orderRes.order.reference +
+                " (" +
+                formatGds(amountGds) +
+                ") enregistrée ! Le paiement automatique MonCash sera actif dès l’ajout des clés API ; l’administrateur peut créditer ton solde immédiatement."
+              : (mcData && (mcData.error || mcData.message)) ||
+                "Passerelle MonCash indisponible pour le moment. Référence enregistrée : " +
+                  orderRes.order.reference;
+          statusBox.hidden = false;
+        }
+        form.reset();
+        renderOrders();
+      } catch {
+        showToast("Erreur réseau lors de la demande de recharge.");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (labelSpan) labelSpan.textContent = "Recharger via MonCash";
+      }
+    });
+  }
+
   function init() {
     bindFiltersAndSearch();
     bindStatusLookup();
     bindModalsAndActions();
+    bindWalletTopup();
     updateOrderBadges();
     updateAccountSyncBadge();
+    refreshWalletSection();
+    checkWalletMonCashReturnUrl();
 
     if (global.AYZENO.auth && global.AYZENO.auth.onChange) {
       global.AYZENO.auth.onChange(function (authState) {
+        refreshWalletSection();
         if (authState.isLoggedIn && global.AYZENO.storage.fetchUserOrdersFromSupabase) {
           global.AYZENO.storage.fetchUserOrdersFromSupabase().then(function () {
             renderOrders();
@@ -662,6 +958,7 @@
     global.AYZENO.router.onChange(function (viewId) {
       if (viewId === "account") {
         renderOrders();
+        refreshWalletSection();
         if (
           global.AYZENO.auth &&
           global.AYZENO.auth.isLoggedIn() &&

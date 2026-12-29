@@ -169,6 +169,156 @@
   font-size: clamp(30px, 4.8vw, 42px);
 }
 
+/* Section Comptes Revendeurs & Portefeuilles */
+.admin-resellers-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-key-notice {
+  margin: 0;
+  font-size: 13px;
+}
+
+.admin-key-notice[hidden] {
+  display: none;
+}
+
+.reseller-create-form {
+  margin-top: 4px;
+}
+
+.reseller-pwd-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.reseller-pwd-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.reseller-submit-field {
+  justify-content: flex-end;
+}
+
+.admin-resellers-list-wrap {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-sub-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.admin-resellers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reseller-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+}
+
+.reseller-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 200px;
+  flex: 1;
+}
+
+.reseller-row-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.reseller-row-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.reseller-row-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reseller-balance-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--good-bg);
+  border: 1px solid var(--good-border);
+  color: var(--good-text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reseller-credit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reseller-credit-input {
+  width: 112px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+}
+
+.reseller-credit-input:focus {
+  border-color: var(--cyan);
+}
+
+.alert-error {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.alert-error[hidden] {
+  display: none;
+}
+
 /* Nav admin masquée par défaut pour non-admins */
 .nav-link.is-admin-link[hidden],
 .mobile-nav-btn.is-admin-link[hidden] {

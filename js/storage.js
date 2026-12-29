@@ -32,7 +32,12 @@
   }
 
   function generateReference(serviceType) {
-    const prefix = serviceType === "meru_card" ? "AYZ-MRU" : "AYZ-TOP";
+    const prefix =
+      serviceType === "meru_card"
+        ? "AYZ-MRU"
+        : serviceType === "wallet_topup"
+        ? "AYZ-WLT"
+        : "AYZ-TOP";
     const stamp = Date.now().toString(36).slice(-4).toUpperCase();
     const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
     return prefix + "-" + stamp + rand;
@@ -118,6 +123,26 @@
   }
 
   function buildSupabasePayload(entry, userId) {
+    if (entry.service_type === "wallet_topup") {
+      return {
+        reference: entry.reference,
+        service_type: "wallet_topup",
+        status: "recue",
+        phone: entry.phone || "Revendeur AYZENO",
+        note: entry.note || "Recharge Portefeuille AYZENO via MonCash",
+        package_label: entry.package || "Recharge Portefeuille AYZENO",
+        payment_method: "moncash",
+        amount_gds:
+          Number.isFinite(Number(entry.priceGds)) && Number(entry.priceGds) > 0
+            ? Math.round(Number(entry.priceGds))
+            : null,
+        payment_status: entry.paymentStatus || "en_attente",
+        moncash_tx_id: entry.moncashTxId || null,
+        consent: false,
+        user_id: userId || null,
+      };
+    }
+
     if (entry.service_type === "meru_card") {
       return {
         reference: entry.reference,
@@ -130,7 +155,12 @@
         country: entry.country || "Haïti",
         card_purpose: entry.purpose || "",
         package_label: entry.package || null,
-        payment_method: entry.paymentMethod === "moncash" ? "moncash" : "manuel",
+        payment_method:
+        entry.paymentMethod === "wallet"
+          ? "wallet"
+          : entry.paymentMethod === "moncash"
+          ? "moncash"
+          : "manuel",
         amount_gds:
           Number.isFinite(Number(entry.priceGds)) && Number(entry.priceGds) > 0
             ? Math.round(Number(entry.priceGds))
@@ -152,7 +182,12 @@
       package_label: entry.package || "",
       player_id: entry.player || "",
       player_nickname: entry.playerNickname || null,
-      payment_method: entry.paymentMethod === "moncash" ? "moncash" : "manuel",
+      payment_method:
+        entry.paymentMethod === "wallet"
+          ? "wallet"
+          : entry.paymentMethod === "moncash"
+          ? "moncash"
+          : "manuel",
       amount_gds:
         Number.isFinite(Number(entry.priceGds)) && Number(entry.priceGds) > 0
           ? Math.round(Number(entry.priceGds))
@@ -439,6 +474,95 @@
     }
   }
 
+  async function payDiamondsWithWallet(payload) {
+    if (!isSupabaseConfigured()) {
+      return { ok: false, error: "Supabase n’est pas configuré." };
+    }
+    if (!global.AYZENO || !global.AYZENO.auth || !global.AYZENO.auth.isLoggedIn()) {
+      return { ok: false, error: "Connecte-toi à ton compte revendeur." };
+    }
+    const session = await global.AYZENO.auth.ensureValidSession();
+    if (!session || !session.access_token) {
+      return { ok: false, error: "Session expirée. Reconnecte-toi." };
+    }
+
+    const cfg = getConfig();
+    try {
+      const response = await global.fetch(cfg.url + "/rest/v1/rpc/pay_diamonds_with_wallet", {
+        method: "POST",
+        headers: buildApiHeaders(cfg, null, session.access_token),
+        body: JSON.stringify({
+          p_pack_id: payload.packId,
+          p_player_id: payload.playerId,
+          p_player_nickname: payload.playerNickname || null,
+          p_phone: payload.phone || null,
+          p_note: payload.note || null,
+        }),
+      });
+
+      const data = await response.json().catch(function () {
+        return null;
+      });
+      if (!response.ok || !data) {
+        return { ok: false, error: "Erreur serveur lors du paiement par portefeuille." };
+      }
+      if (!data.ok) {
+        return data;
+      }
+
+      // Enregistrer aussi dans l'historique local pour consultation immédiate
+      const localOrder = saveOrder({
+        reference: data.reference,
+        type: "Gaming Top-Up (Revendeur)",
+        service_type: "gaming_topup",
+        game: "Free Fire",
+        package: data.package_label,
+        priceGds: data.amount_gds,
+        player: payload.playerId,
+        playerNickname: payload.playerNickname || "",
+        paymentMethod: "wallet",
+        paymentStatus: "paye",
+        contact: payload.phone || "Revendeur AYZENO",
+        note: payload.note || "",
+        status: "Payé via Portefeuille AYZENO ✓",
+        syncStatus: "synced",
+      });
+
+      return Object.assign({}, data, { order: localOrder });
+    } catch (err) {
+      return {
+        ok: false,
+        error: err && err.message ? err.message : "Erreur réseau lors du paiement.",
+      };
+    }
+  }
+
+  async function fetchWalletTransactions() {
+    if (!isSupabaseConfigured()) return [];
+    if (!global.AYZENO || !global.AYZENO.auth || !global.AYZENO.auth.isLoggedIn()) return [];
+    const session = await global.AYZENO.auth.ensureValidSession();
+    if (!session || !session.access_token || !session.user) return [];
+
+    const cfg = getConfig();
+    const url =
+      cfg.url +
+      "/rest/v1/wallet_transactions?user_id=eq." +
+      encodeURIComponent(session.user.id) +
+      "&order=created_at.desc&limit=20";
+
+    try {
+      const response = await global.fetch(url, {
+        method: "GET",
+        headers: buildApiHeaders(cfg, null, session.access_token),
+      });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      return Array.isArray(rows) ? rows : [];
+    } catch {
+      return [];
+    }
+  }
+
   function clearOrders() {
     global.localStorage.removeItem(STORAGE_KEY);
   }
@@ -457,6 +581,8 @@
     saveOrder,
     updateOrderByReference,
     submitOrder,
+    payDiamondsWithWallet,
+    fetchWalletTransactions,
     retrySyncOrder,
     fetchUserOrdersFromSupabase,
     lookupStatus,

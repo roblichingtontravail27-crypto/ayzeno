@@ -7,7 +7,7 @@ import {
   resolveMonCashOrderAmount,
 } from "./_moncash.js";
 
-const REF_REGEX = /^AYZ-(?:TOP|MRU)-[A-Z0-9]{4,16}$/;
+const REF_REGEX = /^AYZ-(?:TOP|MRU|WLT)-[A-Z0-9]{4,16}$/;
 
 export async function GET() {
   const cfg = getMonCashConfig();

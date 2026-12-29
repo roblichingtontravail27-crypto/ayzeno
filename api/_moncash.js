@@ -18,6 +18,8 @@ export const OFFICIAL_FREE_FIRE_PACKS = Object.freeze({
 
 export const MERU_RECHARGE_MIN_GDS = 687;
 export const MERU_RECHARGE_MAX_GDS = 500000;
+export const WALLET_TOPUP_MIN_GDS = 500;
+export const WALLET_TOPUP_MAX_GDS = 500000;
 
 export function resolveMonCashOrderAmount(packId, requestedAmountGds) {
   const fixedPack = OFFICIAL_FREE_FIRE_PACKS[packId];
@@ -47,6 +49,26 @@ export function resolveMonCashOrderAmount(packId, requestedAmountGds) {
       title: `Recharge carte Meru (${parsed} GDS)`,
       priceGds: parsed,
       service: "meru_recharge",
+    };
+  }
+
+  if (packId === "wallet-topup") {
+    const parsed = Math.round(Number(requestedAmountGds));
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < WALLET_TOPUP_MIN_GDS ||
+      parsed > WALLET_TOPUP_MAX_GDS
+    ) {
+      return {
+        ok: false,
+        error: `Montant de recharge Portefeuille invalide (minimum ${WALLET_TOPUP_MIN_GDS} GDS, maximum ${WALLET_TOPUP_MAX_GDS} GDS).`,
+      };
+    }
+    return {
+      ok: true,
+      title: `Recharge Portefeuille AYZENO (${parsed} GDS)`,
+      priceGds: parsed,
+      service: "wallet_topup",
     };
   }
 
@@ -173,40 +195,77 @@ export async function retrieveMonCashPayment(cfg, accessToken, { transactionId, 
   };
 }
 
-export async function markOrderPaidInSupabase({ reference, transactionId }) {
+export async function markOrderPaidInSupabase({ reference, transactionId, amountGds }) {
   const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
   if (!supabaseUrl || !serviceKey || !reference) {
-    return false;
+    return { updated: false, walletCredited: false, newBalanceGds: null };
   }
 
   try {
-    const endpoint = `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}`;
+    const isWalletTopup = /^AYZ-WLT-/i.test(reference);
+    const endpoint = `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=reference,service_type,user_id,amount_gds`;
     const response = await fetch(endpoint, {
       method: "PATCH",
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
-        Prefer: "return=minimal",
+        Prefer: "return=representation",
       },
       body: JSON.stringify({
         payment_method: "moncash",
         payment_status: "paye",
         moncash_tx_id: transactionId || null,
-        status: "en_cours",
+        status: isWalletTopup ? "terminee" : "en_cours",
       }),
       signal: AbortSignal.timeout(6000),
     });
 
     if (!response.ok) {
       console.error("[moncash] Supabase PATCH failed:", response.status);
-      return false;
+      return { updated: false, walletCredited: false, newBalanceGds: null };
     }
-    return true;
+
+    const rows = await response.json().catch(() => []);
+    const row = Array.isArray(rows) ? rows[0] : null;
+
+    // Si c'est une recharge de Portefeuille revendeur, créditer le solde atomiquement (anti-doublon sur moncash_tx_id)
+    if (row && row.service_type === "wallet_topup" && row.user_id) {
+      const creditAmount = Math.round(Number(amountGds || row.amount_gds || 0));
+      if (creditAmount > 0) {
+        const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/credit_reseller_wallet`, {
+          method: "POST",
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            p_user_id: row.user_id,
+            p_amount_gds: creditAmount,
+            p_type: "topup_moncash",
+            p_reference: reference,
+            p_moncash_tx_id: transactionId || reference,
+            p_note: `Recharge Portefeuille AYZENO via MonCash (${creditAmount} GDS)`,
+          }),
+          signal: AbortSignal.timeout(6000),
+        });
+        const rpcData = await rpcRes.json().catch(() => null);
+        if (rpcRes.ok && rpcData && rpcData.ok) {
+          return {
+            updated: true,
+            walletCredited: true,
+            newBalanceGds: rpcData.balance_after ?? null,
+          };
+        }
+      }
+    }
+
+    return { updated: true, walletCredited: false, newBalanceGds: null };
   } catch (err) {
     console.error("[moncash] Supabase PATCH error:", err?.message || err);
-    return false;
+    return { updated: false, walletCredited: false, newBalanceGds: null };
   }
 }
 
