@@ -1,17 +1,29 @@
-import { metric } from "@vercel/functions";
+import { metric, waitUntil } from "@vercel/functions";
 
 const UID_REGEX = /^[0-9]{6,14}$/;
-const ALLOWED_REGIONS = new Set(["NA", "US", "SAC", "BR", "IND", "SG", "ME", "EU", "ID", "TH", "VN"]);
-const UPSTREAM_TIMEOUT_MS = 4500;
-const USER_AGENT = "AYZENO-Store/2.0 (+https://ayzeno.vercel.app)";
+const ALLOWED_REGIONS = new Set(["US", "NA", "SAC", "BR", "IND", "SG", "ME", "EU", "ID", "TH", "VN"]);
+const UPSTREAM_TIMEOUT_MS = 6000;
+const CACHE_TIMEOUT_MS = 2500;
+const USER_AGENT = "AYZENO-Store/2.1 (+https://ayzeno.vercel.app)";
+
+// URL publique Supabase du projet AYZENO (la clé publishable permet uniquement la lecture RLS publique de freefire_players)
+const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_bJ9xL5-8H0lG0L16V5-I3w_1j1u4_B_P";
+
+function getSupabaseEnv() {
+  const url = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const anonKey = (process.env.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_PUBLISHABLE_KEY).trim();
+  return { url, serviceKey, anonKey };
+}
 
 function cleanNickname(raw) {
   if (typeof raw !== "string") return "";
-  const cleaned = raw
+  return raw
     .replace(/[\u0000-\u001F\u007F]/g, "")
     .trim()
     .slice(0, 64);
-  return cleaned;
 }
 
 function extractProfile(payload, defaultRegion) {
@@ -29,14 +41,10 @@ function extractProfile(payload, defaultRegion) {
 
   if (!candidateName) return null;
 
-  const regionRaw =
-    basic?.region ||
-    payload.region ||
-    payload.server ||
-    defaultRegion ||
-    "";
+  const regionRaw = basic?.region || payload.region || payload.server || defaultRegion || "";
   const levelRaw = basic?.level ?? payload.level ?? null;
-  const level = Number.isFinite(Number(levelRaw)) && Number(levelRaw) > 0 ? Number(levelRaw) : null;
+  const level =
+    Number.isFinite(Number(levelRaw)) && Number(levelRaw) > 0 ? Number(levelRaw) : null;
 
   return {
     nickname: candidateName,
@@ -45,7 +53,7 @@ function extractProfile(payload, defaultRegion) {
   };
 }
 
-async function fetchJsonWithTimeout(url, extraHeaders = {}) {
+async function fetchJsonWithTimeout(url, extraHeaders = {}, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   const response = await fetch(url, {
     method: "GET",
     headers: {
@@ -53,18 +61,15 @@ async function fetchJsonWithTimeout(url, extraHeaders = {}) {
       "User-Agent": USER_AGENT,
       ...extraHeaders,
     },
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
-  if (!response.ok) {
-    return null;
-  }
+  if (!response.ok) return null;
 
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("json") && !contentType.includes("text/plain")) {
     return null;
   }
-
   return response.json();
 }
 
@@ -79,31 +84,98 @@ function buildCustomUrl(template, uid, region) {
 }
 
 async function lookupFromCustomEnv(envUrl, envKey, uid, region, providerName) {
-  if (!envUrl) return null;
+  if (!envUrl) throw new Error("not_configured");
+  const url = buildCustomUrl(envUrl.trim(), uid, region);
+  const headers = envKey ? { "x-api-key": envKey.trim() } : {};
+  const data = await fetchJsonWithTimeout(url, headers, UPSTREAM_TIMEOUT_MS);
+  const profile = extractProfile(data, region);
+  if (!profile) throw new Error("not_found");
+  return { ...profile, provider: providerName, verified: true };
+}
+
+async function lookupFromIsan(uid) {
+  const url = `https://api.isan.eu.org/nickname/ff?id=${encodeURIComponent(uid)}`;
+  const data = await fetchJsonWithTimeout(url, {}, UPSTREAM_TIMEOUT_MS);
+  if (!data || data.success === false) throw new Error("not_found");
+  const profile = extractProfile(data, "");
+  if (!profile) throw new Error("not_found");
+  return { ...profile, provider: "isan", verified: true };
+}
+
+async function lookupFromSupabaseCache(uid) {
+  const sb = getSupabaseEnv();
+  if (!sb.url || !sb.anonKey) return null;
   try {
-    const url = buildCustomUrl(envUrl.trim(), uid, region);
-    const headers = envKey ? { "x-api-key": envKey.trim() } : {};
-    const data = await fetchJsonWithTimeout(url, headers);
-    const profile = extractProfile(data, region);
-    if (!profile) return null;
-    return { ...profile, provider: providerName };
+    const key = sb.serviceKey || sb.anonKey;
+    const headers = {
+      apikey: key,
+      Accept: "application/json",
+    };
+    if (sb.serviceKey) {
+      headers.Authorization = `Bearer ${sb.serviceKey}`;
+    }
+    const endpoint = `${sb.url}/rest/v1/freefire_players?uid=eq.${encodeURIComponent(uid)}&select=uid,nickname,region,level,source,verified&limit=1`;
+    const rows = await fetchJsonWithTimeout(endpoint, headers, CACHE_TIMEOUT_MS);
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const row = rows[0];
+    const nickname = cleanNickname(row?.nickname);
+    if (!nickname) return null;
+    return {
+      nickname,
+      region: row.region || null,
+      level: row.level || null,
+      provider: "supabase_cache",
+      verified: Boolean(row.verified),
+    };
   } catch (err) {
-    console.error(`[freefire-lookup] ${providerName} provider error:`, err?.message || err);
+    console.error("[freefire-lookup] supabase cache read error:", err?.message || err);
     return null;
   }
 }
 
-async function lookupFromIsan(uid) {
+async function persistProfileToSupabase({ uid, nickname, region, level, source, verified }) {
+  const sb = getSupabaseEnv();
+  if (!sb.url || !uid || !nickname) return false;
+
+  const isService = Boolean(sb.serviceKey);
+  const key = isService ? sb.serviceKey : sb.anonKey;
+  if (!key) return false;
+
   try {
-    const url = `https://api.isan.eu.org/nickname/ff?id=${encodeURIComponent(uid)}`;
-    const data = await fetchJsonWithTimeout(url);
-    if (!data || data.success === false) return null;
-    const profile = extractProfile(data, "");
-    if (!profile) return null;
-    return { ...profile, provider: "isan" };
+    const headers = {
+      apikey: key,
+      "Content-Type": "application/json",
+      Prefer: isService ? "resolution=merge-duplicates,return=minimal" : "resolution=ignore-duplicates,return=minimal",
+    };
+    if (isService) {
+      headers.Authorization = `Bearer ${sb.serviceKey}`;
+    }
+
+    const payload = {
+      uid,
+      nickname: cleanNickname(nickname),
+      region: region || null,
+      level: Number.isFinite(Number(level)) && Number(level) > 0 ? Number(level) : null,
+      source: isService ? source || "isan" : "manual",
+      verified: isService ? Boolean(verified) : false,
+      updated_at: new Date().toISOString(),
+    };
+
+    const res = await fetch(`${sb.url}/rest/v1/freefire_players`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(3500),
+    });
+
+    if (!res.ok && res.status !== 409) {
+      console.error("[freefire-lookup] supabase cache write failed:", res.status);
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.error("[freefire-lookup] isan provider error:", err?.message || err);
-    return null;
+    console.error("[freefire-lookup] supabase cache write error:", err?.message || err);
+    return false;
   }
 }
 
@@ -142,47 +214,74 @@ export async function GET(request) {
       );
     }
 
-    // 1) Fournisseur dédié configurable via variables d'environnement Vercel (optionnel)
-    let result = await lookupFromCustomEnv(
-      process.env.FREEFIRE_API_URL,
-      process.env.FREEFIRE_API_KEY,
-      rawUid,
-      region,
-      "custom"
-    );
+    // Lancer le cache partagé Supabase ET toutes les passerelles en ligne EN PARALLÈLE (max ~6s)
+    const cachePromise = lookupFromSupabaseCache(rawUid);
 
-    // 2) Passerelle publique Free Fire vérifiée (api.isan.eu.org)
-    if (!result) {
-      result = await lookupFromIsan(rawUid);
+    const liveTasks = [];
+    if (process.env.FREEFIRE_API_URL) {
+      liveTasks.push(
+        lookupFromCustomEnv(
+          process.env.FREEFIRE_API_URL,
+          process.env.FREEFIRE_API_KEY,
+          rawUid,
+          region,
+          "custom"
+        )
+      );
     }
-
-    // 3) Fournisseur de secours configurable (optionnel)
-    if (!result && process.env.FREEFIRE_FALLBACK_URL) {
-      result = await lookupFromCustomEnv(
-        process.env.FREEFIRE_FALLBACK_URL,
-        process.env.FREEFIRE_FALLBACK_KEY,
-        rawUid,
-        region,
-        "fallback"
+    liveTasks.push(lookupFromIsan(rawUid));
+    if (process.env.FREEFIRE_FALLBACK_URL) {
+      liveTasks.push(
+        lookupFromCustomEnv(
+          process.env.FREEFIRE_FALLBACK_URL,
+          process.env.FREEFIRE_FALLBACK_KEY,
+          rawUid,
+          region,
+          "fallback"
+        )
       );
     }
 
-    if (result && result.nickname) {
+    const liveResult = await Promise.any(liveTasks).catch(() => null);
+    const cachedResult = await cachePromise;
+
+    const chosen = liveResult || cachedResult;
+
+    if (chosen && chosen.nickname) {
       outcome = "found";
-      provider = result.provider;
+      provider = chosen.provider;
       metric("freefire.lookup", 1, { outcome, provider });
+
+      // Si trouvé via une passerelle en direct, mémoriser dans Supabase en arrière-plan
+      if (liveResult) {
+        waitUntil(
+          persistProfileToSupabase({
+            uid: rawUid,
+            nickname: liveResult.nickname,
+            region: liveResult.region || region,
+            level: liveResult.level,
+            source: liveResult.provider,
+            verified: true,
+          })
+        );
+      }
+
       return jsonResponse(
         {
           ok: true,
           found: true,
           uid: rawUid,
-          nickname: result.nickname,
-          region: result.region || null,
-          level: result.level,
-          source: result.provider,
+          nickname: chosen.nickname,
+          region: chosen.region || null,
+          level: chosen.level,
+          source: chosen.provider,
+          verified: Boolean(chosen.verified),
+          elapsedMs: Math.round(performance.now() - startedAt),
         },
         200,
-        "public, s-maxage=300, stale-while-revalidate=600"
+        liveResult
+          ? "public, s-maxage=300, stale-while-revalidate=600"
+          : "public, s-maxage=60, stale-while-revalidate=120"
       );
     }
 
@@ -197,6 +296,7 @@ export async function GET(request) {
         region: null,
         level: null,
         reason: "not_found_or_unavailable",
+        elapsedMs: Math.round(performance.now() - startedAt),
       },
       200,
       "no-store"
@@ -215,5 +315,33 @@ export async function GET(request) {
     );
   } finally {
     metric("freefire.lookup_duration_ms", Math.round(performance.now() - startedAt), { outcome });
+  }
+}
+
+export async function POST(request) {
+  try {
+    const body = await request.json().catch(() => null);
+    const uid = String(body?.uid || "").trim();
+    const nickname = cleanNickname(body?.nickname || "");
+    const rawRegion = String(body?.region || "US").trim().toUpperCase();
+    const region = ALLOWED_REGIONS.has(rawRegion) ? rawRegion : "US";
+
+    if (!UID_REGEX.test(uid) || !nickname) {
+      return jsonResponse({ ok: false, error: "UID ou pseudo invalide." }, 400);
+    }
+
+    const saved = await persistProfileToSupabase({
+      uid,
+      nickname,
+      region,
+      level: null,
+      source: "manual",
+      verified: false,
+    });
+
+    return jsonResponse({ ok: true, saved, uid, nickname }, 200);
+  } catch (err) {
+    console.error("[freefire-lookup] POST error:", err?.message || err);
+    return jsonResponse({ ok: false, error: "Impossible d’enregistrer le pseudo." }, 500);
   }
 }

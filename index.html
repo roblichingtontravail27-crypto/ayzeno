@@ -454,6 +454,13 @@
 
               <div class="ff-id-row">
                 <input id="player" name="player" type="text" inputmode="numeric" autocomplete="off" placeholder="Entrez votre ID joueur..." required>
+                <select id="playerRegion" name="playerRegion" class="ff-region-select" aria-label="Serveur Free Fire">
+                  <option value="US" selected>US / Haïti</option>
+                  <option value="NA">NA</option>
+                  <option value="SAC">SAC</option>
+                  <option value="BR">BR</option>
+                  <option value="SG">Global</option>
+                </select>
                 <button type="button" class="btn ff-verify-btn" id="verifyPlayerBtn">Vérifier ID</button>
                 <button type="button" class="ff-history-btn" id="playerHistoryBtn" title="Utiliser le dernier ID joueur" aria-label="Utiliser le dernier ID joueur" hidden>
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -461,6 +468,10 @@
                     <polyline points="12 7 12 12 15.5 14"></polyline>
                   </svg>
                 </button>
+              </div>
+
+              <div class="ff-lookup-progress" id="playerLookupProgress" hidden aria-hidden="true">
+                <div class="ff-lookup-progress-bar"></div>
               </div>
 
               <div class="ff-id-status" id="playerVerifyStatus" role="status" aria-live="polite" hidden></div>
@@ -665,10 +676,10 @@
             >
               <span class="meru-tab-icon is-cyan" aria-hidden="true">⚡</span>
               <span class="meru-tab-text">
-                <strong>Recharge de carte</strong>
-                <span>Montant libre en Gourdes</span>
+                <strong>Recharge Meru</strong>
+                <span>Minimum 4 USD • Calcul auto GDS</span>
               </span>
-              <span class="meru-tab-price is-cyan">Dès 500 GDS</span>
+              <span class="meru-tab-price is-cyan">Min. 4 $</span>
             </button>
           </div>
 
@@ -789,43 +800,71 @@
             <div class="alert-success" id="meruSuccess" role="status" aria-live="polite" hidden></div>
           </div>
 
-          <!-- PARTIE 2 : RECHARGE DE CARTE MERU (MONTANT LIBRE EN GDS) -->
+          <!-- PARTIE 2 : RECHARGE MERU (STYLE CAPTURE — MINIMUM 4 USD, 1 USD = 139.5 GDS, 23% FRAIS) -->
           <div class="meru-panel" id="meruRechargePanel" role="tabpanel" aria-labelledby="meruTabRecharge" hidden>
-            <div class="meru-price-banner is-cyan">
-              <div class="meru-price-banner-info">
-                <span class="meru-price-kicker">RECHARGE CARTE MERU EN GOURDES</span>
-                <strong>Entre le montant exact en GDS que tu souhaites recharger</strong>
-              </div>
-              <span class="meru-price-amount is-cyan">Min. 500 GDS</span>
-            </div>
-
-            <div class="notice meru-notice" role="note">
-              <span class="meru-notice-icon" aria-hidden="true">!</span>
+            <div class="meru-recharge-header">
               <div>
-                <strong>Sécurité recharge :</strong> Indique uniquement le nom du titulaire et l’e-mail ou identifiant de ton compte Meru. Ne saisis <strong>jamais</strong> ton mot de passe Meru, ton code PIN, ton code CVV ni les 16 chiffres complets de ta carte.
+                <h2 class="meru-recharge-title">Recharge Meru</h2>
+                <p class="meru-recharge-min">Minimum 4 USD</p>
               </div>
+              <span class="meru-price-amount is-cyan">1 USD = 139.5 GDS</span>
             </div>
 
             <form id="meruRechargeForm" class="fields" novalidate>
               <input type="hidden" id="meruRechargePaymentMethod" name="meruRechargePaymentMethod" value="moncash">
 
-              <div class="field">
-                <label for="meruRechargeName">Nom du titulaire <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="meruRechargeName" name="meruRechargeName" type="text" autocomplete="name" placeholder="Nom sur le compte Meru" required>
-                <span class="field-error" id="meruRechargeNameError" role="alert" hidden></span>
-              </div>
-
-              <div class="field">
-                <label for="meruRechargeAccount">E-mail / Compte Meru <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="meruRechargeAccount" name="meruRechargeAccount" type="email" autocomplete="email" placeholder="compte.meru@email.com" required>
+              <div class="field full">
+                <label for="meruRechargeAccount">E-mail ou tag Meru <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargeAccount" name="meruRechargeAccount" type="text" autocomplete="off" placeholder="nom@exemple.com ou $tag" required>
                 <span class="field-error" id="meruRechargeAccountError" role="alert" hidden></span>
               </div>
 
+              <div class="field full">
+                <div class="meru-calc-row">
+                  <div class="field">
+                    <label for="meruRechargeUsd">Montant à recevoir (USD) <span class="req-star" aria-hidden="true">*</span></label>
+                    <input id="meruRechargeUsd" name="meruRechargeUsd" type="number" inputmode="decimal" min="4" max="2000" step="0.5" placeholder="Minimum 4" required>
+                    <span class="field-error" id="meruRechargeUsdError" role="alert" hidden></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="meruRechargeAmount">Ton budget (GDS)</label>
+                    <input id="meruRechargeAmount" name="meruRechargeAmount" type="number" inputmode="numeric" min="687" max="500000" step="10" placeholder="Minimum 687 GDS">
+                    <span class="field-error" id="meruRechargeAmountError" role="alert" hidden></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Carte récapitulative temps réel (5 lignes exactes comme la capture) -->
+              <div class="field full">
+                <dl class="meru-calc-summary" aria-label="Détail du calcul Recharge Meru">
+                  <div class="meru-calc-line">
+                    <dt>Tu recevras sur Meru</dt>
+                    <dd id="meruCalcReceive">—</dd>
+                  </div>
+                  <div class="meru-calc-line">
+                    <dt>Taux de base</dt>
+                    <dd id="meruCalcRate">1 USD = 139.5 GDS</dd>
+                  </div>
+                  <div class="meru-calc-line">
+                    <dt>Montant de la recharge</dt>
+                    <dd id="meruCalcBase">—</dd>
+                  </div>
+                  <div class="meru-calc-line">
+                    <dt>Frais Meru (23 %)</dt>
+                    <dd id="meruCalcFee">—</dd>
+                  </div>
+                  <div class="meru-calc-line is-total">
+                    <dt>Total à payer</dt>
+                    <dd id="meruCalcTotal">—</dd>
+                  </div>
+                </dl>
+              </div>
+
               <div class="field">
-                <label for="meruRechargeAmount">Montant de la recharge (GDS) <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="meruRechargeAmount" name="meruRechargeAmount" type="number" inputmode="numeric" min="500" max="500000" step="50" placeholder="Ex. 2500" required>
-                <span class="field-hint">Montant libre en Gourdes haïtiennes (minimum 500 GDS).</span>
-                <span class="field-error" id="meruRechargeAmountError" role="alert" hidden></span>
+                <label for="meruRechargeName">Nom du titulaire <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="meruRechargeName" name="meruRechargeName" type="text" autocomplete="name" placeholder="Prénom et nom" required>
+                <span class="field-error" id="meruRechargeNameError" role="alert" hidden></span>
               </div>
 
               <div class="field">
@@ -835,8 +874,8 @@
               </div>
 
               <div class="field full">
-                <label for="meruRechargeNote">Précision supplémentaire (facultatif)</label>
-                <input id="meruRechargeNote" name="meruRechargeNote" type="text" placeholder="Ex. Recharge urgente pour achat en ligne">
+                <label for="meruRechargeNote">Note (facultatif)</label>
+                <input id="meruRechargeNote" name="meruRechargeNote" type="text" placeholder="Ex. Précision sur ta recharge">
               </div>
 
               <div class="field full">
@@ -869,9 +908,18 @@
               </div>
 
               <div class="field full">
+                <div class="notice meru-notice" role="note" style="margin-bottom: 0;">
+                  <span class="meru-notice-icon" aria-hidden="true">!</span>
+                  <div>
+                    <strong>Sécurité :</strong> Indique uniquement ton e-mail ou <code>$tag</code> Meru. Ne partage jamais ton mot de passe, code PIN, CVV ni un numéro complet de carte.
+                  </div>
+                </div>
+              </div>
+
+              <div class="field full">
                 <div class="ff-checkout-bar">
                   <div class="ff-checkout-info">
-                    <span class="ff-checkout-label" id="meruRechargeLabel">Recharge carte Meru</span>
+                    <span class="ff-checkout-label" id="meruRechargeLabel">Recharge Meru (min. 4 USD)</span>
                     <strong class="ff-checkout-price" id="meruRechargePriceDisplay">— GDS</strong>
                   </div>
                   <button class="btn btn-primary ff-checkout-btn is-moncash" id="meruRechargeSubmitBtn" type="submit">

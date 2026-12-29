@@ -16,7 +16,7 @@ export const OFFICIAL_FREE_FIRE_PACKS = Object.freeze({
   "meru-create": { title: "Création de carte Meru", priceGds: 2000, service: "meru_create" },
 });
 
-export const MERU_RECHARGE_MIN_GDS = 500;
+export const MERU_RECHARGE_MIN_GDS = 687;
 export const MERU_RECHARGE_MAX_GDS = 500000;
 
 export function resolveMonCashOrderAmount(packId, requestedAmountGds) {

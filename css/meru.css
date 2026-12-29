@@ -181,6 +181,90 @@
   border-color: #bae6fd;
 }
 
+/* En-tête & Calculatrice Recharge Meru (style capture, thème blanc pro) */
+.meru-recharge-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.meru-recharge-title {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.meru-recharge-min {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+
+.meru-calc-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.meru-calc-summary {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.meru-calc-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.meru-calc-line dt {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.meru-calc-line dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.meru-calc-line.is-total {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--border-strong);
+  font-size: 16px;
+}
+
+.meru-calc-line.is-total dt {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.meru-calc-line.is-total dd {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--cyan);
+}
+
 /* Avis légal & sécurité renforcé */
 .meru-notice {
   display: flex;

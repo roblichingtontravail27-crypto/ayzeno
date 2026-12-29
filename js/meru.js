@@ -10,7 +10,11 @@
   "use strict";
 
   const CREATE_SERVICE_PRICE_GDS = 2000;
-  const RECHARGE_MIN_GDS = 500;
+  const RECHARGE_MIN_USD = 4;
+  const RECHARGE_MAX_USD = 2000;
+  const RECHARGE_BASE_RATE = 139.5;
+  const RECHARGE_FEE_RATE = 0.23; // 23 % frais Meru (identique à la capture : 5 USD -> 858 GDS)
+  const RECHARGE_MIN_GDS = Math.ceil(RECHARGE_MIN_USD * RECHARGE_BASE_RATE * (1 + RECHARGE_FEE_RATE)); // 687 GDS
   const RECHARGE_MAX_GDS = 500000;
   const PENDING_MONCASH_KEY = "ayzenoPendingMonCashRef";
   const PENDING_SERVICE_KEY = "ayzenoPendingMonCashService";
@@ -19,6 +23,7 @@
   let createPaymentMethod = "moncash";
   let rechargePaymentMethod = "moncash";
   let moncashStatus = { checked: false, configured: false, mode: "sandbox" };
+  let lastCalc = { valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 };
 
   function byId(id) {
     return document.getElementById(id);
@@ -29,6 +34,23 @@
       return "— GDS";
     }
     return Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
+  }
+
+  function formatGdsExact(amount) {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+      return "—";
+    }
+    const rounded = Math.round(amount * 100) / 100;
+    const parts = rounded.toFixed(rounded % 1 === 0 ? 0 : 2).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return parts.join(".") + " GDS";
+  }
+
+  function formatUsd(amount) {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+      return "—";
+    }
+    return "$" + amount.toFixed(2) + " USD";
   }
 
   function copyToClipboard(text) {
@@ -61,13 +83,105 @@
     badge.classList.toggle("is-cloud", cloud);
   }
 
-  function parseRechargeAmount() {
-    const input = byId("meruRechargeAmount");
-    if (!input) return NaN;
-    const raw = input.value.trim();
-    if (!raw) return NaN;
-    const num = Math.round(Number(raw));
-    return Number.isFinite(num) ? num : NaN;
+  function computeFromUsd(usdVal) {
+    if (!Number.isFinite(usdVal) || usdVal <= 0) {
+      return { valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 };
+    }
+    const usd = Math.round(usdVal * 100) / 100;
+    const baseGds = Math.round(usd * RECHARGE_BASE_RATE * 100) / 100;
+    const totalGds = Math.ceil(baseGds * (1 + RECHARGE_FEE_RATE));
+    const feeGds = Math.round((totalGds - baseGds) * 100) / 100;
+    return {
+      valid: usd >= RECHARGE_MIN_USD && usd <= RECHARGE_MAX_USD && totalGds <= RECHARGE_MAX_GDS,
+      usd: usd,
+      baseGds: baseGds,
+      feeGds: feeGds,
+      totalGds: totalGds,
+    };
+  }
+
+  function computeFromGds(gdsVal) {
+    if (!Number.isFinite(gdsVal) || gdsVal <= 0) {
+      return { valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 };
+    }
+    const totalGds = Math.round(gdsVal);
+    const usd = Math.floor((totalGds / (RECHARGE_BASE_RATE * (1 + RECHARGE_FEE_RATE))) * 100) / 100;
+    const baseGds = Math.round(usd * RECHARGE_BASE_RATE * 100) / 100;
+    const feeGds = Math.round((totalGds - baseGds) * 100) / 100;
+    return {
+      valid: usd >= RECHARGE_MIN_USD && usd <= RECHARGE_MAX_USD && totalGds >= RECHARGE_MIN_GDS && totalGds <= RECHARGE_MAX_GDS,
+      usd: usd,
+      baseGds: baseGds,
+      feeGds: feeGds,
+      totalGds: totalGds,
+    };
+  }
+
+  function renderRechargeCalculator(calc) {
+    lastCalc = calc;
+    const recvEl = byId("meruCalcReceive");
+    const rateEl = byId("meruCalcRate");
+    const baseEl = byId("meruCalcBase");
+    const feeEl = byId("meruCalcFee");
+    const totalEl = byId("meruCalcTotal");
+    const priceEl = byId("meruRechargePriceDisplay");
+    const labelEl = byId("meruRechargeLabel");
+
+    const hasValues = calc && calc.usd > 0 && calc.totalGds > 0;
+
+    if (rateEl) rateEl.textContent = "1 USD = " + RECHARGE_BASE_RATE + " GDS";
+    if (recvEl) recvEl.textContent = hasValues ? formatUsd(calc.usd) : "—";
+    if (baseEl) baseEl.textContent = hasValues ? formatGdsExact(calc.baseGds) : "—";
+    if (feeEl) feeEl.textContent = hasValues ? formatGdsExact(calc.feeGds) : "—";
+    if (totalEl) totalEl.textContent = hasValues ? formatGds(calc.totalGds) : "—";
+
+    if (priceEl) {
+      priceEl.textContent = hasValues ? formatGds(calc.totalGds) : "— GDS";
+    }
+    if (labelEl) {
+      labelEl.textContent =
+        hasValues && calc.valid
+          ? "Recharge Meru • " + formatUsd(calc.usd)
+          : "Recharge Meru (min. " + RECHARGE_MIN_USD + " USD / " + RECHARGE_MIN_GDS + " GDS)";
+    }
+  }
+
+  function syncFromUsdInput() {
+    const usdInput = byId("meruRechargeUsd");
+    const gdsInput = byId("meruRechargeAmount");
+    if (!usdInput) return;
+    const raw = usdInput.value.trim();
+    if (!raw) {
+      if (gdsInput) gdsInput.value = "";
+      renderRechargeCalculator({ valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 });
+      updateCardPreview();
+      return;
+    }
+    const calc = computeFromUsd(Number(raw));
+    if (gdsInput) {
+      gdsInput.value = calc.totalGds > 0 ? String(calc.totalGds) : "";
+    }
+    renderRechargeCalculator(calc);
+    updateCardPreview();
+  }
+
+  function syncFromGdsInput() {
+    const usdInput = byId("meruRechargeUsd");
+    const gdsInput = byId("meruRechargeAmount");
+    if (!gdsInput) return;
+    const raw = gdsInput.value.trim();
+    if (!raw) {
+      if (usdInput) usdInput.value = "";
+      renderRechargeCalculator({ valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 });
+      updateCardPreview();
+      return;
+    }
+    const calc = computeFromGds(Number(raw));
+    if (usdInput) {
+      usdInput.value = calc.usd > 0 ? String(calc.usd) : "";
+    }
+    renderRechargeCalculator(calc);
+    updateCardPreview();
   }
 
   function updateCardPreview() {
@@ -78,14 +192,17 @@
 
     if (activeTab === "recharge") {
       const rName = byId("meruRechargeName") ? byId("meruRechargeName").value.trim() : "";
-      const rAmount = parseRechargeAmount();
+      const rAccount = byId("meruRechargeAccount") ? byId("meruRechargeAccount").value.trim() : "";
       if (tagEl) tagEl.textContent = "AYZENO • RECHARGE MERU";
-      if (nameEl) nameEl.textContent = rName ? rName.toUpperCase() : "VOTRE NOM";
-      if (countryEl) {
-        countryEl.textContent =
-          Number.isFinite(rAmount) && rAmount > 0 ? formatGds(rAmount) : "GDS";
+      if (nameEl) {
+        nameEl.textContent = (rName || rAccount || "VOTRE COMPTE").toUpperCase();
       }
-      if (purposeEl) purposeEl.textContent = "RECHARGE GDS";
+      if (countryEl) {
+        countryEl.textContent = lastCalc.usd > 0 ? "$" + lastCalc.usd.toFixed(2) + " USD" : "MIN. 4 USD";
+      }
+      if (purposeEl) {
+        purposeEl.textContent = lastCalc.totalGds > 0 ? formatGds(lastCalc.totalGds) : "RECHARGE MERU";
+      }
       return;
     }
 
@@ -100,19 +217,7 @@
   }
 
   function updateRechargePriceDisplay() {
-    const priceEl = byId("meruRechargePriceDisplay");
-    const labelEl = byId("meruRechargeLabel");
-    const amount = parseRechargeAmount();
-    const valid = Number.isFinite(amount) && amount >= RECHARGE_MIN_GDS && amount <= RECHARGE_MAX_GDS;
-
-    if (priceEl) {
-      priceEl.textContent = Number.isFinite(amount) && amount > 0 ? formatGds(amount) : "— GDS";
-    }
-    if (labelEl) {
-      labelEl.textContent = valid
-        ? "Recharge carte Meru • " + formatGds(amount)
-        : "Recharge carte Meru (min. 500 GDS)";
-    }
+    renderRechargeCalculator(lastCalc);
   }
 
   function updatePaymentButtons() {
@@ -446,25 +551,36 @@
       }
     }
 
-    const name = byId("meruRechargeName").value.trim();
-    mark("meruRechargeName", name.length >= 3 ? "" : "Saisis le nom du titulaire (minimum 3 caractères).");
-
     const account = byId("meruRechargeAccount").value.trim();
-    const accountValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(account);
-    mark("meruRechargeAccount", accountValid ? "" : "Saisis l’adresse e-mail de ton compte Meru.");
-
-    const amount = parseRechargeAmount();
-    const amountValid =
-      Number.isFinite(amount) && amount >= RECHARGE_MIN_GDS && amount <= RECHARGE_MAX_GDS;
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(account);
+    const isTag = /^[$@][A-Za-z0-9._-]{2,32}$/.test(account);
     mark(
-      "meruRechargeAmount",
-      amountValid
+      "meruRechargeAccount",
+      isEmail || isTag
         ? ""
-        : "Saisis un montant valide entre " +
-            formatGds(RECHARGE_MIN_GDS) +
-            " et " +
-            formatGds(RECHARGE_MAX_GDS) +
-            "."
+        : "Saisis une adresse e-mail valide ou un tag Meru (ex. nom@email.com ou $montag)."
+    );
+
+    const usdValid =
+      lastCalc.valid &&
+      lastCalc.usd >= RECHARGE_MIN_USD &&
+      lastCalc.usd <= RECHARGE_MAX_USD;
+    mark(
+      "meruRechargeUsd",
+      usdValid
+        ? ""
+        : "Le montant minimum de recharge est de " +
+            RECHARGE_MIN_USD +
+            " USD (soit " +
+            RECHARGE_MIN_GDS +
+            " GDS)."
+    );
+    setFieldError("meruRechargeAmount", "");
+
+    const name = byId("meruRechargeName").value.trim();
+    mark(
+      "meruRechargeName",
+      name.length >= 3 ? "" : "Saisis le nom du titulaire (minimum 3 caractères)."
     );
 
     const phone = byId("meruRechargePhone").value.trim();
@@ -777,13 +893,30 @@
 
     const rechargeForm = byId("meruRechargeForm");
     if (rechargeForm) {
-      ["meruRechargeName", "meruRechargeAccount", "meruRechargeAmount", "meruRechargePhone", "meruRechargeNote"].forEach(
+      const usdInput = byId("meruRechargeUsd");
+      if (usdInput) {
+        usdInput.addEventListener("input", function () {
+          setFieldError("meruRechargeUsd", "");
+          setFieldError("meruRechargeAmount", "");
+          syncFromUsdInput();
+        });
+      }
+
+      const gdsInput = byId("meruRechargeAmount");
+      if (gdsInput) {
+        gdsInput.addEventListener("input", function () {
+          setFieldError("meruRechargeUsd", "");
+          setFieldError("meruRechargeAmount", "");
+          syncFromGdsInput();
+        });
+      }
+
+      ["meruRechargeName", "meruRechargeAccount", "meruRechargePhone", "meruRechargeNote"].forEach(
         function (id) {
           const el = byId(id);
           if (!el) return;
           el.addEventListener("input", function () {
             setFieldError(id, "");
-            updateRechargePriceDisplay();
             updateCardPreview();
           });
         }
@@ -796,7 +929,7 @@
         const submitBtn = byId("meruRechargeSubmitBtn");
         const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
         const isMonCash = rechargePaymentMethod === "moncash";
-        const amountGds = parseRechargeAmount();
+        const calcSnap = Object.assign({}, lastCalc);
 
         if (submitBtn) submitBtn.disabled = true;
         if (labelSpan) {
@@ -804,12 +937,30 @@
         }
 
         try {
+          const rawNote = byId("meruRechargeNote") ? byId("meruRechargeNote").value.trim() : "";
+          const calcNote =
+            "Reçu Meru : " +
+            formatUsd(calcSnap.usd) +
+            " • Taux 1 USD = " +
+            RECHARGE_BASE_RATE +
+            " GDS • Frais 23% : " +
+            formatGdsExact(calcSnap.feeGds) +
+            " • Total : " +
+            formatGds(calcSnap.totalGds) +
+            (rawNote ? " | " + rawNote : "");
+
           const result = await global.AYZENO.storage.submitOrder({
             type: "Recharge carte Meru",
             service_type: "meru_card",
             meruAction: "recharge",
-            package: "Recharge carte Meru — " + formatGds(amountGds),
-            priceGds: amountGds,
+            package:
+              "Recharge Meru — " +
+              formatUsd(calcSnap.usd) +
+              " (Total " +
+              formatGds(calcSnap.totalGds) +
+              ")",
+            priceGds: calcSnap.totalGds,
+            rechargeUsd: calcSnap.usd,
             paymentMethod: rechargePaymentMethod,
             paymentStatus: "en_attente",
             name: byId("meruRechargeName").value.trim(),
@@ -817,7 +968,7 @@
             email: byId("meruRechargeAccount").value.trim(),
             country: "Haïti",
             purpose: "Recharge de carte Meru",
-            note: byId("meruRechargeNote") ? byId("meruRechargeNote").value.trim() : "",
+            note: calcNote,
             consent: true,
           });
 
@@ -826,14 +977,14 @@
             result: result,
             isMonCash: isMonCash,
             packId: "meru-recharge",
-            amountGds: amountGds,
+            amountGds: calcSnap.totalGds,
             labelSpan: labelSpan,
           });
           if (redirected) return;
 
           rechargeForm.reset();
           selectPaymentMethod("recharge", rechargePaymentMethod);
-          updateRechargePriceDisplay();
+          renderRechargeCalculator({ valid: false, usd: 0, baseGds: 0, feeGds: 0, totalGds: 0 });
           updateCardPreview();
           if (global.AYZENO.views) global.AYZENO.views.updateOrderBadges();
         } finally {

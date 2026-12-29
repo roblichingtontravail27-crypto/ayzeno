@@ -11,7 +11,7 @@
   const LAST_PLAYER_ID_KEY = "ayzenoLastFreeFireUid";
   const PROFILE_CACHE_KEY = "ayzenoFreeFireProfiles";
   const PENDING_MONCASH_KEY = "ayzenoPendingMonCashRef";
-  const AUTO_LOOKUP_DEBOUNCE_MS = 750;
+  const AUTO_LOOKUP_DEBOUNCE_MS = 450;
   const MAX_CACHED_PROFILES = 25;
 
   // Grille officielle Free Fire — Diamants (base : 110 diamants = 145 GDS)
@@ -289,11 +289,16 @@
     if (nameEl) nameEl.textContent = profile.nickname;
 
     if (badgeEl) {
-      const isCached = profile.source === "cache" || profile.source === "manual";
+      const isCached =
+        profile.source === "cache" ||
+        profile.source === "manual" ||
+        profile.source === "supabase_cache";
       badgeEl.classList.toggle("is-cached", isCached);
       badgeEl.textContent =
         profile.source === "manual"
           ? "Pseudo confirmé ✓"
+          : profile.source === "supabase_cache"
+          ? "Reconnu AYZENO ✓"
           : profile.source === "cache"
           ? "Mémoire AYZENO ✓"
           : "Compte Free Fire détecté ✓";
@@ -322,6 +327,11 @@
   function setVerifyFeedback(state, text) {
     const statusBox = byId("playerVerifyStatus");
     const verifyBtn = byId("verifyPlayerBtn");
+    const progressBar = byId("playerLookupProgress");
+
+    if (progressBar) {
+      progressBar.hidden = state !== "loading";
+    }
 
     if (verifyBtn) {
       verifyBtn.classList.toggle("is-verified", state === "valid");
@@ -364,6 +374,11 @@
     statusBox.hidden = false;
   }
 
+  function getSelectedRegion() {
+    const sel = byId("playerRegion");
+    return sel && sel.value ? sel.value.trim().toUpperCase() : "US";
+  }
+
   async function lookupFreeFireAccount(uid) {
     if (lookupAbortController) {
       try {
@@ -374,9 +389,13 @@
     }
     lookupAbortController = new AbortController();
     const signal = lookupAbortController.signal;
+    const region = getSelectedRegion();
 
     const response = await global.fetch(
-      "/api/freefire-lookup?uid=" + encodeURIComponent(uid),
+      "/api/freefire-lookup?uid=" +
+        encodeURIComponent(uid) +
+        "&region=" +
+        encodeURIComponent(region),
       {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -388,6 +407,27 @@
       return { ok: false, found: false, uid: uid };
     }
     return response.json();
+  }
+
+  function saveNicknameToSharedCache(uid, nickname) {
+    if (!uid || !nickname) return;
+    try {
+      global
+        .fetch("/api/freefire-lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: uid,
+            nickname: nickname,
+            region: getSelectedRegion(),
+          }),
+        })
+        .catch(function () {
+          // ignore network errors
+        });
+    } catch {
+      // ignore
+    }
   }
 
   async function handleVerifyPlayerId(options) {
@@ -430,7 +470,10 @@
     }
 
     showManualFallback(false);
-    setVerifyFeedback("loading", "Recherche intelligente du compte Free Fire (" + uid + ")...");
+    setVerifyFeedback(
+      "loading",
+      "Recherche automatique du pseudo Free Fire (" + uid + " • ~2 à 6 s)..."
+    );
     updateSummary();
 
     try {
@@ -535,12 +578,13 @@
     const profile = {
       uid: uidCheck.uid,
       nickname: nick,
-      region: null,
+      region: getSelectedRegion(),
       level: null,
       source: "manual",
     };
     isPlayerVerified = true;
     saveCachedProfile(uidCheck.uid, profile);
+    saveNicknameToSharedCache(uidCheck.uid, nick);
     setProfileCard(profile);
     showManualFallback(false);
     setVerifyFeedback("valid", "");
@@ -1163,6 +1207,17 @@
       });
     }
 
+    const regionSelect = byId("playerRegion");
+    if (regionSelect) {
+      regionSelect.addEventListener("change", function () {
+        const raw = byId("player") ? byId("player").value.trim() : "";
+        if (/^[0-9]{6,14}$/.test(raw)) {
+          lastLookedUpUid = "";
+          handleVerifyPlayerId({ silent: true });
+        }
+      });
+    }
+
     const playerInput = byId("player");
     if (playerInput) {
       playerInput.addEventListener("input", function () {
@@ -1186,8 +1241,8 @@
         setVerifyFeedback("", "");
         updateSummary();
 
-        // Détection automatique dès que l'UID atteint 8 à 14 chiffres
-        if (/^[0-9]{8,14}$/.test(raw) && raw !== lastLookedUpUid) {
+        // Détection automatique rapide dès 6 à 14 chiffres (450 ms)
+        if (/^[0-9]{6,14}$/.test(raw) && raw !== lastLookedUpUid) {
           autoLookupTimer = setTimeout(function () {
             handleVerifyPlayerId({ silent: true });
           }, AUTO_LOOKUP_DEBOUNCE_MS);
@@ -1238,10 +1293,11 @@
           saveCachedProfile(uid, {
             uid: uid,
             nickname: nickname,
-            region: detectedProfile ? detectedProfile.region : null,
+            region: detectedProfile ? detectedProfile.region : getSelectedRegion(),
             level: detectedProfile ? detectedProfile.level : null,
             source: detectedProfile ? detectedProfile.source : "manual",
           });
+          saveNicknameToSharedCache(uid, nickname);
         }
 
         const pkgText =

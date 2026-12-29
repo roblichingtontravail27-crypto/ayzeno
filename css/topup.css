@@ -212,6 +212,58 @@
   box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14);
 }
 
+.ff-region-select {
+  min-height: 46px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  outline: none;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ff-region-select:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.ff-lookup-progress {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: #e0f2fe;
+  overflow: hidden;
+}
+
+.ff-lookup-progress[hidden] {
+  display: none;
+}
+
+.ff-lookup-progress-bar {
+  height: 100%;
+  width: 35%;
+  border-radius: var(--radius-pill);
+  background: var(--grad-cta);
+  animation: ffProgressSlide 1.15s ease-in-out infinite;
+}
+
+@keyframes ffProgressSlide {
+  0% {
+    transform: translateX(-100%);
+    width: 35%;
+  }
+  50% {
+    width: 55%;
+  }
+  100% {
+    transform: translateX(260%);
+    width: 35%;
+  }
+}
+
 .ff-verify-btn {
   min-height: 46px;
   padding: 0 16px;
