@@ -3,7 +3,7 @@
  * Permet l'installation native PWA sur Android, Chrome et Edge tout en servant
  * toujours la version la plus récente en ligne (sans bloquer Supabase).
  */
-const CACHE_NAME = "ayzeno-pwa-v4";
+const CACHE_NAME = "ayzeno-pwa-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -12,10 +12,6 @@ const CORE_ASSETS = [
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/games/free-fire/cover.jpg",
-  "./assets/games/blood-strike/cover.jpg",
-  "./assets/games/pubg/cover.jpg",
-  "./assets/games/roblox/cover.jpg",
-  "./assets/games/efootball/cover.jpg",
   "./assets/games/meru/cover.jpg",
   "./css/tokens.css",
   "./css/base.css",

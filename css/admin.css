@@ -35,11 +35,11 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(163, 76, 255, 0.22), rgba(36, 215, 255, 0.16));
-  border: 1px solid rgba(163, 76, 255, 0.45);
+  background: linear-gradient(135deg, #f3e8ff, #e0f2fe);
+  border: 1px solid #ddd6fe;
   display: grid;
   place-items: center;
-  color: var(--cyan);
+  color: var(--violet);
 }
 
 .admin-guard-card h1 {
@@ -99,8 +99,8 @@
   padding: 5px;
   margin-top: 22px;
   border-radius: var(--radius-md);
-  background: rgba(9, 13, 31, 0.85);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border-default);
 }
 
 .admin-tab {
@@ -120,9 +120,9 @@
 }
 
 .admin-tab.is-active {
-  color: var(--text-primary);
-  background: linear-gradient(135deg, rgba(36, 215, 255, 0.2), rgba(163, 76, 255, 0.26));
-  box-shadow: inset 0 0 0 1px rgba(36, 215, 255, 0.36);
+  color: var(--cyan);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(2, 132, 199, 0.24);
 }
 
 .admin-tab-count {
@@ -135,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(36, 215, 255, 0.16);
+  background: var(--cyan-soft);
   color: var(--cyan);
 }
 
@@ -228,9 +228,9 @@
 }
 
 .status-badge.is-recue {
-  background: rgba(36, 215, 255, 0.14);
-  color: var(--cyan);
-  border: 1px solid rgba(36, 215, 255, 0.3);
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
 }
 
 .status-badge.is-en_cours {
@@ -247,7 +247,7 @@
 
 .status-badge.is-annulee {
   background: var(--danger-bg);
-  color: #ffc2ce;
+  color: var(--danger-text);
   border: 1px solid var(--danger-border);
 }
 
@@ -262,8 +262,8 @@
   gap: 10px 16px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: rgba(9, 13, 31, 0.72);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
 }
 
 .admin-kv {
@@ -340,16 +340,16 @@
   border-radius: 8px;
   font-size: 12px;
   font-weight: 800;
-  color: #b7ffda;
-  background: rgba(16, 62, 46, 0.85);
-  border: 1px solid #288f68;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
   text-decoration: none;
   transition: background var(--ease-fast), border-color var(--ease-fast);
 }
 
 .btn-whatsapp:hover {
   text-decoration: none;
-  background: rgba(24, 92, 68, 0.95);
+  background: #d1fae5;
   border-color: var(--good);
 }
 
@@ -380,9 +380,9 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(36, 215, 255, 0.22), rgba(163, 76, 255, 0.3));
-  border: 1px solid rgba(36, 215, 255, 0.32);
-  color: var(--text-primary);
+  background: linear-gradient(135deg, #e0f2fe, #ede9fe);
+  border: 1px solid #bae6fd;
+  color: var(--cyan);
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 800;
@@ -422,8 +422,8 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(9, 13, 31, 0.68);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
 }
 
 .admin-user-foot {
@@ -442,13 +442,13 @@
 }
 
 .nav-link.is-admin-link {
-  color: #ddb8ff;
+  color: var(--violet);
 }
 
 .nav-link.is-admin-link.active {
-  color: var(--text-primary);
-  background: linear-gradient(135deg, rgba(163, 76, 255, 0.3), rgba(36, 215, 255, 0.2));
-  box-shadow: inset 0 0 0 1px rgba(163, 76, 255, 0.52);
+  color: var(--violet);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(124, 58, 237, 0.32);
 }
 
 .mobile-nav.has-admin {

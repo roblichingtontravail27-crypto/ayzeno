@@ -1,140 +1,281 @@
 /**
- * AYZENO — Module Gaming Top-Up (Étape 3)
- * Sélecteur visuel de jeux, packs rapides, validation inline,
- * récapitulatif temps réel, référence unique et synchronisation Supabase/localStorage.
+ * AYZENO — Module Free Fire Diamants (Gaming Top-Up)
+ * Grille de packs Diamants avec tarifs GDS (base 110 diamants = 145 GDS),
+ * vérification ID joueur, historique rapide UID, récapitulatif temps réel
+ * et synchronisation Supabase / localStorage.
  */
 (function (global) {
   "use strict";
 
-  const PACK_PRESETS = {
-    "Free Fire": [
-      "100 diamants",
-      "310 diamants",
-      "520 diamants",
-      "1060 diamants",
-      "Pass Hebdomadaire",
-    ],
-    "Blood Strike": [
-      "100 Gold",
-      "300 Gold",
-      "520 Gold",
-      "1050 Gold",
-      "Strike Pass",
-    ],
-    "PUBG Mobile": [
-      "60 UC",
-      "325 UC",
-      "660 UC",
-      "1800 UC",
-      "Royale Pass",
-    ],
-    Roblox: [
-      "400 Robux",
-      "800 Robux",
-      "1700 Robux",
-      "4500 Robux",
-      "Roblox Premium",
-    ],
-    eFootball: [
-      "130 coins",
-      "300 coins",
-      "550 coins",
-      "1040 coins",
-      "2130 coins",
-    ],
-    "Autre jeu": [
-      "Pack Standard",
-      "Pass Mensuel",
-      "Recharge personnalisée",
-    ],
-  };
+  const LAST_PLAYER_ID_KEY = "ayzenoLastFreeFireUid";
 
+  // Grille officielle Free Fire — Diamants (base : 110 diamants = 145 GDS)
+  const FREE_FIRE_PACKS = [
+    {
+      id: "ff-110",
+      totalDiamonds: 110,
+      title: "110 Diamants",
+      breakdown: "100 + 10 bonus",
+      badge: "Populaire",
+      isPopular: true,
+      priceGds: 145,
+    },
+    {
+      id: "ff-341",
+      totalDiamonds: 341,
+      title: "341 Diamants",
+      breakdown: "310 + 31 bonus",
+      badge: "+31 bonus",
+      isPopular: false,
+      priceGds: 450,
+    },
+    {
+      id: "ff-572",
+      totalDiamonds: 572,
+      title: "572 Diamants",
+      breakdown: "520 + 52 bonus",
+      badge: "+52 bonus",
+      isPopular: false,
+      priceGds: 750,
+    },
+    {
+      id: "ff-1166",
+      totalDiamonds: 1166,
+      title: "1 166 Diamants",
+      breakdown: "1 060 + 106 bonus",
+      badge: "+106 bonus",
+      isPopular: false,
+      priceGds: 1530,
+    },
+    {
+      id: "ff-2398",
+      totalDiamonds: 2398,
+      title: "2 398 Diamants",
+      breakdown: "2 180 + 218 bonus",
+      badge: "+218 bonus",
+      isPopular: false,
+      priceGds: 3150,
+    },
+    {
+      id: "ff-6160",
+      totalDiamonds: 6160,
+      title: "6 160 Diamants",
+      breakdown: "5 600 + 560 bonus",
+      badge: "+560 bonus",
+      isPopular: false,
+      priceGds: 8090,
+    },
+  ];
+
+  let selectedPack = null;
+  let isPlayerVerified = false;
   let lastOrderSummaryText = "";
 
   function byId(id) {
     return document.getElementById(id);
   }
 
-  function getSelectedGameDisplay() {
-    const gameSelect = byId("game");
-    const customGame = byId("customGame");
-    if (!gameSelect) return "";
-    if (gameSelect.value === "Autre jeu") {
-      const customVal = customGame ? customGame.value.trim() : "";
-      return customVal ? "Autre jeu (" + customVal + ")" : "Autre jeu";
-    }
-    return gameSelect.value;
+  function formatGds(amount) {
+    if (typeof amount !== "number" || !Number.isFinite(amount)) return "— GDS";
+    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GDS";
   }
 
-  function syncGameTiles(selectedValue) {
-    document.querySelectorAll("[data-game-tile]").forEach(function (tile) {
-      const isSelected = tile.dataset.gameTile === selectedValue;
-      tile.classList.toggle("is-selected", isSelected);
-      tile.setAttribute("aria-pressed", isSelected ? "true" : "false");
+  function buildDiamondSvg() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 48 48");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+
+    const facets = [
+      { points: "14,8 34,8 44,19 24,42 4,19", fill: "#38bdf8" },
+      { points: "14,8 34,8 31,19 17,19", fill: "#bae6fd" },
+      { points: "14,8 17,19 4,19", fill: "#7dd3fc" },
+      { points: "34,8 44,19 31,19", fill: "#0284c7" },
+      { points: "17,19 31,19 24,42", fill: "#0ea5e9" },
+      { points: "4,19 17,19 24,42", fill: "#0369a1" },
+      { points: "31,19 44,19 24,42", fill: "#4f46e5" },
+    ];
+
+    facets.forEach(function (f) {
+      const poly = document.createElementNS(ns, "polygon");
+      poly.setAttribute("points", f.points);
+      poly.setAttribute("fill", f.fill);
+      svg.appendChild(poly);
     });
 
-    const customField = byId("customGameField");
-    const customInput = byId("customGame");
-    const isOther = selectedValue === "Autre jeu";
+    return svg;
+  }
 
-    if (customField) {
-      customField.hidden = !isOther;
-    }
-    if (customInput) {
-      customInput.required = isOther;
-      if (!isOther) {
-        customInput.value = "";
-        setFieldError("customGame", "");
+  function renderDiamondPacks() {
+    const grid = byId("diamondPacksGrid");
+    if (!grid) return;
+
+    grid.textContent = "";
+
+    FREE_FIRE_PACKS.forEach(function (pack) {
+      const isSelected = Boolean(selectedPack && selectedPack.id === pack.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "diamond-card" + (isSelected ? " is-selected" : "");
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+      btn.dataset.packId = pack.id;
+
+      if (pack.badge) {
+        const badge = document.createElement("span");
+        badge.className = "diamond-badge" + (pack.isPopular ? " is-popular" : "");
+        badge.textContent = pack.badge;
+        btn.appendChild(badge);
       }
+
+      const check = document.createElement("span");
+      check.className = "diamond-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      btn.appendChild(check);
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "diamond-icon";
+      iconWrap.appendChild(buildDiamondSvg());
+      btn.appendChild(iconWrap);
+
+      const qty = document.createElement("strong");
+      qty.className = "diamond-qty";
+      qty.textContent = pack.title;
+      btn.appendChild(qty);
+
+      const sub = document.createElement("span");
+      sub.className = "diamond-sub";
+      sub.textContent = pack.breakdown;
+      btn.appendChild(sub);
+
+      const price = document.createElement("span");
+      price.className = "diamond-price";
+      price.textContent = formatGds(pack.priceGds);
+      btn.appendChild(price);
+
+      btn.addEventListener("click", function () {
+        selectPack(pack);
+      });
+
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectPack(pack) {
+    selectedPack = pack || null;
+
+    const pkgInput = byId("package");
+    const priceInput = byId("packagePrice");
+    if (pkgInput) {
+      pkgInput.value = selectedPack
+        ? selectedPack.title + " (" + selectedPack.breakdown + ") — " + formatGds(selectedPack.priceGds)
+        : "";
+    }
+    if (priceInput) {
+      priceInput.value = selectedPack ? String(selectedPack.priceGds) : "";
     }
 
-    renderPresets(selectedValue);
+    setFieldError("package", "");
+
+    document.querySelectorAll("#diamondPacksGrid .diamond-card").forEach(function (card) {
+      const match = Boolean(selectedPack && card.dataset.packId === selectedPack.id);
+      card.classList.toggle("is-selected", match);
+      card.setAttribute("aria-checked", match ? "true" : "false");
+    });
+
     updateSummary();
   }
 
-  function renderPresets(gameValue) {
-    const container = byId("packagePresets");
-    const label = byId("presetsLabel");
-    const pkgInput = byId("package");
-    if (!container) return;
-
-    const presets = PACK_PRESETS[gameValue] || PACK_PRESETS["Free Fire"];
-    if (label) {
-      label.textContent = gameValue
-        ? "Suggestions rapides — " + gameValue
-        : "Suggestions rapides (clique pour pré-remplir)";
+  function validatePlayerIdFormat(raw) {
+    const clean = (raw || "").trim();
+    if (!clean) {
+      return { ok: false, message: "Entre ton ID joueur Free Fire." };
     }
-
-    container.textContent = "";
-    const currentPkg = pkgInput ? pkgInput.value.trim().toLowerCase() : "";
-
-    presets.forEach(function (packName) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "preset-chip";
-      if (currentPkg && currentPkg === packName.toLowerCase()) {
-        btn.classList.add("is-active");
-      }
-      btn.textContent = packName;
-      btn.addEventListener("click", function () {
-        if (pkgInput) {
-          pkgInput.value = packName;
-          setFieldError("package", "");
-          pkgInput.focus();
-        }
-        highlightActivePreset();
-        updateSummary();
-      });
-      container.appendChild(btn);
-    });
+    if (!/^[0-9]{6,14}$/.test(clean)) {
+      return {
+        ok: false,
+        message: "L’ID joueur Free Fire contient uniquement entre 6 et 14 chiffres (ex. 1234567890).",
+      };
+    }
+    return { ok: true, uid: clean };
   }
 
-  function highlightActivePreset() {
-    const pkgInput = byId("package");
-    const current = pkgInput ? pkgInput.value.trim().toLowerCase() : "";
-    document.querySelectorAll("#packagePresets .preset-chip").forEach(function (chip) {
-      chip.classList.toggle("is-active", chip.textContent.trim().toLowerCase() === current);
-    });
+  function setVerifyFeedback(state, text) {
+    const statusBox = byId("playerVerifyStatus");
+    const verifyBtn = byId("verifyPlayerBtn");
+
+    if (verifyBtn) {
+      verifyBtn.classList.toggle("is-verified", state === "valid");
+      verifyBtn.textContent = state === "valid" ? "ID Vérifié ✓" : "Vérifier ID";
+    }
+
+    if (!statusBox) return;
+    if (!state || !text) {
+      statusBox.hidden = true;
+      statusBox.textContent = "";
+      statusBox.classList.remove("is-valid", "is-invalid");
+      return;
+    }
+
+    statusBox.textContent = text;
+    statusBox.classList.toggle("is-valid", state === "valid");
+    statusBox.classList.toggle("is-invalid", state === "invalid");
+    statusBox.hidden = false;
+  }
+
+  function handleVerifyPlayerId() {
+    const input = byId("player");
+    if (!input) return false;
+    const check = validatePlayerIdFormat(input.value);
+
+    if (!check.ok) {
+      isPlayerVerified = false;
+      setFieldError("player", check.message);
+      setVerifyFeedback("invalid", check.message);
+      input.focus();
+      updateSummary();
+      return false;
+    }
+
+    isPlayerVerified = true;
+    input.value = check.uid;
+    setFieldError("player", "");
+    setVerifyFeedback(
+      "valid",
+      "✓ Format UID Free Fire valide (" + check.uid + ") — prêt pour la livraison de diamants."
+    );
+    saveLastPlayerId(check.uid);
+    updateSummary();
+    return true;
+  }
+
+  function saveLastPlayerId(uid) {
+    try {
+      global.localStorage.setItem(LAST_PLAYER_ID_KEY, uid);
+      refreshHistoryButton();
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function getLastPlayerId() {
+    try {
+      return (global.localStorage.getItem(LAST_PLAYER_ID_KEY) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function refreshHistoryButton() {
+    const btn = byId("playerHistoryBtn");
+    if (!btn) return;
+    const saved = getLastPlayerId();
+    btn.hidden = !saved;
+    if (saved) {
+      btn.title = "Remplir avec ton dernier ID (" + saved + ")";
+    }
   }
 
   function setSummaryValue(id, value, fallback) {
@@ -154,11 +295,37 @@
   }
 
   function updateSummary() {
-    setSummaryValue("sumGame", getSelectedGameDisplay(), "Non sélectionné");
-    setSummaryValue("sumPackage", byId("package") ? byId("package").value : "", "À définir");
-    setSummaryValue("sumPlayer", byId("player") ? byId("player").value : "", "Non renseigné");
+    setSummaryValue("sumGame", "Free Fire — Diamants", "Free Fire — Diamants");
+    setSummaryValue(
+      "sumPackage",
+      selectedPack ? selectedPack.title + " (" + selectedPack.breakdown + ")" : "",
+      "À choisir"
+    );
+    setSummaryValue(
+      "sumPrice",
+      selectedPack ? formatGds(selectedPack.priceGds) : "",
+      "—"
+    );
+
+    const playerVal = byId("player") ? byId("player").value.trim() : "";
+    setSummaryValue(
+      "sumPlayer",
+      playerVal ? playerVal + (isPlayerVerified ? " ✓" : "") : "",
+      "Non renseigné"
+    );
     setSummaryValue("sumContact", byId("contact") ? byId("contact").value : "", "+509 ...");
     setSummaryValue("sumNote", byId("topupNote") ? byId("topupNote").value : "", "Aucune note");
+
+    const checkoutLabel = byId("checkoutPackLabel");
+    const checkoutPrice = byId("checkoutPackPrice");
+    if (checkoutLabel) {
+      checkoutLabel.textContent = selectedPack
+        ? "Free Fire • " + selectedPack.title + " (" + selectedPack.breakdown + ")"
+        : "Choisis un montant";
+    }
+    if (checkoutPrice) {
+      checkoutPrice.textContent = selectedPack ? formatGds(selectedPack.priceGds) : "— GDS";
+    }
   }
 
   function setFieldError(fieldId, message) {
@@ -180,38 +347,41 @@
   function validateForm() {
     let firstInvalid = null;
 
-    function mark(fieldId, msg) {
-      setFieldError(fieldId, msg);
-      if (msg && !firstInvalid) {
-        firstInvalid = byId(fieldId);
-      }
-    }
-
-    const game = byId("game").value.trim();
-    mark("game", game ? "" : "Choisis un jeu dans la liste.");
-
-    if (game === "Autre jeu") {
-      const customName = byId("customGame").value.trim();
-      mark("customGame", customName.length >= 2 ? "" : "Précise le nom du jeu souhaité.");
+    const playerInput = byId("player");
+    const uidCheck = validatePlayerIdFormat(playerInput ? playerInput.value : "");
+    if (!uidCheck.ok) {
+      setFieldError("player", uidCheck.message);
+      firstInvalid = firstInvalid || playerInput;
     } else {
-      mark("customGame", "");
+      setFieldError("player", "");
+      if (playerInput) playerInput.value = uidCheck.uid;
     }
 
-    const pkg = byId("package").value.trim();
-    mark("package", pkg.length >= 2 ? "" : "Indique la recharge ou le pack souhaité.");
+    if (!selectedPack) {
+      setFieldError("package", "Sélectionne un pack de diamants Free Fire ci-dessus.");
+      const grid = byId("diamondPacksGrid");
+      if (!firstInvalid && grid) {
+        grid.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      firstInvalid = firstInvalid || grid;
+    } else {
+      setFieldError("package", "");
+    }
 
-    const player = byId("player").value.trim();
-    mark("player", player.length >= 3 ? "" : "Saisis un ID joueur valide (minimum 3 caractères).");
-
-    const contact = byId("contact").value.trim();
-    const digits = contact.replace(/\D/g, "");
-    mark(
-      "contact",
-      digits.length >= 8 ? "" : "Saisis un numéro Téléphone / WhatsApp valide (ex. +509 ...)."
-    );
+    const contactInput = byId("contact");
+    const contactVal = contactInput ? contactInput.value.trim() : "";
+    const digits = contactVal.replace(/\D/g, "");
+    if (digits.length < 8) {
+      setFieldError("contact", "Saisis un numéro Téléphone / WhatsApp valide (ex. +509 ...).");
+      firstInvalid = firstInvalid || contactInput;
+    } else {
+      setFieldError("contact", "");
+    }
 
     if (firstInvalid) {
-      firstInvalid.focus();
+      if (typeof firstInvalid.focus === "function") {
+        firstInvalid.focus();
+      }
       return false;
     }
     return true;
@@ -219,10 +389,10 @@
 
   function buildCopyableText(order) {
     const lines = [
-      "AYZENO — Demande Gaming Top-Up",
+      "AYZENO — Commande Free Fire Diamants",
       "Référence : " + order.reference,
-      "Jeu : " + order.game,
-      "Recharge : " + order.package,
+      "Service : " + order.game + " (Diamants)",
+      "Pack & Prix : " + order.package,
       "ID joueur : " + order.player,
       "Contact : " + order.contact,
     ];
@@ -272,8 +442,8 @@
 
     const heading = document.createElement("strong");
     heading.textContent = result.synced
-      ? "Demande envoyée et enregistrée dans Supabase !"
-      : "Demande enregistrée sur cet appareil";
+      ? "Commande Free Fire enregistrée dans Supabase !"
+      : "Commande enregistrée sur cet appareil";
 
     const ref = document.createElement("span");
     ref.className = "ref-badge";
@@ -284,10 +454,16 @@
 
     const detail = document.createElement("p");
     detail.style.margin = "0";
-    detail.textContent = result.synced
-      ? order.game + " (" + order.package + ") — ID " + order.player + ". Aucun paiement automatique n’a été effectué."
-      : order.game + " (" + order.package + ") — ID " + order.player + ". Aucun paiement ni recharge n’a été effectué." +
-        (result.mode === "error" ? " (Sauvegardée localement : échec d'envoi Supabase.)" : "");
+    detail.textContent =
+      order.game +
+      " — " +
+      order.package +
+      " • ID joueur " +
+      order.player +
+      ". Notre équipe te contacte rapidement sur " +
+      order.contact +
+      " pour finaliser la recharge." +
+      (result.mode === "error" ? " (Sauvegardée localement : échec d'envoi Supabase.)" : "");
 
     const actions = document.createElement("div");
     actions.className = "confirmation-actions";
@@ -297,17 +473,19 @@
     copyBtn.className = "btn btn-secondary btn-sm";
     copyBtn.textContent = "Copier le récapitulatif";
     copyBtn.addEventListener("click", function () {
-      copyToClipboard(lastOrderSummaryText).then(function () {
-        copyBtn.textContent = "Récapitulatif copié ✓";
-        if (global.AYZENO.views && global.AYZENO.views.showToast) {
-          global.AYZENO.views.showToast("Récapitulatif " + order.reference + " copié.", true);
-        }
-        setTimeout(function () {
-          copyBtn.textContent = "Copier le récapitulatif";
-        }, 2200);
-      }).catch(function () {
-        copyBtn.textContent = "Copie impossible";
-      });
+      copyToClipboard(lastOrderSummaryText)
+        .then(function () {
+          copyBtn.textContent = "Récapitulatif copié ✓";
+          if (global.AYZENO.views && global.AYZENO.views.showToast) {
+            global.AYZENO.views.showToast("Récapitulatif " + order.reference + " copié.", true);
+          }
+          setTimeout(function () {
+            copyBtn.textContent = "Copier le récapitulatif";
+          }, 2200);
+        })
+        .catch(function () {
+          copyBtn.textContent = "Copie impossible";
+        });
     });
 
     const viewBtn = document.createElement("button");
@@ -325,38 +503,64 @@
 
     box.appendChild(wrap);
     box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function selectGame(gameValue) {
-    const gameSelect = byId("game");
-    if (!gameSelect) return;
-    gameSelect.value = gameValue;
-    setFieldError("game", "");
-    syncGameTiles(gameValue);
+  function selectGame() {
+    const gameInput = byId("game");
+    if (gameInput) gameInput.value = "Free Fire";
+    updateSummary();
   }
 
   function init() {
     const form = byId("topupForm");
-    const gameSelect = byId("game");
-    if (!form || !gameSelect) return;
+    if (!form) return;
 
-    document.querySelectorAll("[data-game-tile]").forEach(function (tile) {
-      tile.addEventListener("click", function () {
-        selectGame(tile.dataset.gameTile);
+    renderDiamondPacks();
+    refreshHistoryButton();
+
+    const verifyBtn = byId("verifyPlayerBtn");
+    if (verifyBtn) {
+      verifyBtn.addEventListener("click", handleVerifyPlayerId);
+    }
+
+    const helpBtn = byId("playerHelpBtn");
+    const helpTip = byId("playerHelpTip");
+    if (helpBtn && helpTip) {
+      helpBtn.addEventListener("click", function () {
+        const nextOpen = helpTip.hidden;
+        helpTip.hidden = !nextOpen;
+        helpBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
       });
-    });
+    }
 
-    gameSelect.addEventListener("change", function () {
-      setFieldError("game", "");
-      syncGameTiles(gameSelect.value);
-    });
+    const historyBtn = byId("playerHistoryBtn");
+    if (historyBtn) {
+      historyBtn.addEventListener("click", function () {
+        const saved = getLastPlayerId();
+        const playerInput = byId("player");
+        if (saved && playerInput) {
+          playerInput.value = saved;
+          handleVerifyPlayerId();
+        }
+      });
+    }
 
-    ["customGame", "package", "player", "contact", "topupNote"].forEach(function (id) {
+    const playerInput = byId("player");
+    if (playerInput) {
+      playerInput.addEventListener("input", function () {
+        isPlayerVerified = false;
+        setFieldError("player", "");
+        setVerifyFeedback("", "");
+        updateSummary();
+      });
+    }
+
+    ["contact", "topupNote"].forEach(function (id) {
       const el = byId(id);
       if (!el) return;
       el.addEventListener("input", function () {
         setFieldError(id, "");
-        if (id === "package") highlightActivePreset();
         updateSummary();
       });
     });
@@ -366,38 +570,52 @@
       if (!validateForm()) return;
 
       const submitBtn = byId("topupSubmitBtn");
-      const originalLabel = submitBtn ? submitBtn.textContent : "";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Enregistrement en cours...";
-      }
+      const labelSpan = submitBtn ? submitBtn.querySelector("span") : null;
+      const originalLabel = labelSpan ? labelSpan.textContent : "Commander maintenant";
+      if (submitBtn) submitBtn.disabled = true;
+      if (labelSpan) labelSpan.textContent = "Enregistrement en cours...";
 
       try {
+        const uid = byId("player").value.trim();
+        saveLastPlayerId(uid);
+
+        const pkgText =
+          selectedPack.title +
+          " (" +
+          selectedPack.breakdown +
+          ") — " +
+          formatGds(selectedPack.priceGds);
+
         const result = await global.AYZENO.storage.submitOrder({
           type: "Gaming Top-Up",
           service_type: "gaming_topup",
-          game: getSelectedGameDisplay(),
-          package: byId("package").value.trim(),
-          player: byId("player").value.trim(),
+          game: "Free Fire",
+          package: pkgText,
+          priceGds: selectedPack.priceGds,
+          diamonds: selectedPack.totalDiamonds,
+          player: uid,
           contact: byId("contact").value.trim(),
           note: byId("topupNote").value.trim(),
         });
 
         renderConfirmation(result);
         form.reset();
-        syncGameTiles("");
+        const gameInput = byId("game");
+        if (gameInput) gameInput.value = "Free Fire";
+        isPlayerVerified = false;
+        setVerifyFeedback("", "");
+        selectPack(null);
+
         if (global.AYZENO.views) {
           global.AYZENO.views.updateOrderBadges();
         }
       } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalLabel || "Envoyer ma demande";
-        }
+        if (submitBtn) submitBtn.disabled = false;
+        if (labelSpan) labelSpan.textContent = originalLabel;
       }
     });
 
-    syncGameTiles(gameSelect.value);
+    updateSummary();
     updateSyncBadge();
   }
 
@@ -406,5 +624,6 @@
     init,
     selectGame,
     updateSummary,
+    packs: FREE_FIRE_PACKS,
   };
 })(window);
