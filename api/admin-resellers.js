@@ -2,7 +2,7 @@ import { metric } from "@vercel/functions";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_bJ9xL5-8H0lG0L16V5-I3w_1j1u4_B_P";
+  "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

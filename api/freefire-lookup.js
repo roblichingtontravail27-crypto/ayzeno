@@ -9,7 +9,7 @@ const USER_AGENT = "AYZENO-Store/2.1 (+https://ayzeno.vercel.app)";
 // URL publique Supabase du projet AYZENO (la clé publishable permet uniquement la lecture RLS publique de freefire_players)
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_bJ9xL5-8H0lG0L16V5-I3w_1j1u4_B_P";
+  "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
 
 function getSupabaseEnv() {
   const url = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, "");
