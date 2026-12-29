@@ -1,0 +1,15 @@
+# Fichiers système et éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Environnement local & déploiement
+.env
+.env.local
+.env.*.local
+.vercel
+node_modules/
+
+# Prototype d'archive original (décommentez la ligne suivante si vous ne voulez pas le pousser sur GitHub)
+# AYZENO_app.html

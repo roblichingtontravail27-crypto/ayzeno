@@ -1,0 +1,212 @@
+/* ==========================================================================
+   AYZENO — Module Demande de Carte de Débit Meru (Étape 4)
+   ========================================================================== */
+
+.meru-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.88fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.meru-main-card {
+  max-width: none;
+  margin: 0;
+}
+
+/* Avis légal & sécurité renforcé */
+.meru-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+
+.meru-notice-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(244, 200, 105, 0.16);
+  border: 1px solid rgba(244, 200, 105, 0.4);
+  color: var(--warn);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Panneau latéral Meru (Carte interactive + Étapes) */
+.meru-sidebar {
+  position: sticky;
+  top: calc(var(--header-height) + 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.meru-preview-box {
+  padding: 22px;
+  border-radius: var(--radius-xl);
+  background: var(--grad-card);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-md);
+}
+
+.meru-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.meru-preview-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* Carte de débit Meru interactive */
+.debit-card-interactive {
+  margin: 0;
+  max-width: 100%;
+  background: linear-gradient(128deg, #0b142c 0%, #3d1678 52%, #13b8d9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transform-style: preserve-3d;
+  transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.debit-card-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 78%) var(--glare-y, 22%),
+    rgba(255, 255, 255, 0.22) 0%,
+    transparent 56%
+  );
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.debit-card-interactive:hover {
+  box-shadow: 0 24px 52px rgba(36, 215, 255, 0.2), 0 14px 36px rgba(0, 0, 0, 0.52);
+}
+
+.debit-card-holder-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.debit-card-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.debit-card-meta-col.align-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.debit-card-micro {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(220, 233, 255, 0.72);
+}
+
+.debit-card-value {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 195px;
+}
+
+.meru-preview-caption {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Liste d'étapes d'accompagnement */
+.meru-steps-box {
+  padding: 20px 22px;
+  border-radius: var(--radius-xl);
+  background: rgba(14, 18, 36, 0.9);
+  border: 1px solid var(--border-subtle);
+}
+
+.meru-steps-box h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.meru-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.meru-steps-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.meru-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(36, 215, 255, 0.18), rgba(163, 76, 255, 0.24));
+  border: 1px solid rgba(163, 76, 255, 0.36);
+  color: #e4c7ff;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.meru-steps-list strong {
+  display: block;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+/* Erreur consentement */
+.consent-label.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255, 92, 124, 0.16);
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .meru-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .meru-sidebar {
+    position: static;
+    order: -1;
+  }
+}

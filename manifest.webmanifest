@@ -1,0 +1,34 @@
+{
+  "name": "AYZENO — POWER YOUR PLAY",
+  "short_name": "AYZENO",
+  "description": "Plateforme Gaming Top-Up et accompagnement pour demandes de création de carte de débit Meru.",
+  "lang": "fr",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080914",
+  "theme_color": "#080914",
+  "icons": [
+    {
+      "src": "assets/ayzeno-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Gaming Top-Up",
+      "short_name": "Top-Up",
+      "description": "Soumettre une demande de recharge de jeu",
+      "url": "./index.html#topup"
+    },
+    {
+      "name": "Carte Meru",
+      "short_name": "Meru",
+      "description": "Déposer une demande de carte de débit Meru",
+      "url": "./index.html#meru"
+    }
+  ]
+}

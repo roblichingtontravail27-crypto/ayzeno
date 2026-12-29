@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080914">
+  <meta name="description" content="AYZENO — Plateforme Gaming Top-Up et accompagnement pour demandes de création de carte de débit Meru.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AYZENO">
+  <meta property="og:title" content="AYZENO — POWER YOUR PLAY">
+  <meta property="og:description" content="Recharges de jeux (Gaming Top-Up) et accompagnement pour ta demande de carte de débit Meru.">
+  <meta property="og:type" content="website">
+  <title>AYZENO — POWER YOUR PLAY</title>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/ayzeno-icon.svg">
+  <link rel="apple-touch-icon" href="assets/ayzeno-icon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/topup.css">
+  <link rel="stylesheet" href="css/meru.css">
+  <link rel="stylesheet" href="css/account.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Aller au contenu principal</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#home" class="brand" data-go="home" aria-label="AYZENO — Retour à l'accueil">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-text">
+          <span class="brand-name">AYZENO</span>
+          <span class="brand-tagline">POWER YOUR PLAY</span>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navigation principale">
+        <button type="button" class="nav-link active" data-view="home" aria-current="page">Accueil</button>
+        <button type="button" class="nav-link" data-view="topup">Gaming Top-Up</button>
+        <button type="button" class="nav-link" data-view="meru">Carte Meru</button>
+        <button type="button" class="nav-link" data-view="account">
+          <span>Mon compte</span>
+          <span class="nav-badge" data-orders-count hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="header-cta">
+        <button type="button" class="btn btn-primary btn-sm" data-go="topup">Recharger un jeu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="app-main">
+    <!-- VUE 1 : ACCUEIL -->
+    <section class="view active" id="home" aria-labelledby="homeTitle">
+      <div class="hero">
+        <div class="hero-grid">
+          <div class="hero-content">
+            <div class="hero-eyebrow">GAMING • FINTECH • DIGITAL SERVICES</div>
+            <h1 id="homeTitle">Joue plus. Vis plus <span class="gradient-text">connecté.</span></h1>
+            <p>Bienvenue chez AYZENO, ta plateforme dédiée aux recharges de jeux (Gaming Top-Up) et à l’accompagnement pour ta demande de création de carte de débit Meru.</p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-go="topup">Recharger un jeu</button>
+              <button type="button" class="btn btn-secondary" data-go="meru">Demander une carte Meru</button>
+            </div>
+            <div class="hero-highlights" aria-label="Points clés AYZENO">
+              <span class="hero-pill"><span class="hero-pill-dot" aria-hidden="true"></span>Free Fire, eFootball &amp; plus</span>
+              <span class="hero-pill"><span class="hero-pill-dot violet" aria-hidden="true"></span>Accompagnement Carte Meru</span>
+              <span class="hero-pill"><span class="hero-pill-dot good" aria-hidden="true"></span>Suivi clair de tes demandes</span>
+            </div>
+          </div>
+
+          <div class="hero-showcase" aria-label="Aperçu rapide des services AYZENO">
+            <div class="showcase-card">
+              <div class="showcase-topup-head">
+                <div class="showcase-title">
+                  <span aria-hidden="true">🎮</span>
+                  <span>Gaming Top-Up</span>
+                </div>
+                <span class="chip">Accès rapide</span>
+              </div>
+              <div class="showcase-games">
+                <button type="button" class="mini-game" data-quick-game="Free Fire">
+                  <strong>Free Fire</strong>
+                  <span>Diamants &amp; packs</span>
+                </button>
+                <button type="button" class="mini-game" data-quick-game="eFootball">
+                  <strong>eFootball</strong>
+                  <span>Coins &amp; recharges</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="showcase-meru" data-go="meru" aria-label="Accéder au formulaire de demande de carte de débit Meru">
+              <div class="showcase-meru-row">
+                <span class="debit-card-label">AYZENO • ACCOMPAGNEMENT</span>
+                <span class="debit-card-chip" aria-hidden="true"></span>
+              </div>
+              <div class="showcase-meru-digits">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
+              <div class="showcase-meru-row">
+                <strong class="debit-card-brand">MERU</strong>
+                <span class="debit-card-label">DEBIT CARD</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Services principaux (uniquement Gaming Top-Up, Carte Meru, Suivi) -->
+      <div class="home-section">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">POWER YOUR PLAY</div>
+            <h2>Nos services</h2>
+          </div>
+          <span class="muted">Gaming Top-Up &amp; Création de carte de débit Meru</span>
+        </div>
+
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🎮</div>
+            <div class="tag">GAMING</div>
+            <h3>Gaming Top-Up</h3>
+            <p class="muted">Soumettre une demande de recharge pour tes jeux préférés en quelques secondes.</p>
+            <ul class="feature-list">
+              <li>Free Fire, eFootball ou autre jeu</li>
+              <li>Saisie simple avec ton ID joueur</li>
+              <li>Contact rapide par téléphone / WhatsApp</li>
+            </ul>
+            <div class="card-footer">
+              <button type="button" class="btn btn-primary btn-sm" data-go="topup">Découvrir</button>
+            </div>
+          </article>
+
+          <article class="card card-accent-violet">
+            <div class="card-icon" aria-hidden="true">💳</div>
+            <div class="tag">CARTE DE DÉBIT</div>
+            <h3>Création de carte Meru</h3>
+            <p class="muted">Dépose une demande pour être accompagné dans la procédure officielle de carte Meru.</p>
+            <ul class="feature-list">
+              <li>Accompagnement étape par étape</li>
+              <li>Achats en ligne &amp; paiements internationaux</li>
+              <li>Respect strict des règles de sécurité Meru</li>
+            </ul>
+            <div class="card-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-go="meru">Faire une demande</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🧾</div>
+            <div class="tag">ESPACE CLIENT</div>
+            <h3>Suivi des demandes</h3>
+            <p class="muted">Consulte l’historique de tes demandes Gaming Top-Up et Carte Meru à tout moment.</p>
+            <ul class="feature-list">
+              <li>Vue claire par type de service</li>
+              <li>Date et statut enregistrés</li>
+              <li>Accessible depuis desktop et mobile</li>
+            </ul>
+            <div class="card-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-go="account">Voir mes demandes</button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Comment ça marche -->
+      <div class="home-section">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">PROCESSUS SIMPLE</div>
+            <h2>Comment ça marche ?</h2>
+          </div>
+          <span class="muted">3 étapes rapides, sans complication</span>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-number">01</div>
+            <h3>Choisis ton service</h3>
+            <p class="muted">Sélectionne <strong>Gaming Top-Up</strong> pour recharger un jeu ou <strong>Carte Meru</strong> pour initier ton accompagnement.</p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-number">02</div>
+            <h3>Complète ta demande</h3>
+            <p class="muted">Indique les informations utiles (jeu et ID joueur, ou coordonnées de contact) sans jamais communiquer de mot de passe ou code PIN.</p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-number">03</div>
+            <h3>Suis ton dossier</h3>
+            <p class="muted">Retrouve instantanément ta demande dans <strong>Mon compte</strong> et garde une trace claire de chaque soumission.</p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Confiance & Sécurité -->
+      <div class="home-section">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">FIABILITÉ &amp; TRANSPARENCE</div>
+            <h2>Confiance &amp; Sécurité</h2>
+          </div>
+          <span class="muted">Des engagements clairs dès le premier clic</span>
+        </div>
+
+        <div class="trust-grid">
+          <article class="trust-card">
+            <div class="trust-icon" aria-hidden="true">✓</div>
+            <h3>Zéro donnée bancaire sensible</h3>
+            <p class="muted">AYZENO ne te demandera jamais ton mot de passe, ton code PIN, ton code CVV ni un numéro de carte existante.</p>
+          </article>
+
+          <article class="trust-card">
+            <div class="trust-icon violet" aria-hidden="true">◈</div>
+            <h3>Transparence Carte Meru</h3>
+            <p class="muted">Nous recueillons ta demande d’accompagnement. L’approbation, la vérification d’identité, les frais et l’émission dépendent uniquement de Meru.</p>
+          </article>
+
+          <article class="trust-card">
+            <div class="trust-icon cyan" aria-hidden="true">⚡</div>
+            <h3>Pensé pour mobile &amp; Haïti</h3>
+            <p class="muted">Interface sombre légère, format téléphone <strong>+509</strong> intégré et navigation fluide depuis n’importe quel smartphone.</p>
+          </article>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="home-section" aria-labelledby="faqHeading">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">AIDE RAPIDE</div>
+            <h2 id="faqHeading">Questions fréquentes</h2>
+          </div>
+          <span class="muted">L’essentiel sur Gaming Top-Up et Carte Meru</span>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary class="faq-question">
+              <span>Quels jeux puis-je recharger via Gaming Top-Up ?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-answer">
+              Tu peux soumettre une demande pour <strong>Free Fire</strong>, <strong>eFootball</strong> ou sélectionner <strong>Autre jeu</strong> pour préciser un autre titre et le montant de recharge souhaité.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>Est-ce qu’AYZENO crée ou émet directement la carte de débit Meru ?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-answer">
+              Non. AYZENO recueille uniquement ta demande de contact pour t’accompagner et t’expliquer les étapes. L’éligibilité, la vérification d’identité (KYC), l’approbation, les frais et l’émission de la carte relèvent exclusivement de Meru.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>Quelles informations ne dois-je jamais saisir sur le site ?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-answer">
+              Ne saisis jamais ton mot de passe (jeu ou compte bancaire), ton code PIN, ton code CVV ni les chiffres d’une carte bancaire existante. Seul ton ID joueur (pour le Top-Up) ou tes coordonnées de contact sont demandés.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-question">
+              <span>Où puis-je consulter mes demandes envoyées ?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-answer">
+              Toutes tes demandes apparaissent dans l’onglet <strong>Mon compte</strong>. Elles sont actuellement enregistrées localement sur cet appareil, et la structure est prête pour une synchronisation cloud prochaine.
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- CTA Final -->
+      <div class="cta-banner">
+        <div class="cta-banner-copy">
+          <div class="tag">PRÊT À COMMENCER ?</div>
+          <h2>Passe à l’action avec AYZENO</h2>
+          <p>Lance ta demande de recharge Gaming Top-Up ou initie ton accompagnement pour la carte de débit Meru.</p>
+        </div>
+        <div class="cta-banner-actions">
+          <button type="button" class="btn btn-primary" data-go="topup">Recharger un jeu</button>
+          <button type="button" class="btn btn-secondary" data-go="meru">Demander une carte Meru</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 2 : GAMING TOP-UP -->
+    <section class="view" id="topup" aria-labelledby="topupTitle" hidden>
+      <div class="topup-layout">
+        <div class="form-card topup-main-card">
+          <div class="form-card-header">
+            <div class="tag">SERVICE GAMING</div>
+            <h1 id="topupTitle">Demande de recharge</h1>
+            <p class="muted">Choisis ton jeu, sélectionne ou saisis ta recharge et renseigne ton ID joueur.</p>
+          </div>
+
+          <div class="game-picker" role="group" aria-label="Sélection rapide du jeu">
+            <button type="button" class="game-tile" data-game-tile="Free Fire" aria-pressed="false">
+              <span class="game-tile-icon" aria-hidden="true">🔥</span>
+              <strong>Free Fire</strong>
+              <span>Diamants &amp; Pass</span>
+            </button>
+            <button type="button" class="game-tile" data-game-tile="eFootball" aria-pressed="false">
+              <span class="game-tile-icon" aria-hidden="true">⚽</span>
+              <strong>eFootball</strong>
+              <span>eFootball Coins</span>
+            </button>
+            <button type="button" class="game-tile" data-game-tile="Autre jeu" aria-pressed="false">
+              <span class="game-tile-icon" aria-hidden="true">🎮</span>
+              <strong>Autre jeu</strong>
+              <span>Préciser le titre</span>
+            </button>
+          </div>
+
+          <div class="presets-wrap">
+            <div class="presets-head">
+              <span id="presetsLabel">Suggestions rapides (clique pour pré-remplir)</span>
+              <span class="muted">Saisie libre toujours disponible</span>
+            </div>
+            <div id="packagePresets" class="presets-list"></div>
+          </div>
+
+          <form id="topupForm" class="fields" novalidate>
+            <div class="field">
+              <label for="game">Jeu</label>
+              <select id="game" name="game" required>
+                <option value="">Choisir un jeu</option>
+                <option value="Free Fire">Free Fire</option>
+                <option value="eFootball">eFootball</option>
+                <option value="Autre jeu">Autre jeu</option>
+              </select>
+              <span class="field-error" id="gameError" role="alert" hidden></span>
+            </div>
+
+            <div class="field" id="customGameField" hidden>
+              <label for="customGame">Nom du jeu</label>
+              <input id="customGame" name="customGame" type="text" placeholder="Ex. PUBG Mobile, Call of Duty...">
+              <span class="field-error" id="customGameError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="package">Recharge souhaitée</label>
+              <input id="package" name="package" type="text" placeholder="Ex. 100 diamants / 500 coins" required>
+              <span class="field-error" id="packageError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="player">ID joueur</label>
+              <input id="player" name="player" type="text" placeholder="Ton identifiant de joueur" required>
+              <span class="field-hint">Uniquement ton ID joueur — jamais ton mot de passe.</span>
+              <span class="field-error" id="playerError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="contact">Téléphone / WhatsApp</label>
+              <input id="contact" name="contact" type="tel" autocomplete="tel" placeholder="+509 ..." required>
+              <span class="field-error" id="contactError" role="alert" hidden></span>
+            </div>
+
+            <div class="field full">
+              <label for="topupNote">Note (facultatif)</label>
+              <input id="topupNote" name="topupNote" type="text" placeholder="Serveur, pseudo ou information complémentaire">
+            </div>
+
+            <div class="field full">
+              <button class="btn btn-primary" id="topupSubmitBtn" type="submit">Envoyer ma demande</button>
+            </div>
+          </form>
+
+          <div class="alert-success" id="topupSuccess" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <aside class="summary-panel" id="topupSummary" aria-label="Récapitulatif en temps réel">
+          <div class="summary-header">
+            <h2>Récapitulatif</h2>
+            <span class="sync-pill" id="topupSyncBadge">Mode local prêt Supabase</span>
+          </div>
+
+          <dl class="summary-rows">
+            <div class="summary-row">
+              <dt>Service</dt>
+              <dd>Gaming Top-Up</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Jeu</dt>
+              <dd id="sumGame" class="is-empty">Non sélectionné</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Recharge</dt>
+              <dd id="sumPackage" class="is-empty">À définir</dd>
+            </div>
+            <div class="summary-row">
+              <dt>ID joueur</dt>
+              <dd id="sumPlayer" class="is-empty">Non renseigné</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Contact</dt>
+              <dd id="sumContact" class="is-empty">+509 ...</dd>
+            </div>
+            <div class="summary-row">
+              <dt>Note</dt>
+              <dd id="sumNote" class="is-empty">Aucune note</dd>
+            </div>
+          </dl>
+
+          <div class="summary-tip">
+            <strong>Sécurité AYZENO :</strong> vérifie bien ton <strong>ID joueur</strong> avant d’envoyer. Un numéro de référence unique (<code>AYZ-TOP-...</code>) est généré automatiquement à chaque demande.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VUE 3 : CARTE DE DÉBIT MERU -->
+    <section class="view" id="meru" aria-labelledby="meruTitle" hidden>
+      <div class="meru-layout">
+        <div class="form-card meru-main-card">
+          <div class="form-card-header">
+            <div class="tag">SERVICE CARTE DE DÉBIT</div>
+            <h1 id="meruTitle">Demande de carte Meru</h1>
+            <p class="muted">Soumets tes coordonnées pour être contacté au sujet des conditions et étapes de demande d'une carte Meru.</p>
+          </div>
+
+          <div class="notice meru-notice" role="note">
+            <span class="meru-notice-icon" aria-hidden="true">!</span>
+            <div>
+              <strong>Important :</strong> AYZENO recueille ici une demande de contact uniquement. Cette page ne crée pas ni n'émet une carte Meru. L'approbation, l'éligibilité, la vérification d'identité, les frais et l'émission dépendent de Meru et de ses procédures officielles. Ne saisis jamais ton mot de passe, ton code PIN, ton CVV ou un numéro de carte existante.
+            </div>
+          </div>
+
+          <form id="meruForm" class="fields" novalidate>
+            <div class="field">
+              <label for="fullName">Nom complet</label>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Prénom et nom" required>
+              <span class="field-error" id="fullNameError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="meruPhone">Téléphone / WhatsApp</label>
+              <input id="meruPhone" name="meruPhone" type="tel" autocomplete="tel" placeholder="+509 ..." required>
+              <span class="field-error" id="meruPhoneError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="email">Adresse e-mail</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="nom@email.com" required>
+              <span class="field-error" id="emailError" role="alert" hidden></span>
+            </div>
+
+            <div class="field">
+              <label for="country">Pays de résidence</label>
+              <input id="country" name="country" type="text" autocomplete="country-name" value="Haïti" required>
+              <span class="field-error" id="countryError" role="alert" hidden></span>
+            </div>
+
+            <div class="field full">
+              <label for="cardPurpose">Utilisation prévue</label>
+              <select id="cardPurpose" name="cardPurpose" required>
+                <option value="">Choisir</option>
+                <option value="Achats en ligne">Achats en ligne</option>
+                <option value="Abonnements numériques">Abonnements numériques</option>
+                <option value="Paiements internationaux">Paiements internationaux</option>
+                <option value="Autre">Autre</option>
+              </select>
+              <span class="field-error" id="cardPurposeError" role="alert" hidden></span>
+            </div>
+
+            <div class="field full">
+              <label for="meruNote">Précision complémentaire (facultatif)</label>
+              <input id="meruNote" name="meruNote" type="text" placeholder="Disponibilité préférée ou question">
+            </div>
+
+            <div class="field full">
+              <label class="consent-label" id="consentLabel" for="consent">
+                <input type="checkbox" id="consent" name="consent" required>
+                <span>J'accepte d'être contacté au sujet de cette demande et comprends qu'elle ne garantit pas l'obtention d'une carte.</span>
+              </label>
+              <span class="field-error" id="consentError" role="alert" hidden></span>
+            </div>
+
+            <div class="field full">
+              <button class="btn btn-primary" id="meruSubmitBtn" type="submit">Envoyer ma demande Meru</button>
+            </div>
+          </form>
+
+          <div class="alert-success" id="meruSuccess" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <aside class="meru-sidebar" aria-label="Aperçu de la carte et étapes d'accompagnement">
+          <div class="meru-preview-box">
+            <div class="meru-preview-head">
+              <h2>Aperçu de la carte</h2>
+              <span class="sync-pill" id="meruSyncBadge">Mode local prêt Supabase</span>
+            </div>
+
+            <div class="debit-card debit-card-interactive" id="meruCardVisual" aria-label="Aperçu visuel interactif de la carte de débit Meru">
+              <div class="debit-card-top">
+                <span class="debit-card-label">AYZENO • CARD REQUEST</span>
+                <span class="debit-card-chip" aria-hidden="true"></span>
+              </div>
+
+              <div class="debit-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
+
+              <div class="debit-card-holder-row">
+                <div class="debit-card-meta-col">
+                  <span class="debit-card-micro">Titulaire</span>
+                  <span class="debit-card-value" id="cardPreviewName">VOTRE NOM</span>
+                </div>
+                <div class="debit-card-meta-col align-right">
+                  <span class="debit-card-micro">Pays</span>
+                  <span class="debit-card-value" id="cardPreviewCountry">HAÏTI</span>
+                </div>
+              </div>
+
+              <div class="debit-card-bottom">
+                <strong class="debit-card-brand">MERU</strong>
+                <span class="debit-card-label" id="cardPreviewPurpose">DEBIT CARD</span>
+              </div>
+            </div>
+
+            <p class="meru-preview-caption">Aperçu illustratif uniquement — aucune donnée bancaire n’est générée ni stockée sur cette page.</p>
+          </div>
+
+          <div class="meru-steps-box">
+            <h3>Étapes de l’accompagnement</h3>
+            <ol class="meru-steps-list">
+              <li>
+                <span class="meru-step-dot">1</span>
+                <div>
+                  <strong>Enregistrement de la demande</strong>
+                  <span>Une référence unique (<code>AYZ-MRU-...</code>) est créée pour ton dossier.</span>
+                </div>
+              </li>
+              <li>
+                <span class="meru-step-dot">2</span>
+                <div>
+                  <strong>Prise de contact AYZENO</strong>
+                  <span>Nous te contactons sur WhatsApp ou par e-mail pour t’expliquer les conditions et prérequis.</span>
+                </div>
+              </li>
+              <li>
+                <span class="meru-step-dot">3</span>
+                <div>
+                  <strong>Validation officielle Meru</strong>
+                  <span>La vérification d’identité (KYC), l’approbation et l’émission sont gérées directement par Meru.</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VUE 4 : MON COMPTE -->
+    <section class="view" id="account" aria-labelledby="accountTitle" hidden>
+      <div class="account-shell">
+        <div class="form-card account-header-card">
+          <div class="account-head-row">
+            <div class="form-card-header" style="margin-bottom: 0;">
+              <div class="tag">ESPACE CLIENT</div>
+              <h1 id="accountTitle">Mes demandes</h1>
+              <p class="muted">Retrouve, filtre et gère tes demandes Gaming Top-Up et Carte de débit Meru.</p>
+            </div>
+            <span class="sync-pill" id="accountSyncBadge">Mode local prêt Supabase</span>
+          </div>
+
+          <div class="stats-grid" aria-label="Résumé des demandes">
+            <div class="stat-card">
+              <span class="stat-label">Total demandes</span>
+              <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-card accent-cyan">
+              <span class="stat-label">Gaming Top-Up</span>
+              <span class="stat-value" id="statTopup">0</span>
+            </div>
+            <div class="stat-card accent-violet">
+              <span class="stat-label">Carte Meru</span>
+              <span class="stat-value" id="statMeru">0</span>
+            </div>
+          </div>
+
+          <div class="account-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filtrer par service">
+              <button type="button" class="filter-pill is-active" data-order-filter="all" aria-pressed="true">Toutes</button>
+              <button type="button" class="filter-pill" data-order-filter="gaming_topup" aria-pressed="false">Gaming Top-Up</button>
+              <button type="button" class="filter-pill" data-order-filter="meru_card" aria-pressed="false">Carte Meru</button>
+            </div>
+
+            <div class="search-box">
+              <label class="sr-only" for="ordersSearch">Rechercher une demande</label>
+              <input id="ordersSearch" type="search" placeholder="Rechercher par référence, jeu, nom...">
+            </div>
+          </div>
+
+          <div id="orders" class="orders-grid" aria-live="polite"></div>
+
+          <div class="account-actions">
+            <button type="button" class="btn btn-danger-outline btn-sm" id="clearOrders">Effacer l'historique local</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-go="topup">Nouvelle recharge</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-go="meru">Nouvelle demande Meru</button>
+          </div>
+        </div>
+
+        <!-- Vérification de statut par référence (Supabase RPC + repli local) -->
+        <div class="lookup-card" aria-labelledby="lookupHeading">
+          <div class="lookup-head">
+            <h2 id="lookupHeading">Suivi rapide par numéro de référence</h2>
+            <span class="muted">Ex. <code>AYZ-TOP-...</code> ou <code>AYZ-MRU-...</code></span>
+          </div>
+          <form id="statusLookupForm" class="lookup-form">
+            <label class="sr-only" for="lookupRef">Numéro de référence</label>
+            <input id="lookupRef" name="lookupRef" type="text" placeholder="Colle ton numéro de référence AYZ-...">
+            <button type="submit" class="btn btn-primary btn-sm" id="lookupSubmitBtn">Vérifier</button>
+          </form>
+          <div id="lookupResult" class="lookup-result" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale : Détails d'une demande -->
+  <div class="modal-backdrop" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <div class="tag" id="detailModalTag">DEMANDE</div>
+          <h2 id="detailModalTitle">Détails</h2>
+        </div>
+        <button type="button" class="modal-close" id="detailModalClose" aria-label="Fermer la fenêtre">&times;</button>
+      </div>
+      <dl class="modal-details-list" id="detailModalList"></dl>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="detailRetrySyncBtn" hidden>Envoyer vers Supabase</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="detailCopyBtn">Copier le récapitulatif</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" id="detailDeleteBtn">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale : Confirmation suppression -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-dialog is-compact">
+      <div class="modal-head">
+        <h2 id="confirmModalTitle">Confirmer la suppression</h2>
+      </div>
+      <p class="muted" id="confirmModalMessage" style="margin: 0;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="confirmCancelBtn">Annuler</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" id="confirmAcceptBtn">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="footer-brand">AYZENO © 2026 • POWER YOUR PLAY</span>
+      <span id="footerSyncNote">Enregistrement local actif — prêt pour Supabase.</span>
+    </div>
+  </footer>
+
+  <!-- Notification Toast -->
+  <div class="ayzeno-toast" id="ayzenoToast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Navigation mobile inférieure -->
+  <nav class="mobile-nav" aria-label="Navigation mobile">
+    <button type="button" class="mobile-nav-btn active" data-view="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5"></path>
+        <path d="M5 9.5V20h14V9.5"></path>
+      </svg>
+      <span>Accueil</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="topup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+        <path d="M6 12h4M8 10v4"></path>
+        <circle cx="15.5" cy="11" r="1"></circle>
+        <circle cx="17.5" cy="13" r="1"></circle>
+      </svg>
+      <span>Top-Up</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="meru">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+        <path d="M2 10h20"></path>
+      </svg>
+      <span>Meru</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="account">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 21a8 8 0 0 0-16 0"></path>
+        <circle cx="12" cy="8" r="4"></circle>
+      </svg>
+      <span>Compte</span>
+      <span class="nav-badge" data-orders-count hidden>0</span>
+    </button>
+  </nav>
+
+  <script src="js/supabase-config.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/router.js" defer></script>
+  <script src="js/topup.js" defer></script>
+  <script src="js/meru.js" defer></script>
+  <script src="js/home.js" defer></script>
+  <script src="js/views.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+/* ==========================================================================
+   AYZENO — Design System Tokens
+   Identité visuelle : Noir profond, Bleu électrique & Violet
+   ========================================================================== */
+
+:root {
+  /* Palette de fonds (noir / bleu nuit) */
+  --bg-deep: #060710;
+  --bg-base: #080914;
+  --bg-elevated: #0f1325;
+  --bg-panel: #12162b;
+  --bg-panel-2: #181e38;
+  --bg-input: #090d1f;
+  --bg-glass: rgba(9, 11, 24, 0.84);
+
+  /* Couleurs de marque AYZENO */
+  --cyan: #24d7ff;
+  --cyan-soft: rgba(36, 215, 255, 0.14);
+  --cyan-glow: rgba(36, 215, 255, 0.32);
+  --violet: #a34cff;
+  --violet-soft: rgba(163, 76, 255, 0.16);
+  --violet-glow: rgba(163, 76, 255, 0.35);
+  --pink: #e34cff;
+
+  /* Dégradés identitaires */
+  --grad-brand: linear-gradient(135deg, var(--cyan) 0%, var(--violet) 100%);
+  --grad-cta: linear-gradient(100deg, var(--cyan) 0%, #7d5cff 60%, var(--violet) 100%);
+  --grad-text: linear-gradient(90deg, var(--cyan) 0%, #ffffff 50%, var(--pink) 100%);
+  --grad-card: linear-gradient(155deg, rgba(24, 30, 56, 0.92) 0%, rgba(14, 18, 36, 0.96) 100%);
+  --grad-hero: linear-gradient(120deg, #151b38 0%, #0f1329 48%, #251249 100%);
+
+  /* Textes */
+  --text-primary: #f5f7ff;
+  --text-secondary: #bcc6e6;
+  --text-muted: #8f9bc0;
+  --text-on-brand: #060916;
+
+  /* Bordures */
+  --border-subtle: rgba(140, 162, 230, 0.16);
+  --border-default: #272f4f;
+  --border-strong: #3a4572;
+  --border-focus: var(--cyan);
+
+  /* États sémantiques */
+  --good: #42dfa0;
+  --good-bg: rgba(16, 48, 42, 0.9);
+  --good-border: #267d60;
+  --good-text: #b2ffe0;
+
+  --warn: #f4c869;
+  --warn-bg: rgba(45, 36, 20, 0.85);
+  --warn-border: #6c562c;
+  --warn-text: #f6e0ab;
+
+  --danger: #ff5c7c;
+  --danger-bg: rgba(58, 18, 31, 0.85);
+  --danger-border: #7d2c44;
+
+  /* Typographie */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+
+  /* Espacements & Dimensions */
+  --container-max: 1180px;
+  --header-height: 74px;
+  --mobile-nav-height: 68px;
+
+  /* Rayons */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+
+  /* Ombres */
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.56);
+  --shadow-brand: 0 0 26px rgba(90, 92, 255, 0.36);
+
+  /* Transitions */
+  --ease-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-base: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
