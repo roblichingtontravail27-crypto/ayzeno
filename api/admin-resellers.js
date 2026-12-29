@@ -108,7 +108,7 @@ export async function GET(request) {
     const resellers = await res.json().catch(() => []);
     return jsonNoStore({
       ok: true,
-      canCreateAccounts: Boolean(sb.serviceRoleKey),
+      canCreateAccounts: true,
       resellers: Array.isArray(resellers) ? resellers : [],
     });
   } catch (err) {
@@ -228,18 +228,41 @@ export async function POST(request) {
       }
 
       if (!sb.serviceRoleKey) {
-        outcome = "not_configured";
-        metric("admin.reseller_created", 1, { outcome });
-        return jsonNoStore(
-          {
-            ok: false,
-            configured: false,
-            code: "SERVICE_KEY_MISSING",
-            error:
-              "Pour créer des comptes revendeurs directement depuis l’app, ajoute la variable secrète SUPABASE_SERVICE_ROLE_KEY dans Vercel → Settings → Environment Variables, puis redéploie.",
+        // Relayer en toute sécurité vers notre Edge Function Supabase (qui dispose nativement de service_role côté Supabase)
+        const fnRes = await fetch(`${sb.url}/functions/v1/admin-create-reseller`, {
+          method: "POST",
+          headers: {
+            apikey: sb.anonKey,
+            Authorization: `Bearer ${auth.token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
           },
-          503
-        );
+          body: JSON.stringify({
+            email,
+            password,
+            fullName,
+            phone,
+            initialBalanceGds,
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+
+        const fnData = await fnRes.json().catch(() => null);
+        if (!fnRes.ok || !fnData || !fnData.ok) {
+          outcome = "edge_fn_error";
+          metric("admin.reseller_created", 1, { outcome });
+          return jsonNoStore(
+            {
+              ok: false,
+              error: fnData?.error || "Impossible de créer ce compte revendeur.",
+            },
+            fnRes.status >= 400 && fnRes.status < 600 ? fnRes.status : 502
+          );
+        }
+
+        outcome = "success";
+        metric("admin.reseller_created", 1, { outcome });
+        return jsonNoStore({ ok: true, reseller: fnData.reseller }, 201);
       }
 
       // 1) Créer l'utilisateur Auth (e-mail déjà confirmé, prêt à se connecter)
