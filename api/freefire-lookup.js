@@ -26,23 +26,45 @@ function cleanNickname(raw) {
     .slice(0, 64);
 }
 
+const DEFAULT_HL_API_URL =
+  "https://apis.hlgamingofficial.com/apis/games/modules/freefire/accounts/information/accountInfo?uid={uid}&region={region}";
+
 function extractProfile(payload, defaultRegion) {
   if (!payload || typeof payload !== "object") return null;
 
-  const basic = payload.basicInfo || payload.basic_info || payload.data || payload.account || payload;
+  const nested =
+    payload.data?.basicInfo ||
+    payload.data?.basic_info ||
+    payload.result?.basicInfo ||
+    payload.basicInfo ||
+    payload.basic_info ||
+    payload.data?.accountInfo ||
+    payload.accountInfo ||
+    payload.data ||
+    payload.account ||
+    payload;
+
   const candidateName =
-    cleanNickname(basic?.nickname) ||
-    cleanNickname(basic?.name) ||
-    cleanNickname(basic?.username) ||
-    cleanNickname(basic?.ign) ||
+    cleanNickname(nested?.nickname) ||
+    cleanNickname(nested?.name) ||
+    cleanNickname(nested?.username) ||
+    cleanNickname(nested?.accountName) ||
+    cleanNickname(nested?.ign) ||
+    cleanNickname(payload.data?.nickname) ||
     cleanNickname(payload.nickname) ||
     cleanNickname(payload.name) ||
     cleanNickname(payload.username);
 
   if (!candidateName) return null;
 
-  const regionRaw = basic?.region || payload.region || payload.server || defaultRegion || "";
-  const levelRaw = basic?.level ?? payload.level ?? null;
+  const regionRaw =
+    nested?.region ||
+    payload.data?.region ||
+    payload.region ||
+    payload.server ||
+    defaultRegion ||
+    "";
+  const levelRaw = nested?.level ?? payload.data?.level ?? payload.level ?? null;
   const level =
     Number.isFinite(Number(levelRaw)) && Number(levelRaw) > 0 ? Number(levelRaw) : null;
 
@@ -218,16 +240,20 @@ export async function GET(request) {
     const cachePromise = lookupFromSupabaseCache(rawUid);
 
     const liveTasks = [];
-    if (process.env.FREEFIRE_API_URL) {
-      liveTasks.push(
-        lookupFromCustomEnv(
-          process.env.FREEFIRE_API_URL,
-          process.env.FREEFIRE_API_KEY,
-          rawUid,
-          region,
-          "custom"
-        )
-      );
+    const customApiKey = (process.env.FREEFIRE_API_KEY || "").trim();
+    const customApiUrl = (process.env.FREEFIRE_API_URL || (customApiKey ? DEFAULT_HL_API_URL : "")).trim();
+
+    if (customApiUrl) {
+      // Pour les joueurs Haïti/Amériques, essayer automatiquement la région choisie + régions Amériques en parallèle
+      const regionsToTry =
+        region === "US"
+          ? ["US", "NA", "SAC", "BR"]
+          : Array.from(new Set([region, "US", "NA"]));
+      regionsToTry.forEach((reg) => {
+        liveTasks.push(
+          lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom")
+        );
+      });
     }
     liveTasks.push(lookupFromIsan(rawUid));
     if (process.env.FREEFIRE_FALLBACK_URL) {
