@@ -78,7 +78,7 @@ function CheckoutSuccessContent() {
           className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center ${
             isConfirmed
               ? "bg-green-500/15 text-green-500 border border-green-500/30"
-              : "bg-purple-600/15 text-purple-500 border border-purple-500/30"
+              : "bg-blue-600/15 text-blue-500 border border-blue-500/30"
           }`}
         >
           {isConfirmed ? <CheckCircle2 size={42} /> : <Clock size={38} className="animate-pulse" />}
@@ -110,7 +110,7 @@ function CheckoutSuccessContent() {
             {order?.amount_gds && (
               <div className="flex justify-between">
                 <span className="text-gray-500">Montant</span>
-                <span className="font-black text-purple-600 dark:text-cyan-400">
+                <span className="font-black text-blue-600 dark:text-cyan-400">
                   {formatGds(Number(order.amount_gds))}
                 </span>
               </div>
@@ -142,7 +142,7 @@ function CheckoutSuccessContent() {
           )}
           <Link
             href={order?.service_type === "wallet_topup" && hasWallet ? "/dashboard/wallet" : "/dashboard/orders"}
-            className="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+            className="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
           >
             {order?.service_type === "wallet_topup" && hasWallet ? (
               <>

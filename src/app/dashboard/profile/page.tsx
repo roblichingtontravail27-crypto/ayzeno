@@ -71,7 +71,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="animate-spin text-purple-600" size={40} />
+        <Loader2 className="animate-spin text-blue-600" size={40} />
       </div>
     );
   }
@@ -80,7 +80,7 @@ export default function ProfilePage() {
     <div className="max-w-4xl mx-auto px-6 py-8 space-y-8">
       <div>
         <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mb-2">
-          Mon <span className="text-purple-600 dark:text-cyan-400">Profil</span>
+          Mon <span className="text-blue-600 dark:text-cyan-400">Profil</span>
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
           Gérez vos informations personnelles AYZENO.
@@ -94,9 +94,9 @@ export default function ProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/5 rounded-3xl p-6 text-center shadow-xl relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-purple-600 to-cyan-500 opacity-20" />
+            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-blue-600 to-emerald-500 opacity-20" />
             <div className="relative z-10 -mt-2 mb-4">
-              <div className="w-24 h-24 mx-auto rounded-full bg-gray-100 dark:bg-black/50 border-4 border-white dark:border-[#111] flex items-center justify-center text-purple-500">
+              <div className="w-24 h-24 mx-auto rounded-full bg-gray-100 dark:bg-black/50 border-4 border-white dark:border-[#111] flex items-center justify-center text-blue-500">
                 <User size={44} />
               </div>
             </div>
@@ -104,7 +104,7 @@ export default function ProfilePage() {
             <h3 className="text-xl font-bold dark:text-white mb-1">
               {formData.fullName || "Membre AYZENO"}
             </h3>
-            <p className="text-xs text-purple-600 dark:text-cyan-400 uppercase tracking-widest font-black mb-6">
+            <p className="text-xs text-blue-600 dark:text-cyan-400 uppercase tracking-widest font-black mb-6">
               {isAdmin ? "Administrateur" : isReseller ? "Compte Revendeur" : "Client AYZENO"}
             </p>
 
@@ -112,7 +112,7 @@ export default function ProfilePage() {
               <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1 flex items-center gap-1">
                 <Fingerprint size={10} /> ID Unique
               </p>
-              <code className="block text-xs font-mono text-purple-600 dark:text-purple-400 break-all select-all">
+              <code className="block text-xs font-mono text-blue-600 dark:text-emerald-400 break-all select-all">
                 {formData.id}
               </code>
             </div>
@@ -141,7 +141,7 @@ export default function ProfilePage() {
             className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/5 rounded-3xl p-8 shadow-xl"
           >
             <h3 className="text-lg font-bold mb-6 flex items-center gap-2 dark:text-white">
-              <User size={20} className="text-purple-500" />
+              <User size={20} className="text-blue-500" />
               Informations Personnelles
             </h3>
 
@@ -166,7 +166,7 @@ export default function ProfilePage() {
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white"
+                  className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white"
                 />
               </div>
 
@@ -205,7 +205,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-bold text-sm shadow-lg flex items-center gap-2 disabled:opacity-70"
+                  className="px-6 py-3 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-bold text-sm shadow-lg flex items-center gap-2 disabled:opacity-70"
                 >
                   {updating ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
                   Enregistrer

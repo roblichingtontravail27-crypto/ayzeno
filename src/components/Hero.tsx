@@ -68,7 +68,7 @@ export default function Hero() {
             className="absolute inset-0"
           >
             <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-[#050505] z-10" />
-            <div className="absolute inset-0 bg-purple-900/20 z-10 mix-blend-overlay" />
+            <div className="absolute inset-0 bg-blue-950/20 z-10 mix-blend-overlay" />
             
             <Image
               src={images[index]}
@@ -90,8 +90,8 @@ export default function Hero() {
           transition={{ delay: 0.3 }}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-6 md:mb-8"
         >
-          <Zap className="w-4 h-4 text-purple-500 animate-pulse" />
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-purple-300">
+          <Zap className="w-4 h-4 text-blue-500 animate-pulse" />
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">
             {t("Rapide • Sécurisé • Haïti", "Rapid • Sekirize • Ayiti")}
           </span>
         </motion.div>
@@ -102,7 +102,7 @@ export default function Hero() {
           transition={{ delay: 0.5 }}
           className="text-5xl md:text-8xl font-black italic uppercase leading-[0.9] tracking-tighter text-white mb-6 md:mb-8 font-[var(--font-gamer)]"
         >
-          {t("TOUT VOTRE", "TOUT")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-pink-500 to-cyan-500">{t("UNIVERS", "UNIVÈ")}</span><br />
+          {t("TOUT VOTRE", "TOUT")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-500 to-emerald-500">{t("UNIVERS", "UNIVÈ")}</span><br />
           {t("NUMÉRIQUE.", "DIJITAL OU.")}
         </motion.h1>
 
@@ -127,9 +127,9 @@ export default function Hero() {
         >
           <Link href="/auth/login" className="w-full sm:w-auto group">
             <motion.button
-              whileHover={{ scale: 1.02, boxShadow: "0 0 35px rgba(168, 85, 247, 0.5)" }}
+              whileHover={{ scale: 1.02, boxShadow: "0 0 35px rgba(16, 185, 129, 0.5)" }}
               whileTap={{ scale: 0.98 }}
-              className="relative w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-purple-700 to-pink-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl flex items-center justify-center gap-3 overflow-hidden"
+              className="relative w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-blue-700 to-emerald-500 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl flex items-center justify-center gap-3 overflow-hidden"
             >
               <span className="relative z-10">{t("Commencer maintenant", "Kòmanse Kounye a")}</span>
               <ChevronRight className="relative z-10 w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -141,7 +141,7 @@ export default function Hero() {
             <motion.button
               whileHover={{ backgroundColor: "rgba(255, 255, 255, 0.1)" }}
               whileTap={{ scale: 0.98 }}
-              className="w-full sm:w-auto px-10 py-5 bg-white/5 backdrop-blur-sm border-2 border-white/10 text-white rounded-2xl font-bold uppercase tracking-widest text-sm transition-all hover:border-purple-500/50"
+              className="w-full sm:w-auto px-10 py-5 bg-white/5 backdrop-blur-sm border-2 border-white/10 text-white rounded-2xl font-bold uppercase tracking-widest text-sm transition-all hover:border-blue-500/50"
             >
               {t("Explorer le catalogue", "Gade katalòg la")}
             </motion.button>
@@ -156,8 +156,8 @@ export default function Hero() {
           className="mt-16 md:mt-24 flex items-center justify-center gap-6 md:gap-12 relative z-20"
         >
           {[
-            { icon: Gamepad2, color: "text-purple-400", delay: 0 },
-            { icon: Gift, color: "text-pink-400", delay: 0.2 },
+            { icon: Gamepad2, color: "text-emerald-400", delay: 0 },
+            { icon: Gift, color: "text-emerald-400", delay: 0.2 },
             { icon: CreditCard, color: "text-cyan-400", delay: 0.4 },
             { icon: Smartphone, color: "text-blue-400", delay: 0.6 },
             { icon: ShieldCheck, color: "text-green-400", delay: 0.8 },
@@ -194,7 +194,7 @@ export default function Hero() {
               aria-label={`Aller à l'image ${i + 1}`}
               className={`h-1.5 rounded-full transition-all duration-500 ${
                 index === i 
-                  ? "w-12 bg-gradient-to-r from-purple-600 to-pink-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]" 
+                  ? "w-12 bg-gradient-to-r from-blue-600 to-emerald-500 shadow-[0_0_10px_rgba(16, 185, 129,0.5)]" 
                   : "w-2 bg-white/20 hover:bg-white/40"
               }`}
             />

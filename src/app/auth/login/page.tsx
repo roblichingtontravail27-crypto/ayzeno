@@ -71,8 +71,8 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen w-full flex items-center justify-center bg-[#f8f9fa] dark:bg-[#050505] p-4 relative overflow-hidden transition-colors duration-300">
-      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] from-cyan-900/20 via-[#050505] to-[#050505] -z-10" />
-      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-purple-600/10 blur-[120px] rounded-full -z-10" />
+      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] from-blue-950/20 via-[#050505] to-[#050505] -z-10" />
+      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full -z-10" />
 
       <div className="w-full max-w-md z-10">
         {/* LOGO AYZENO */}
@@ -91,7 +91,7 @@ export default function LoginPage() {
               <span className="text-2xl font-black uppercase tracking-tight dark:text-white font-[var(--font-gamer)]">
                 AYZENO
               </span>
-              <span className="text-[10px] font-bold tracking-[0.26em] text-purple-600 dark:text-cyan-400 uppercase">
+              <span className="text-[10px] font-bold tracking-[0.26em] text-blue-600 dark:text-cyan-400 uppercase">
                 POWER YOUR PLAY
               </span>
             </div>
@@ -103,7 +103,7 @@ export default function LoginPage() {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white/80 dark:bg-zinc-900/60 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-8 rounded-[2rem] shadow-2xl relative overflow-hidden"
         >
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-purple-600" />
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-emerald-500" />
 
           <div className="text-center mb-8">
             <h1 className="text-3xl font-black uppercase tracking-tighter mb-2 dark:text-white font-[var(--font-gamer)]">
@@ -158,7 +158,7 @@ export default function LoginPage() {
               <div className="relative group">
                 <Lock
                   size={16}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors"
                 />
                 <input
                   type="password"
@@ -166,7 +166,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                   suppressHydrationWarning
-                  className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                  className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -177,7 +177,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 mt-6 bg-gradient-to-r from-cyan-500 to-purple-600 text-white rounded-xl font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full py-4 mt-6 bg-gradient-to-r from-emerald-500 to-emerald-500 text-white rounded-xl font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {loading ? <Loader2 className="animate-spin" size={18} /> : t("Se connecter", "Konekte")}
             </button>
@@ -188,7 +188,7 @@ export default function LoginPage() {
               {t("Pas encore de compte ?", "Ou poko gen kont ?")}{" "}
               <Link
                 href="/auth/register"
-                className="text-cyan-600 dark:text-purple-400 font-bold hover:underline"
+                className="text-cyan-600 dark:text-emerald-400 font-bold hover:underline"
               >
                 {t("S'inscrire", "Kreye youn")}
               </Link>

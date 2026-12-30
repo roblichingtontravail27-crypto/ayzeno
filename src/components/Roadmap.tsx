@@ -60,7 +60,7 @@ export default function Roadmap() {
       {/* HEADER SECTION (Optionnel pour le contexte) */}
       <div className="text-center mb-16">
         <h2 className="text-3xl font-black uppercase italic tracking-tighter text-gray-900 dark:text-white font-[var(--font-gamer)]">
-          {t("NOTRE", "WOUT")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-cyan-500">{t("VISION", "NOU")}</span>
+          {t("NOTRE", "WOUT")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">{t("VISION", "NOU")}</span>
         </h2>
       </div>
 
@@ -78,8 +78,8 @@ export default function Roadmap() {
             className="relative flex flex-col items-center lg:items-start group"
           >
             {/* Point de connexion / Icône */}
-            <div className="relative z-10 flex items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-[#0A0A0A] border-2 border-gray-100 dark:border-white/10 mb-6 transition-all duration-300 group-hover:border-purple-600 dark:group-hover:border-cyan-400 group-hover:shadow-[0_0_20px_rgba(168,85,247,0.2)]">
-              <step.icon className={`w-7 h-7 ${step.isCompleted ? "text-purple-600 dark:text-cyan-400" : "text-gray-400"}`} />
+            <div className="relative z-10 flex items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-[#0A0A0A] border-2 border-gray-100 dark:border-white/10 mb-6 transition-all duration-300 group-hover:border-blue-600 dark:group-hover:border-cyan-400 group-hover:shadow-[0_0_20px_rgba(16, 185, 129,0.2)]">
+              <step.icon className={`w-7 h-7 ${step.isCompleted ? "text-blue-600 dark:text-cyan-400" : "text-gray-400"}`} />
               
               {/* Badge Status */}
               <div className="absolute -top-3 flex items-center gap-1 px-3 py-1 rounded-full bg-white dark:bg-black border border-gray-100 dark:border-white/10 shadow-sm">
@@ -95,8 +95,8 @@ export default function Roadmap() {
             </div>
 
             {/* Contenu de la carte */}
-            <div className="text-center lg:text-left bg-gray-50 dark:bg-white/5 p-6 rounded-2xl border border-gray-100 dark:border-white/5 w-full h-full hover:border-purple-500/20 transition-colors">
-              <span className="text-[10px] font-bold text-purple-600 dark:text-cyan-400 uppercase tracking-[0.3em] mb-2 block">
+            <div className="text-center lg:text-left bg-gray-50 dark:bg-white/5 p-6 rounded-2xl border border-gray-100 dark:border-white/5 w-full h-full hover:border-blue-500/20 transition-colors">
+              <span className="text-[10px] font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-[0.3em] mb-2 block">
                 {step.phase}
               </span>
               <h3 className="text-lg font-black italic uppercase tracking-tighter text-gray-900 dark:text-white mb-3 font-[var(--font-gamer)]">

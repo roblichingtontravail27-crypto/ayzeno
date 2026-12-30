@@ -14,10 +14,10 @@ export default function CTA({ title, subtitle }: CTAProps) {
   const { t } = useLanguage(); // Activation de la traduction
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[2.5rem] bg-zinc-900 dark:bg-white text-white dark:text-black py-16 px-8 md:px-16 shadow-2xl shadow-purple-500/20">
+    <div className="relative w-full overflow-hidden rounded-[2.5rem] bg-zinc-900 dark:bg-white text-white dark:text-black py-16 px-8 md:px-16 shadow-2xl shadow-blue-500/20">
       
       {/* EFFETS VISUELS DE FOND (GLOWS) */}
-      <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-96 h-96 bg-purple-600/30 dark:bg-purple-600/10 blur-[100px] rounded-full" />
+      <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-96 h-96 bg-blue-600/30 dark:bg-blue-600/10 blur-[100px] rounded-full" />
       <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-96 h-96 bg-cyan-500/20 dark:bg-cyan-500/10 blur-[100px] rounded-full" />
 
       <div className="relative z-10 flex flex-col items-center text-center">
@@ -28,7 +28,7 @@ export default function CTA({ title, subtitle }: CTAProps) {
           transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
           className="mb-6 p-4 bg-white/10 dark:bg-black/5 rounded-2xl backdrop-blur-md border border-white/10 dark:border-black/5"
         >
-          <Sparkles className="w-8 h-8 text-cyan-400 dark:text-purple-600" />
+          <Sparkles className="w-8 h-8 text-cyan-400 dark:text-blue-600" />
         </motion.div>
 
         {/* TEXTE PRINCIPAL */}
@@ -72,7 +72,7 @@ export default function CTA({ title, subtitle }: CTAProps) {
               <ArrowRight className="relative z-10 w-5 h-5 group-hover:translate-x-2 transition-transform" />
               
               {/* Effet de brillance au survol */}
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
             </motion.button>
           </Link>
 

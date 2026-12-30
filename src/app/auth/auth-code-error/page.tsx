@@ -18,7 +18,7 @@ export default function AuthCodeErrorPage() {
         </p>
         <Link
           href="/auth/login"
-          className="inline-block w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-bold text-xs uppercase tracking-widest"
+          className="inline-block w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-bold text-xs uppercase tracking-widest"
         >
           Retour à la connexion
         </Link>

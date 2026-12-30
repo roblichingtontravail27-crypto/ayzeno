@@ -12,6 +12,7 @@ const typeDefs = `#graphql
     phone: String
     role: String!
     wallet_balance_gds: Float!
+    wallet_number: String
     created_at: String
   }
 
@@ -112,7 +113,7 @@ const resolvers = {
       if (!ctx.userId) return null;
       const rows = await sbGet(
         ctx,
-        `profiles?id=eq.${encodeURIComponent(ctx.userId)}&select=id,email,full_name,phone,role,wallet_balance_gds,created_at&limit=1`
+        `profiles?id=eq.${encodeURIComponent(ctx.userId)}&select=id,email,full_name,phone,role,wallet_balance_gds,wallet_number,created_at&limit=1`
       );
       return Array.isArray(rows) && rows[0] ? rows[0] : null;
     },

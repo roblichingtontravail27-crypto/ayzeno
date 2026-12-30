@@ -23,7 +23,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
           <div style="text-align: center; margin-bottom: 20px;">
-            <h1 style="color: #9333ea;">AYZENO</h1>
+            <h1 style="color: #06256e;">AYZENO</h1>
           </div>
           <h2>Salut ${name},</h2>
           <p>Merci d'avoir confirmé ton compte ! Tu fais maintenant partie de la communauté <strong>AYZENO — Power Your Play</strong>.</p>
@@ -35,7 +35,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
           </ul>
           <br/>
           <div style="text-align: center;">
-            <a href="https://ayzeno.vercel.app/dashboard" style="background-color: #9333ea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Accéder à mon Dashboard</a>
+            <a href="https://ayzeno.vercel.app/dashboard" style="background-color: #06256e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Accéder à mon Dashboard</a>
           </div>
           <br/>
           <p style="font-size: 12px; color: #888; text-align: center;">

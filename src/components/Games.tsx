@@ -104,9 +104,9 @@ export default function Games() {
               key={idx}
               variants={cardVariants}
               whileHover={{ y: -8 }}
-              className={`group relative flex flex-col bg-white dark:bg-zinc-900/50 border rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-300 ${
+              className={`group relative flex flex-col bg-white dark:bg-zinc-900/50 border rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 ${
                 game.popular 
-                ? "border-purple-500/30 ring-1 ring-purple-500/10 dark:ring-purple-500/5" 
+                ? "border-blue-500/30 ring-1 ring-blue-500/10 dark:ring-blue-500/5" 
                 : "border-gray-100 dark:border-white/5"
               }`}
             >
@@ -125,7 +125,7 @@ export default function Games() {
                 <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
                   <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-md border ${
                     game.popular 
-                    ? "bg-purple-600/90 text-white border-purple-400/30 shadow-[0_0_10px_rgba(168,85,247,0.4)]" 
+                    ? "bg-blue-600/90 text-white border-blue-400/30 shadow-[0_0_10px_rgba(16, 185, 129,0.4)]" 
                     : "bg-black/50 text-white border-white/10"
                   }`}>
                     {game.popular ? (
@@ -140,10 +140,10 @@ export default function Games() {
               {/* Content */}
               <div className="p-6 flex flex-col flex-grow">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-black italic uppercase tracking-tighter text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-cyan-400 transition-colors font-[var(--font-gamer)]">
+                  <h3 className="text-xl font-black italic uppercase tracking-tighter text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors font-[var(--font-gamer)]">
                     {game.name}
                   </h3>
-                  <Zap size={16} className="text-purple-600 dark:text-cyan-400" />
+                  <Zap size={16} className="text-blue-600 dark:text-cyan-400" />
                 </div>
                 
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-6 leading-tight">
@@ -153,7 +153,7 @@ export default function Games() {
                 <div className="mt-auto">
                   <Link 
                     href={`/dashboard/topup?game=${encodeURIComponent(game.name)}`} 
-                    className="w-full flex items-center justify-center gap-2 py-4 px-6 bg-gray-900 dark:bg-white text-white dark:text-black rounded-2xl font-black uppercase tracking-widest text-xs transition-all hover:bg-purple-600 dark:hover:bg-cyan-400 hover:text-white dark:hover:text-black shadow-lg"
+                    className="w-full flex items-center justify-center gap-2 py-4 px-6 bg-gray-900 dark:bg-white text-white dark:text-black rounded-2xl font-black uppercase tracking-widest text-xs transition-all hover:bg-blue-600 dark:hover:bg-cyan-400 hover:text-white dark:hover:text-black shadow-lg"
                   >
                     {t("Recharger", "Rechaje")}
                     <ChevronRight size={14} />
@@ -166,7 +166,7 @@ export default function Games() {
                 </div>
               </div>
 
-              <div className="absolute -inset-[1px] bg-gradient-to-r from-purple-600 to-cyan-500 rounded-3xl opacity-0 group-hover:opacity-20 transition-opacity -z-10" />
+              <div className="absolute -inset-[1px] bg-gradient-to-r from-blue-600 to-emerald-500 rounded-3xl opacity-0 group-hover:opacity-20 transition-opacity -z-10" />
             </motion.div>
           ))}
         </motion.div>

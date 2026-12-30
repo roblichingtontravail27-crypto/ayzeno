@@ -71,14 +71,14 @@ export default function FAQ() {
           className="text-center mb-12"
         >
           <div className="flex items-center justify-center gap-2 mb-4">
-            <HelpCircle className="w-5 h-5 text-purple-600 dark:text-cyan-400" />
+            <HelpCircle className="w-5 h-5 text-blue-600 dark:text-cyan-400" />
             <span className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
               Support
             </span>
           </div>
           
           <h2 className="text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-gray-900 dark:text-white mb-4 font-[var(--font-gamer)]">
-            {t("Questions", "Kesyon")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-cyan-500">{t("fréquentes", "Ou Poze Souvan")}</span>
+            {t("Questions", "Kesyon")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">{t("fréquentes", "Ou Poze Souvan")}</span>
           </h2>
           
           <p className="text-base md:text-lg font-medium text-gray-600 dark:text-gray-400">
@@ -101,7 +101,7 @@ export default function FAQ() {
               className={`
                 border rounded-2xl overflow-hidden transition-all duration-300
                 ${activeIndex === index 
-                  ? "bg-purple-50 dark:bg-white/5 border-purple-200 dark:border-purple-500/30 shadow-md" 
+                  ? "bg-blue-50 dark:bg-white/5 border-blue-200 dark:border-blue-500/30 shadow-md" 
                   : "bg-white dark:bg-black border-gray-100 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20"
                 }
               `}
@@ -113,14 +113,14 @@ export default function FAQ() {
               >
                 <span className={`text-sm md:text-base font-bold transition-colors pr-4 ${
                   activeIndex === index 
-                    ? "text-purple-700 dark:text-white" 
+                    ? "text-blue-700 dark:text-white" 
                     : "text-gray-900 dark:text-gray-200"
                 }`}>
                   {faq.question}
                 </span>
                 <span className={`shrink-0 transition-transform duration-300 ${activeIndex === index ? "rotate-180" : ""}`}>
                   {activeIndex === index ? (
-                    <Minus className="w-5 h-5 text-purple-600 dark:text-cyan-400" />
+                    <Minus className="w-5 h-5 text-blue-600 dark:text-cyan-400" />
                   ) : (
                     <Plus className="w-5 h-5 text-gray-400 dark:text-gray-500" />
                   )}

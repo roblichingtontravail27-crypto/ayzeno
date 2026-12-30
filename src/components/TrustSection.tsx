@@ -62,7 +62,7 @@ export default function TrustSection() {
               className="text-3xl md:text-5xl font-black uppercase tracking-tight text-gray-900 dark:text-white mb-6 font-[var(--font-gamer)] leading-[0.95]"
             >
               {t("Paiements", "Peyman")} <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-cyan-500">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">
                 {t("Certifiés & Rapides", "Sètifye & Rapid")}
               </span>
             </motion.h2>
@@ -92,7 +92,7 @@ export default function TrustSection() {
               className="relative w-64 h-64 md:w-80 md:h-80 mx-auto lg:mx-0 lg:-ml-8"
             >
               {/* Glow derrière l'image */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-purple-500/30 blur-[80px] rounded-full" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-emerald-500/30 blur-[80px] rounded-full" />
               
               <Image
                 src="/logo/3d-hand.png" 
@@ -118,10 +118,10 @@ export default function TrustSection() {
                   className="relative aspect-[4/3] rounded-3xl flex items-center justify-center p-6
                     bg-white dark:bg-zinc-900/60 backdrop-blur-xl
                     border border-gray-100 dark:border-white/10 
-                    shadow-xl shadow-purple-900/5 dark:shadow-none 
+                    shadow-xl shadow-blue-900/5 dark:shadow-none 
                     group overflow-hidden transition-all duration-300"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                   
                   <div className="relative w-full h-full">
                     <Image

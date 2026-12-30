@@ -25,6 +25,7 @@ interface ResellerRow {
   full_name: string | null;
   phone: string | null;
   wallet_balance_gds: number;
+  wallet_number: string | null;
   created_at: string;
 }
 
@@ -244,7 +245,7 @@ export default function AdminPage() {
     { label: "Clients inscrits", value: String(kpis.totalClients), icon: Users, color: "text-cyan-400" },
     { label: "Demandes en cours", value: String(kpis.pendingRequests), icon: Clock, color: "text-amber-400" },
     { label: "Diamants vendus", value: `${kpis.diamondsSold.toLocaleString("fr-FR")} 💎`, icon: Gem, color: "text-sky-400" },
-    { label: "Dollars vendus sur Meru", value: `$${kpis.meruDollarsSold.toFixed(2)}`, icon: DollarSign, color: "text-purple-400" },
+    { label: "Dollars vendus sur Meru", value: `$${kpis.meruDollarsSold.toFixed(2)}`, icon: DollarSign, color: "text-emerald-400" },
     { label: "Argent entré en tout", value: formatGds(kpis.totalRevenueGds), icon: Banknote, color: "text-green-400" },
   ];
 
@@ -253,14 +254,14 @@ export default function AdminPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter">
-            Tableau <span className="text-purple-600 dark:text-cyan-400">Administrateur</span>
+            Tableau <span className="text-blue-600 dark:text-cyan-400">Administrateur</span>
           </h1>
           <p className="text-sm text-gray-500">Indicateurs clés AYZENO &amp; gestion des comptes Revendeurs.</p>
         </div>
         <button
           onClick={loadAdminData}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-xs font-black uppercase tracking-wider hover:border-purple-500/40"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-xs font-black uppercase tracking-wider hover:border-blue-500/40"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Actualiser
         </button>
@@ -309,7 +310,7 @@ export default function AdminPage() {
           className="lg:col-span-5 bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 space-y-4 shadow-xl"
         >
           <h2 className="text-lg font-black uppercase font-[var(--font-gamer)] flex items-center gap-2">
-            <UserPlus size={20} className="text-purple-500" />
+            <UserPlus size={20} className="text-blue-500" />
             Créer un compte Revendeur
           </h2>
           <p className="text-xs text-gray-500">
@@ -362,7 +363,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={creating}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {creating ? <Loader2 className="animate-spin" size={16} /> : <UserPlus size={16} />}
             Créer le Revendeur
@@ -387,7 +388,12 @@ export default function AdminPage() {
                   <div>
                     <p className="font-black text-sm">{r.full_name || "Revendeur"}</p>
                     <p className="text-xs text-gray-500">{r.email}</p>
-                    <p className="text-xs font-black text-purple-600 dark:text-cyan-400 mt-1">
+                    {r.wallet_number && (
+                      <p className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 mt-1">
+                        N° Privé : {r.wallet_number}
+                      </p>
+                    )}
+                    <p className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-1">
                       Solde : {formatGds(Number(r.wallet_balance_gds || 0))}
                     </p>
                   </div>

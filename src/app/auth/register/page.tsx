@@ -76,7 +76,7 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-screen w-full flex items-center justify-center bg-[#f8f9fa] dark:bg-[#050505] p-4 relative overflow-hidden transition-colors duration-300">
-      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-900/20 via-[#050505] to-[#050505] -z-10" />
+      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-950/20 via-[#050505] to-[#050505] -z-10" />
       <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-cyan-500/10 blur-[120px] rounded-full -z-10" />
 
       <div className="w-full max-w-md z-10">
@@ -96,7 +96,7 @@ export default function RegisterPage() {
               <span className="text-2xl font-black uppercase tracking-tight dark:text-white font-[var(--font-gamer)]">
                 AYZENO
               </span>
-              <span className="text-[10px] font-bold tracking-[0.26em] text-purple-600 dark:text-cyan-400 uppercase">
+              <span className="text-[10px] font-bold tracking-[0.26em] text-blue-600 dark:text-cyan-400 uppercase">
                 POWER YOUR PLAY
               </span>
             </div>
@@ -109,7 +109,7 @@ export default function RegisterPage() {
           transition={{ duration: 0.5 }}
           className="bg-white/80 dark:bg-zinc-900/60 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-8 rounded-[2rem] shadow-2xl relative overflow-hidden"
         >
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-600 to-cyan-500" />
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-emerald-500" />
 
           {success ? (
             <div className="text-center py-8">
@@ -126,7 +126,7 @@ export default function RegisterPage() {
               <p className="text-gray-600 dark:text-gray-400 mb-8 font-medium">
                 {t("Un lien de confirmation a été envoyé à", "Nou voye yon lyen konfimasyon bay")}{" "}
                 <br />
-                <span className="text-purple-600 dark:text-cyan-400 font-bold">{formData.email}</span>.
+                <span className="text-blue-600 dark:text-cyan-400 font-bold">{formData.email}</span>.
               </p>
               <Link
                 href="/auth/login"
@@ -166,12 +166,12 @@ export default function RegisterPage() {
                     <div className="relative group">
                       <User
                         size={16}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors"
                       />
                       <input
                         type="text"
                         required
-                        className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                        className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                         placeholder="Jean"
                         value={formData.firstName}
                         onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -185,12 +185,12 @@ export default function RegisterPage() {
                     <div className="relative group">
                       <User
                         size={16}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors"
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors"
                       />
                       <input
                         type="text"
                         required
-                        className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                        className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                         placeholder="Baptiste"
                         value={formData.lastName}
                         onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
@@ -245,13 +245,13 @@ export default function RegisterPage() {
                   <div className="relative group">
                     <Lock
                       size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors"
                     />
                     <input
                       type="password"
                       required
                       minLength={6}
-                      className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                      className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                       placeholder={t("6 caractères min.", "6 karaktè min.")}
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -262,7 +262,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-4 mt-6 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-purple-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full py-4 mt-6 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-blue-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <Loader2 className="animate-spin" size={18} />
@@ -277,7 +277,7 @@ export default function RegisterPage() {
                   {t("Déjà membre ?", "Ou gen kont deja ?")}{" "}
                   <Link
                     href="/auth/login"
-                    className="text-purple-600 dark:text-cyan-400 font-bold hover:underline"
+                    className="text-blue-600 dark:text-cyan-400 font-bold hover:underline"
                   >
                     {t("Se connecter", "Konekte")}
                   </Link>

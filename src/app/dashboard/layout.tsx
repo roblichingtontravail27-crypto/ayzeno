@@ -22,7 +22,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (loading) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#050505] text-white gap-4">
-        <Loader2 className="animate-spin text-purple-600" size={48} />
+        <Loader2 className="animate-spin text-blue-600" size={48} />
       </div>
     );
   }

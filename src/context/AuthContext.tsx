@@ -20,6 +20,7 @@ export interface AyzenoProfile {
   phone: string | null;
   role: AyzenoRole;
   wallet_balance_gds: number;
+  wallet_number: string | null;
   created_at?: string;
 }
 
@@ -32,6 +33,7 @@ interface AuthContextType {
   isReseller: boolean;
   hasWallet: boolean;
   walletBalanceGds: number;
+  walletNumber: string | null;
   refreshProfile: () => Promise<AyzenoProfile | null>;
   signOut: () => Promise<void>;
 }
@@ -59,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, phone, role, wallet_balance_gds, created_at")
+      .select("id, full_name, email, phone, role, wallet_balance_gds, wallet_number, created_at")
       .eq("id", activeUser.id)
       .maybeSingle();
 
@@ -71,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         phone: data.phone || null,
         role: normalizeRole(data.role),
         wallet_balance_gds: Number(data.wallet_balance_gds || 0),
+        wallet_number: data.wallet_number || null,
         created_at: data.created_at,
       };
       setProfile(normalized);
@@ -90,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: meta.phone || null,
       role: "client",
       wallet_balance_gds: 0,
+      wallet_number: null,
     };
     setProfile(fallback);
     return fallback;
@@ -148,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Règle AYZENO : le Portefeuille AYZENO appartient strictement aux comptes Revendeurs
   const hasWallet = isReseller;
   const walletBalanceGds = hasWallet ? Number(profile?.wallet_balance_gds || 0) : 0;
+  const walletNumber = hasWallet ? profile?.wallet_number || null : null;
 
   return (
     <AuthContext.Provider
@@ -160,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isReseller,
         hasWallet,
         walletBalanceGds,
+        walletNumber,
         refreshProfile,
         signOut,
       }}

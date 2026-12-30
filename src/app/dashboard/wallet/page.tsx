@@ -18,6 +18,7 @@ import Link from "next/link";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { formatGds } from "@/lib/catalog";
+import ResellerWalletCard from "@/components/ResellerWalletCard";
 
 interface WalletTx {
   id: string;
@@ -31,7 +32,7 @@ interface WalletTx {
 }
 
 export default function WalletPage() {
-  const { user, profile, hasWallet, walletBalanceGds, refreshProfile } = useAuth();
+  const { user, profile, hasWallet, walletBalanceGds, walletNumber, refreshProfile } = useAuth();
   const [txs, setTxs] = useState<WalletTx[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
   const [topupAmount, setTopupAmount] = useState("1000");
@@ -60,7 +61,7 @@ export default function WalletPage() {
   if (!hasWallet) {
     return (
       <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-5">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-600/15 text-purple-500 flex items-center justify-center">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-600/15 text-blue-500 flex items-center justify-center">
           <Lock size={30} />
         </div>
         <h1 className="text-2xl font-black uppercase font-[var(--font-gamer)]">
@@ -71,7 +72,7 @@ export default function WalletPage() {
         </p>
         <Link
           href="/dashboard/topup"
-          className="inline-block px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest"
+          className="inline-block px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest"
         >
           Aller vers Gaming Top-Up
         </Link>
@@ -144,7 +145,7 @@ export default function WalletPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter">
-            Portefeuille <span className="text-purple-600 dark:text-cyan-400">Revendeur</span>
+            Portefeuille <span className="text-blue-600 dark:text-cyan-400">Revendeur</span>
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
             Solde dédié aux achats de diamants Free Fire au tarif Revendeur (110 💎 = 135 GDS).
@@ -152,36 +153,21 @@ export default function WalletPage() {
         </div>
         <Link
           href="/dashboard/topup?game=Free%20Fire"
-          className="px-5 py-3 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg"
+          className="px-5 py-3 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg"
         >
           Acheter Free Fire (135 GDS)
         </Link>
       </div>
 
-      {/* SOLDE & RECHARGE MONCASH */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden bg-gradient-to-br from-purple-700 via-indigo-700 to-cyan-600 rounded-3xl p-8 text-white shadow-2xl"
-        >
-          <div className="absolute top-0 right-0 p-8 opacity-10">
-            <Wallet size={120} />
-          </div>
-          <div className="relative z-10 flex flex-col justify-between h-full min-h-[170px]">
-            <div className="flex justify-between items-start">
-              <div className="p-3 bg-white/20 backdrop-blur-md rounded-xl">
-                <CreditCard size={24} />
-              </div>
-              <span className="bg-black/25 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/15">
-                Portefeuille AYZENO
-              </span>
-            </div>
-            <div>
-              <p className="text-white/80 text-sm font-medium mb-1">Solde disponible</p>
-              <h2 className="text-4xl font-black tracking-tight">{formatGds(walletBalanceGds)}</h2>
-            </div>
-          </div>
+      {/* CARTE PORTEFEUILLE REVENDEUR AYZENO & RECHARGE KOBARA */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          <ResellerWalletCard
+            holderName={profile?.full_name || user?.email?.split("@")[0] || "Revendeur AYZENO"}
+            email={profile?.email || user?.email || ""}
+            walletNumber={walletNumber}
+            balanceGds={walletBalanceGds}
+          />
         </motion.div>
 
         {/* FORMULAIRE RECHARGE MONCASH */}
@@ -202,7 +188,7 @@ export default function WalletPage() {
                 onClick={() => setProvider(p)}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase border ${
                   provider === p
-                    ? "bg-purple-600 text-white border-purple-600"
+                    ? "bg-blue-600 text-white border-blue-600"
                     : "bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10"
                 }`}
               >
@@ -236,7 +222,7 @@ export default function WalletPage() {
                 onClick={() => setTopupAmount(String(v))}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black border ${
                   topupAmount === String(v)
-                    ? "bg-purple-600 text-white border-purple-600"
+                    ? "bg-blue-600 text-white border-blue-600"
                     : "bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10"
                 }`}
               >
@@ -257,7 +243,7 @@ export default function WalletPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-purple-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
             Recharger via Kobara
@@ -268,13 +254,13 @@ export default function WalletPage() {
       {/* HISTORIQUE DES MOUVEMENTS */}
       <div className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/5 rounded-3xl p-6 shadow-xl">
         <h3 className="text-lg font-bold flex items-center gap-2 mb-6 dark:text-white">
-          <History size={20} className="text-purple-500" />
+          <History size={20} className="text-blue-500" />
           Mouvements du Portefeuille
         </h3>
 
         {loadingTx ? (
           <div className="py-10 flex justify-center">
-            <Loader2 className="animate-spin text-purple-500" size={28} />
+            <Loader2 className="animate-spin text-blue-500" size={28} />
           </div>
         ) : txs.length === 0 ? (
           <p className="text-sm text-gray-500 text-center py-8">Aucun mouvement enregistré.</p>

@@ -18,7 +18,7 @@ export default function Chatbot() {
               exit={{ opacity: 0, y: 20, scale: 0.9 }}
               className="mb-4 w-80 md:w-96 bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden origin-bottom-right"
             >
-              <div className="bg-gradient-to-r from-purple-600 to-cyan-500 p-4 flex justify-between items-center">
+              <div className="bg-gradient-to-r from-blue-600 to-emerald-500 p-4 flex justify-between items-center">
                 <div>
                   <h3 className="text-white font-bold text-sm">Assistant AYZENO</h3>
                   <p className="text-white/80 text-[10px]">En ligne • Réponse immédiate</p>
@@ -30,7 +30,7 @@ export default function Chatbot() {
               
               <div className="h-80 p-4 overflow-y-auto bg-gray-50 dark:bg-black/20 space-y-3">
                 <div className="flex gap-2">
-                  <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-bold">AI</div>
+                  <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">AI</div>
                   <div className="bg-white dark:bg-white/5 p-3 rounded-2xl rounded-tl-none text-xs shadow-sm max-w-[80%]">
                     Bonjour ! 👋 Je peux vous aider à recharger votre compte ou acheter une carte cadeau.
                   </div>
@@ -41,9 +41,9 @@ export default function Chatbot() {
                 <input 
                   type="text" 
                   placeholder="Écrivez votre message..." 
-                  className="flex-1 bg-gray-100 dark:bg-white/5 border-none rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-purple-500"
+                  className="flex-1 bg-gray-100 dark:bg-white/5 border-none rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-blue-500"
                 />
-                <button className="p-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors">
+                <button className="p-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">
                   <Send size={16} />
                 </button>
               </div>
@@ -56,7 +56,7 @@ export default function Chatbot() {
           whileTap={{ scale: 0.9 }}
           onClick={() => setIsOpen(!isOpen)}
           className={`w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-white transition-colors ${
-            isOpen ? "bg-red-500 hover:bg-red-600" : "bg-gradient-to-r from-purple-600 to-cyan-500"
+            isOpen ? "bg-red-500 hover:bg-red-600" : "bg-gradient-to-r from-blue-600 to-emerald-500"
           }`}
         >
           {isOpen ? <X size={24} /> : <MessageCircle size={24} />}

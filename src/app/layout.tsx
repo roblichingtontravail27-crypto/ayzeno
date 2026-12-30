@@ -24,7 +24,7 @@ const orbitron = Orbitron({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#9333ea",
+  themeColor: "#06256e",
 };
 
 export const metadata: Metadata = {
@@ -92,7 +92,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className="scroll-smooth dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} antialiased bg-white dark:bg-[#050505] text-black dark:text-white transition-colors duration-300 selection:bg-purple-500 selection:text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} antialiased bg-white dark:bg-[#050505] text-black dark:text-white transition-colors duration-300 selection:bg-emerald-500 selection:text-white`}
       >
         <LanguageProvider>
           <AuthProvider>

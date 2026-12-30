@@ -49,7 +49,7 @@ export default function Promotions() {
       badge: t("Temps Limité", "Tan Limite"),
       badgeColor: "bg-red-500",
       image: "/images/pubgmobile.jpg",
-      gradient: "from-purple-600/20 to-blue-600/20",
+      gradient: "from-blue-600/20 to-blue-600/20",
     },
     {
       id: 3,
@@ -61,9 +61,9 @@ export default function Promotions() {
       ),
       discount: "-5%",
       badge: t("Exclusif", "Eksklizif"),
-      badgeColor: "bg-purple-600",
+      badgeColor: "bg-blue-600",
       image: "/images/call-of-dutty.webp",
-      gradient: "from-cyan-400/20 to-purple-500/20",
+      gradient: "from-emerald-400/20 to-emerald-500/20",
     },
   ];
 
@@ -71,7 +71,7 @@ export default function Promotions() {
     <section id="promos" className="relative w-full py-20 px-6 overflow-hidden bg-white dark:bg-[#050505] transition-colors duration-300">
       
       {/* Background Decoratif */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-600/10 blur-[120px] rounded-full -z-10" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full -z-10" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-cyan-500/10 blur-[120px] rounded-full -z-10" />
 
       <div className="max-w-7xl mx-auto">
@@ -171,7 +171,7 @@ export default function Promotions() {
                     {promo.description}
                   </p>
 
-                  <button className="w-full py-4 flex items-center justify-center gap-3 bg-white text-black rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-purple-500 hover:text-white transition-all duration-300 shadow-lg group-hover:shadow-purple-500/30">
+                  <button className="w-full py-4 flex items-center justify-center gap-3 bg-white text-black rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-emerald-500 hover:text-white transition-all duration-300 shadow-lg group-hover:shadow-blue-500/30">
                     <Timer size={16} className="animate-pulse" />
                     {t("En profiter maintenant", "Profite Kounye a")}
                     <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />

@@ -31,7 +31,7 @@ function CheckoutCancelContent() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Link
             href="/dashboard/topup"
-            className="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+            className="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
           >
             <Gamepad2 size={15} /> Retour au Top-Up
           </Link>

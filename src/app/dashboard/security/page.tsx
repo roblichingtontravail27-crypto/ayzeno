@@ -82,7 +82,7 @@ export default function SecurityPage() {
       {/* EN-TÊTE */}
       <div>
         <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mb-2">
-          Sécurité <span className="text-purple-600">Compte</span>
+          Sécurité <span className="text-blue-600">Compte</span>
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
           Protégez votre compte et gérez vos accès sensibles.
@@ -112,7 +112,7 @@ export default function SecurityPage() {
                 className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/5 rounded-3xl p-8 shadow-xl"
             >
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2 dark:text-white">
-                    <Key size={20} className="text-purple-500" />
+                    <Key size={20} className="text-blue-500" />
                     Changer le mot de passe
                 </h3>
 
@@ -137,7 +137,7 @@ export default function SecurityPage() {
                                 value={passwords.newPassword}
                                 onChange={(e) => setPasswords({...passwords, newPassword: e.target.value})}
                                 placeholder="••••••••"
-                                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                             />
                         </div>
                     </div>
@@ -151,7 +151,7 @@ export default function SecurityPage() {
                                 value={passwords.confirmPassword}
                                 onChange={(e) => setPasswords({...passwords, confirmPassword: e.target.value})}
                                 placeholder="••••••••"
-                                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 dark:text-white transition-all"
+                                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:text-white transition-all"
                             />
                         </div>
                     </div>

@@ -105,7 +105,7 @@ export default function OrdersPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <div>
           <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mb-2">
-            Historique <span className="text-purple-600 dark:text-cyan-400">Commandes</span>
+            Historique <span className="text-blue-600 dark:text-cyan-400">Commandes</span>
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
             Suivez vos achats de jeux et demandes Meru en temps réel.
@@ -115,14 +115,14 @@ export default function OrdersPage() {
         <div className="relative w-full md:w-72 group">
           <Search
             size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors"
           />
           <input
             type="text"
             placeholder="Rechercher référence, jeu, UID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all shadow-sm"
+            className="w-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all shadow-sm"
           />
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function OrdersPage() {
             onClick={() => setFilterStatus(tab.id)}
             className={`px-4 py-2 text-xs font-bold uppercase tracking-widest border-b-2 transition-all whitespace-nowrap ${
               filterStatus === tab.id
-                ? "border-purple-600 text-purple-600 dark:text-white"
+                ? "border-blue-600 text-blue-600 dark:text-white"
                 : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             }`}
           >
@@ -153,7 +153,7 @@ export default function OrdersPage() {
       <div className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/5 rounded-3xl shadow-xl overflow-hidden">
         {loading ? (
           <div className="py-16 flex justify-center">
-            <Loader2 className="animate-spin text-purple-600" size={32} />
+            <Loader2 className="animate-spin text-blue-600" size={32} />
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -201,7 +201,7 @@ export default function OrdersPage() {
                           </span>
                           <button
                             onClick={() => navigator.clipboard.writeText(ref)}
-                            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-purple-500 transition-all"
+                            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-blue-500 transition-all"
                             title="Copier référence"
                           >
                             <Copy size={12} />
@@ -215,7 +215,7 @@ export default function OrdersPage() {
                             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isWalletTopup
                                 ? "bg-blue-100 text-blue-600 dark:bg-blue-900/20"
-                                : "bg-purple-100 text-purple-600 dark:bg-purple-900/20"
+                                : "bg-blue-100 text-blue-600 dark:bg-blue-950/20"
                             }`}
                           >
                             {isWalletTopup ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}

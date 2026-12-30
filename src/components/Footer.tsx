@@ -24,14 +24,14 @@ export default function Footer() {
     ],
     social: [
       { name: "WhatsApp", icon: MessageCircle, href: "/contact", color: "hover:text-green-500" },
-      { name: "Instagram", icon: Instagram, href: "#", color: "hover:text-pink-500" },
+      { name: "Instagram", icon: Instagram, href: "#", color: "hover:text-emerald-500" },
       { name: "Facebook", icon: Facebook, href: "#", color: "hover:text-blue-600" },
     ],
   };
 
   return (
     <footer className="relative bg-white dark:bg-[#050505] pt-20 pb-10 px-6 border-t border-gray-100 dark:border-white/5 overflow-hidden transition-colors duration-300">
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-purple-500/50 to-transparent" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
 
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
@@ -50,7 +50,7 @@ export default function Footer() {
                 <span className="text-xl font-black tracking-tighter uppercase dark:text-white font-[var(--font-gamer)]">
                   AYZENO
                 </span>
-                <span className="text-[10px] font-bold tracking-[0.25em] text-purple-600 dark:text-cyan-400 uppercase">
+                <span className="text-[10px] font-bold tracking-[0.25em] text-blue-600 dark:text-cyan-400 uppercase">
                   POWER YOUR PLAY
                 </span>
               </div>
@@ -84,7 +84,7 @@ export default function Footer() {
                 <li key={link.name}>
                   <Link
                     href={link.href}
-                    className="text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-cyan-400 transition-colors"
+                    className="text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors"
                   >
                     {link.name}
                   </Link>
@@ -103,7 +103,7 @@ export default function Footer() {
                 <li key={link.name}>
                   <Link
                     href={link.href}
-                    className="text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-cyan-400 transition-colors"
+                    className="text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors"
                   >
                     {link.name}
                   </Link>
@@ -119,15 +119,15 @@ export default function Footer() {
             </h4>
             <ul className="flex flex-col gap-4">
               <li className="flex items-center gap-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-                <Mail size={16} className="text-purple-600" />
+                <Mail size={16} className="text-blue-600" />
                 contact@ayzeno.ht
               </li>
               <li className="flex items-start gap-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-                <MapPin size={16} className="text-purple-600 shrink-0" />
+                <MapPin size={16} className="text-blue-600 shrink-0" />
                 Haïti
               </li>
-              <li className="mt-4 p-4 rounded-2xl bg-purple-600/5 border border-purple-600/10">
-                <p className="text-[10px] font-black uppercase tracking-widest text-purple-600 mb-1">
+              <li className="mt-4 p-4 rounded-2xl bg-blue-600/5 border border-blue-600/10">
+                <p className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-1">
                   {t("Status Service", "Eta Sèvis")}
                 </p>
                 <div className="flex items-center gap-2">

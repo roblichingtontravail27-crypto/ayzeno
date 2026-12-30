@@ -104,7 +104,7 @@ export async function GET(request: Request) {
     }
 
     const res = await fetch(
-      `${sb.url}/rest/v1/profiles?role=eq.reseller&select=id,email,full_name,phone,wallet_balance_gds,created_at&order=created_at.desc`,
+      `${sb.url}/rest/v1/profiles?role=eq.reseller&select=id,email,full_name,phone,wallet_balance_gds,wallet_number,created_at&order=created_at.desc`,
       {
         method: "GET",
         headers: {

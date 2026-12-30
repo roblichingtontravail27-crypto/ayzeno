@@ -25,7 +25,7 @@ export default function TermsPage() {
       
       {/* --- BACKGROUND SUBTIL --- */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-purple-600/5 blur-[120px] rounded-full" />
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-600/5 blur-[120px] rounded-full" />
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-cyan-500/5 blur-[120px] rounded-full" />
       </div>
 
@@ -54,7 +54,7 @@ export default function TermsPage() {
           transition={{ duration: 0.6 }}
           className="mb-16 border-b border-gray-200 dark:border-white/10 pb-10"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-100 dark:bg-purple-900/20 text-purple-600 dark:text-purple-300 mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 dark:bg-blue-950/20 text-blue-600 dark:text-emerald-300 mb-6">
             <Scale size={18} />
             <span className="text-[10px] font-black uppercase tracking-widest">
               {t("Juridique", "Legal")}
@@ -63,7 +63,7 @@ export default function TermsPage() {
           
           <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter mb-6 font-[var(--font-gamer)]">
             {t("Conditions", "Kondisyon")} <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-cyan-500">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">
               {t("d'utilisation", "Itilizasyon")}
             </span>
           </h1>
@@ -119,7 +119,7 @@ export default function TermsPage() {
                 "Se itilizatè a sèl ki responsab si li bay move enfòmasyon, sitou ID Jwè a (Player ID)."
               )}
             </p>
-            <ul className="list-disc pl-5 space-y-2 text-gray-600 dark:text-gray-400 marker:text-purple-500">
+            <ul className="list-disc pl-5 space-y-2 text-gray-600 dark:text-gray-400 marker:text-blue-500">
               <li>
                 {t("Si vous fournissez un ID incorrect, la recharge sera perdue.", "Si ou bay yon move ID, rechaj la ap pèdi.")}
               </li>
@@ -232,7 +232,7 @@ export default function TermsPage() {
         {/* FOOTER INTERNE */}
         <div className="mt-20 pt-10 border-t border-gray-200 dark:border-white/10 text-center">
           <p className="text-gray-500 text-sm">
-            {t("Une question sur ces conditions ?", "Ou gen kesyon sou kondisyon sa yo ?")} <a href="mailto:legal@AYZENO.ht" className="text-purple-600 font-bold hover:underline">contact@AYZENO.com</a>
+            {t("Une question sur ces conditions ?", "Ou gen kesyon sou kondisyon sa yo ?")} <a href="mailto:legal@AYZENO.ht" className="text-blue-600 font-bold hover:underline">contact@AYZENO.com</a>
           </p>
         </div>
 
@@ -257,10 +257,10 @@ function Section({ number, title, icon: Icon, children }: { number: string, titl
         
         {/* Numéro et Icône */}
         <div className="shrink-0">
-          <div className="hidden md:flex flex-col items-center justify-center w-16 h-16 rounded-2xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-purple-600 dark:text-purple-400 shadow-lg group-hover:scale-110 transition-transform duration-300">
+          <div className="hidden md:flex flex-col items-center justify-center w-16 h-16 rounded-2xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-blue-600 dark:text-emerald-400 shadow-lg group-hover:scale-110 transition-transform duration-300">
             <Icon size={24} />
           </div>
-          <span className="md:hidden text-xs font-black text-purple-500 uppercase tracking-widest mb-2 block">
+          <span className="md:hidden text-xs font-black text-blue-500 uppercase tracking-widest mb-2 block">
             Article {number}
           </span>
         </div>
@@ -268,7 +268,7 @@ function Section({ number, title, icon: Icon, children }: { number: string, titl
         {/* Contenu Texte */}
         <div className="flex-1">
           <div className="flex items-baseline gap-4 mb-4">
-            <span className="hidden md:block text-sm font-black text-purple-500/50 text-[3rem] leading-none -mt-4 font-[var(--font-gamer)]">
+            <span className="hidden md:block text-sm font-black text-blue-500/50 text-[3rem] leading-none -mt-4 font-[var(--font-gamer)]">
               {number}
             </span>
             <h3 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white uppercase tracking-tight">

@@ -27,7 +27,7 @@ export default function PrivacyPage() {
       
       {/* --- BACKGROUND SUBTIL --- */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-purple-600/5 blur-[120px] rounded-full" />
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-blue-600/5 blur-[120px] rounded-full" />
         <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-cyan-500/5 blur-[120px] rounded-full" />
       </div>
 
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
           
           <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter mb-6 font-[var(--font-gamer)]">
             {t("Politique de", "Politik")} <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-purple-600">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-emerald-500">
               {t("Confidentialité", "Konfidansyalite")}
             </span>
           </h1>
@@ -241,7 +241,7 @@ export default function PrivacyPage() {
           </p>
           <a 
             href="mailto:privacy@AYZENO.ht" 
-            className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-colors shadow-lg shadow-purple-500/20"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20"
           >
             <ShieldCheck size={18} />
             contact@AYZENO.com

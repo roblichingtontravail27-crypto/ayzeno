@@ -16,9 +16,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AYZENO_GAMES, formatGds, MERU_CREATE_FEE_GDS, MERU_MIN_USD } from "@/lib/catalog";
+import ResellerWalletCard from "@/components/ResellerWalletCard";
 
 export default function DashboardPage() {
-  const { user, profile, isAdmin, isReseller, hasWallet, walletBalanceGds } = useAuth();
+  const { user, profile, isAdmin, isReseller, hasWallet, walletBalanceGds, walletNumber } = useAuth();
   const [orderCount, setOrderCount] = useState<number>(0);
 
   useEffect(() => {
@@ -41,10 +42,10 @@ export default function DashboardPage() {
   return (
     <div className="w-full pb-24 text-gray-900 dark:text-white transition-colors duration-300">
       {/* HERO SECTION DASHBOARD */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-purple-900/30 via-[#0b0b12] to-cyan-900/20 border-b border-gray-200 dark:border-white/5 px-6 py-10 md:py-12">
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-950/30 via-[#0b0b12] to-emerald-950/20 border-b border-gray-200 dark:border-white/5 px-6 py-10 md:py-12">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-600/20 border border-purple-500/30 text-purple-300 text-[10px] font-black uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/20 border border-blue-500/30 text-emerald-300 text-[10px] font-black uppercase tracking-widest">
               <Sparkles size={12} />
               <span>
                 {isAdmin
@@ -55,7 +56,7 @@ export default function DashboardPage() {
               </span>
             </div>
             <h1 className="text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-white font-[var(--font-gamer)]">
-              Salut, <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">{displayName}</span>
+              Salut, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">{displayName}</span>
             </h1>
             <p className="text-sm md:text-base text-gray-300 max-w-2xl">
               Recharge Free Fire, PUBG, Call of Duty, Roblox, Fortnite et plus en quelques secondes, ou gère ta Carte de Débit Meru.
@@ -63,7 +64,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/dashboard/topup?game=Free%20Fire"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-[1.02] transition-transform"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-[1.02] transition-transform"
               >
                 <Gamepad2 size={16} />
                 Recharger Free Fire
@@ -92,27 +93,25 @@ export default function DashboardPage() {
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="w-full lg:w-96 rounded-3xl bg-gradient-to-br from-purple-700 via-indigo-700 to-cyan-600 p-6 text-white shadow-2xl border border-white/15"
+              className="w-full lg:w-[400px] space-y-3"
             >
-              <div className="flex items-center justify-between mb-4">
-                <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/80">
-                  <Wallet size={16} /> Portefeuille AYZENO
-                </span>
-                <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-black/25">
-                  Revendeur
-                </span>
-              </div>
-              <p className="text-3xl font-black tracking-tight mb-5">{formatGds(walletBalanceGds)}</p>
+              <ResellerWalletCard
+                holderName={displayName}
+                email={profile?.email || user?.email || ""}
+                walletNumber={walletNumber}
+                balanceGds={walletBalanceGds}
+                compact
+              />
               <div className="flex gap-3">
                 <Link
                   href="/dashboard/wallet"
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white text-black font-black text-xs uppercase tracking-wider hover:bg-gray-100 transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs uppercase tracking-wider shadow transition-colors"
                 >
                   <Plus size={14} /> Recharger
                 </Link>
                 <Link
                   href="/dashboard/topup?game=Free%20Fire"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-black/30 border border-white/20 text-white font-bold text-xs uppercase tracking-wider hover:bg-black/40 transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider shadow transition-colors"
                 >
                   Acheter 💎 <ArrowUpRight size={14} />
                 </Link>
@@ -124,7 +123,7 @@ export default function DashboardPage() {
                 <span className="text-xs font-black uppercase tracking-widest text-gray-400">
                   Mes Commandes
                 </span>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-purple-600/30 text-purple-200">
+                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-blue-600/30 text-blue-200">
                   {isAdmin ? "Admin" : "Client"}
                 </span>
               </div>
@@ -146,7 +145,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-2xl font-black uppercase tracking-tight font-[var(--font-gamer)]">
-                Gaming <span className="text-purple-600 dark:text-cyan-400">Top-Up</span>
+                Gaming <span className="text-blue-600 dark:text-cyan-400">Top-Up</span>
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Tous nos jeux disponibles — clique sur un jeu pour recharger immédiatement.
@@ -154,7 +153,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/dashboard/products"
-              className="text-xs font-black uppercase tracking-widest text-purple-600 dark:text-cyan-400 hover:underline"
+              className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-cyan-400 hover:underline"
             >
               Tout voir →
             </Link>
@@ -169,7 +168,7 @@ export default function DashboardPage() {
                 <Link
                   key={game.slug}
                   href={`/dashboard/topup?game=${encodeURIComponent(game.name)}`}
-                  className="group relative flex flex-col bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden hover:border-purple-500/60 hover:-translate-y-1 transition-all shadow-sm hover:shadow-xl hover:shadow-purple-500/10"
+                  className="group relative flex flex-col bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden hover:border-blue-500/60 hover:-translate-y-1 transition-all shadow-sm hover:shadow-xl hover:shadow-blue-500/10"
                 >
                   <div className="relative h-32 w-full bg-black/30 overflow-hidden">
                     <Image
@@ -180,13 +179,13 @@ export default function DashboardPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                     {game.popular && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-purple-600 text-white text-[9px] font-black uppercase tracking-wider">
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-black uppercase tracking-wider">
                         Populaire
                       </span>
                     )}
                   </div>
                   <div className="p-3.5 flex flex-col flex-1">
-                    <h3 className="font-black text-sm uppercase tracking-tight group-hover:text-purple-500 dark:group-hover:text-cyan-400 transition-colors">
+                    <h3 className="font-black text-sm uppercase tracking-tight group-hover:text-blue-500 dark:group-hover:text-cyan-400 transition-colors">
                       {game.name}
                     </h3>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
@@ -204,7 +203,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-2xl font-black uppercase tracking-tight font-[var(--font-gamer)]">
-                Services <span className="text-purple-600 dark:text-cyan-400">Financiers</span>
+                Services <span className="text-blue-600 dark:text-cyan-400">Financiers</span>
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Création et recharge officielle de Carte de Débit VISA Meru.
@@ -224,7 +223,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="lg:col-span-8 space-y-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-600/15 text-purple-600 dark:text-cyan-400 text-[10px] font-black uppercase tracking-widest">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/15 text-blue-600 dark:text-cyan-400 text-[10px] font-black uppercase tracking-widest">
                 <CreditCard size={12} /> Carte de Débit VISA Meru
               </span>
               <h3 className="text-2xl md:text-3xl font-black uppercase tracking-tight font-[var(--font-gamer)]">
@@ -238,13 +237,13 @@ export default function DashboardPage() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/dashboard/meru?tab=create"
-                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-[1.02] transition-transform"
+                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-[1.02] transition-transform"
                 >
                   Créer une carte ({formatGds(MERU_CREATE_FEE_GDS)})
                 </Link>
                 <Link
                   href="/dashboard/meru?tab=recharge"
-                  className="px-6 py-3.5 rounded-xl bg-gray-900 dark:bg-white/10 text-white font-bold text-xs uppercase tracking-widest hover:bg-purple-600 transition-colors"
+                  className="px-6 py-3.5 rounded-xl bg-gray-900 dark:bg-white/10 text-white font-bold text-xs uppercase tracking-widest hover:bg-blue-600 transition-colors"
                 >
                   Recharger ma carte Meru →
                 </Link>

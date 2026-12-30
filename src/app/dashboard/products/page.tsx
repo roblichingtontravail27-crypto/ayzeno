@@ -68,7 +68,7 @@ function ProductsContent() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mb-2">
-            Boutique <span className="text-purple-600 dark:text-cyan-400">AYZENO</span>
+            Boutique <span className="text-blue-600 dark:text-cyan-400">AYZENO</span>
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Tous les jeux et services Meru disponibles en Gourdes (GDS).
@@ -82,7 +82,7 @@ function ProductsContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un jeu ou service..."
-            className="w-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+            className="w-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50"
           />
         </div>
       </div>
@@ -98,8 +98,8 @@ function ProductsContent() {
               onClick={() => setSelectedCategory(cat.id)}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
                 active
-                  ? "bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-lg"
-                  : "bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-purple-500/40"
+                  ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg"
+                  : "bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-blue-500/40"
               }`}
             >
               <Icon size={15} />
@@ -125,7 +125,7 @@ function ProductsContent() {
                 className="object-cover group-hover:scale-110 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-              <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-purple-600/90 text-white text-[10px] font-black uppercase tracking-wider">
+              <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black uppercase tracking-wider">
                 {item.badge}
               </span>
             </div>
@@ -140,13 +140,13 @@ function ProductsContent() {
               <div className="mt-auto flex items-center justify-between pt-3 border-t border-gray-100 dark:border-white/5">
                 <div>
                   <span className="block text-[10px] text-gray-400 uppercase font-bold">À partir de</span>
-                  <span className="text-base font-black text-purple-600 dark:text-cyan-400">
+                  <span className="text-base font-black text-blue-600 dark:text-cyan-400">
                     {formatGds(item.priceGds)}
                   </span>
                 </div>
                 <Link
                   href={item.href}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-black font-black text-xs uppercase tracking-wider hover:bg-purple-600 dark:hover:bg-cyan-400 hover:text-white dark:hover:text-black transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-black font-black text-xs uppercase tracking-wider hover:bg-blue-600 dark:hover:bg-cyan-400 hover:text-white dark:hover:text-black transition-colors"
                 >
                   Ouvrir <ArrowRight size={14} />
                 </Link>

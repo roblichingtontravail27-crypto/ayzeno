@@ -57,7 +57,7 @@ export default function Navbar() {
         <div className="flex justify-between items-center h-20">
           {/* LOGO AYZENO */}
           <Link href="/" className="relative flex items-center gap-3 group cursor-pointer py-2">
-            <div className="absolute -inset-2 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl blur opacity-0 group-hover:opacity-20 transition duration-500" />
+            <div className="absolute -inset-2 bg-gradient-to-r from-blue-600 to-emerald-500 rounded-xl blur opacity-0 group-hover:opacity-20 transition duration-500" />
             <div className="relative h-11 w-11 rounded-xl overflow-hidden bg-white p-0.5 shadow-md ring-1 ring-black/10 dark:ring-white/15 shrink-0 transition-transform duration-300 group-hover:scale-105">
               <Image
                 src="/assets/ayzeno-logo.jpg"
@@ -71,7 +71,7 @@ export default function Navbar() {
               <span className="text-lg md:text-xl font-black tracking-tight uppercase text-gray-900 dark:text-white font-[var(--font-gamer)]">
                 AYZENO
               </span>
-              <span className="text-[9px] font-bold tracking-[0.24em] text-purple-600 dark:text-cyan-400 uppercase">
+              <span className="text-[9px] font-bold tracking-[0.24em] text-blue-600 dark:text-cyan-400 uppercase">
                 POWER YOUR PLAY
               </span>
             </div>
@@ -83,10 +83,10 @@ export default function Navbar() {
               <Link
                 key={link.href + link.name}
                 href={link.href}
-                className="relative text-xs font-bold uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:text-purple-600 dark:hover:text-white transition-colors duration-300 group py-2"
+                className="relative text-xs font-bold uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors duration-300 group py-2"
               >
                 {link.name}
-                <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-purple-600 transition-all duration-300 group-hover:w-full" />
+                <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-blue-600 transition-all duration-300 group-hover:w-full" />
               </Link>
             ))}
           </div>
@@ -105,10 +105,10 @@ export default function Navbar() {
 
             <button
               onClick={toggleLanguage}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/10 hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-all"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/10 hover:bg-blue-100 dark:hover:bg-blue-950/30 transition-all"
               aria-label="Changer de langue"
             >
-              <Globe size={16} className="text-purple-600 dark:text-cyan-400" />
+              <Globe size={16} className="text-blue-600 dark:text-cyan-400" />
               <span className="text-xs font-black uppercase tracking-widest text-gray-700 dark:text-white">
                 {language === "fr" ? "FR" : "HT"}
               </span>
@@ -119,7 +119,7 @@ export default function Navbar() {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-purple-600 via-purple-500 to-cyan-500 text-white rounded-full font-bold text-xs uppercase tracking-wider shadow-lg hover:shadow-purple-500/40 transition-all"
+                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-blue-600 via-blue-500 to-emerald-500 text-white rounded-full font-bold text-xs uppercase tracking-wider shadow-lg hover:shadow-blue-500/40 transition-all"
                 >
                   <LayoutDashboard size={15} />
                   <span>
@@ -135,7 +135,7 @@ export default function Navbar() {
               <>
                 <Link
                   href="/auth/login"
-                  className="text-sm font-bold text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-white transition-colors"
+                  className="text-sm font-bold text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-white transition-colors"
                 >
                   {t("Se connecter", "Konekte")}
                 </Link>
@@ -144,7 +144,7 @@ export default function Navbar() {
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className="px-6 py-3 bg-gradient-to-r from-purple-600 via-purple-500 to-cyan-500 text-white rounded-full font-bold text-xs tracking-tighter shadow-lg hover:shadow-purple-500/40 transition-all"
+                    className="px-6 py-3 bg-gradient-to-r from-blue-600 via-blue-500 to-emerald-500 text-white rounded-full font-bold text-xs tracking-tighter shadow-lg hover:shadow-blue-500/40 transition-all"
                   >
                     {t("CRÉER MON COMPTE", "KREYE KONT MWEN")}
                   </motion.button>
@@ -165,13 +165,13 @@ export default function Navbar() {
               </button>
             )}
             <button onClick={toggleLanguage} className="flex items-center gap-1 px-2 py-1 rounded bg-gray-100 dark:bg-white/10">
-              <span className="text-xs font-black uppercase text-purple-600 dark:text-cyan-400">
+              <span className="text-xs font-black uppercase text-blue-600 dark:text-cyan-400">
                 {language === "fr" ? "FR" : "HT"}
               </span>
             </button>
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-black dark:text-white hover:text-purple-600"
+              className="text-black dark:text-white hover:text-blue-600"
               aria-label="Menu"
             >
               {isOpen ? <X size={28} /> : <Menu size={28} />}
@@ -212,7 +212,7 @@ export default function Navbar() {
                   <Link
                     href={isAdmin ? "/dashboard/admin" : "/dashboard"}
                     onClick={() => setIsOpen(false)}
-                    className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-black uppercase text-xs tracking-widest"
+                    className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black uppercase text-xs tracking-widest"
                   >
                     {isAdmin
                       ? t("Espace Admin", "Espas Admin")
@@ -230,7 +230,7 @@ export default function Navbar() {
                     <Link
                       href="/auth/register"
                       onClick={() => setIsOpen(false)}
-                      className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-cyan-500 text-white rounded-xl font-black text-xs uppercase tracking-widest"
+                      className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-widest"
                     >
                       {t("Créer mon compte", "Kreye kont mwen")}
                     </Link>

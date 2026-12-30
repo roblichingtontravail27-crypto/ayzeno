@@ -75,7 +75,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <span className="text-lg font-black uppercase tracking-tight dark:text-white font-[var(--font-gamer)]">
                 AYZENO
               </span>
-              <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-purple-600 dark:text-cyan-400">
+              <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-cyan-400">
                 {isAdmin ? "ADMINISTRATEUR" : isReseller ? "REVENDEUR" : "CLIENT"}
               </span>
             </div>
@@ -99,14 +99,14 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={onNavigate}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${
                   isActive
-                    ? "bg-gradient-to-r from-purple-600 to-purple-500 text-white shadow-lg shadow-purple-500/25 font-bold"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-purple-600 dark:hover:text-white"
+                    ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg shadow-blue-500/25 font-bold"
+                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-blue-600 dark:hover:text-white"
                 }`}
               >
                 <Icon
                   size={19}
                   className={`shrink-0 transition-colors ${
-                    isActive ? "text-white" : "group-hover:text-purple-500"
+                    isActive ? "text-white" : "group-hover:text-blue-500"
                   }`}
                 />
                 <span className="text-sm font-medium tracking-wide truncate">{item.name}</span>
@@ -116,7 +116,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     className={`ml-auto text-[10px] font-black px-2 py-0.5 rounded-full ${
                       isActive
                         ? "bg-white/20 text-white"
-                        : "bg-purple-500/15 text-purple-600 dark:text-cyan-400"
+                        : "bg-emerald-500/15 text-blue-600 dark:text-cyan-400"
                     }`}
                   >
                     {item.badge}

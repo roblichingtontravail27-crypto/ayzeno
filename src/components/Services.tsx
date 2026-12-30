@@ -61,9 +61,9 @@ export default function Services() {
         "Ou gen yon pwoblèm? Yon moun reyèl ap reponn ou sou WhatsApp nan mwens ke 15 minit. Nou pap janm lage w."
       ),
       icon: Headset,
-      color: "text-purple-500",
-      bg: "bg-purple-500/10",
-      border: "group-hover:border-purple-500/30",
+      color: "text-blue-500",
+      bg: "bg-emerald-500/10",
+      border: "group-hover:border-blue-500/30",
     },
   ];
 
@@ -71,7 +71,7 @@ export default function Services() {
     <section id="services" className="w-full py-20 px-6 relative overflow-hidden bg-white dark:bg-[#050505] transition-colors duration-300">
       
       {/* Fond subtil */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/5 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-blue-950/5 to-transparent pointer-events-none" />
 
       <div className="max-w-6xl mx-auto relative z-10">
         
@@ -83,7 +83,7 @@ export default function Services() {
             viewport={{ once: true }}
             className="text-3xl md:text-5xl font-black uppercase italic tracking-tighter mb-6 text-gray-900 dark:text-white font-[var(--font-gamer)]"
           >
-            {t("POURQUOI C'EST", "POUKISA LI")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-cyan-500">{t("SÛR ?", "SEKIRIZE ?")}</span>
+            {t("POURQUOI C'EST", "POUKISA LI")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500">{t("SÛR ?", "SEKIRIZE ?")}</span>
           </motion.h2>
           <motion.p
              initial={{ opacity: 0 }}

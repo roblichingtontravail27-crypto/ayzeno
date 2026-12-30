@@ -271,15 +271,15 @@ function TopupContent() {
     <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-purple-600 dark:text-cyan-400">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-cyan-400">
             <Sparkles size={12} /> Gaming Top-Up AYZENO
           </span>
           <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mt-1">
-            Recharger <span className="text-purple-600 dark:text-cyan-400">{selectedGame.name}</span>
+            Recharger <span className="text-blue-600 dark:text-cyan-400">{selectedGame.name}</span>
           </h1>
         </div>
         {isReseller && (
-          <div className="px-4 py-2 rounded-xl bg-purple-600/15 border border-purple-500/30 text-xs font-black text-purple-600 dark:text-cyan-300">
+          <div className="px-4 py-2 rounded-xl bg-blue-600/15 border border-blue-500/30 text-xs font-black text-blue-600 dark:text-cyan-300">
             Tarif Revendeur Actif • Solde : {formatGds(walletBalanceGds)}
           </div>
         )}
@@ -296,8 +296,8 @@ function TopupContent() {
               onClick={() => handleSelectGame(g)}
               className={`flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
                 active
-                  ? "bg-gradient-to-r from-purple-600 to-cyan-500 text-white border-transparent shadow-lg"
-                  : "bg-white dark:bg-[#111] border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-purple-500/40"
+                  ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white border-transparent shadow-lg"
+                  : "bg-white dark:bg-[#111] border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-blue-500/40"
               }`}
             >
               <span className="relative w-6 h-6 rounded-lg overflow-hidden shrink-0">
@@ -314,7 +314,7 @@ function TopupContent() {
           {/* ÉTAPE 1 : ID JOUEUR */}
           <div className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 space-y-4 shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-xl bg-purple-600 text-white font-black text-sm flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center">
                 1
               </span>
               <div>
@@ -335,7 +335,7 @@ function TopupContent() {
                 }}
                 placeholder={selectedGame.uidPlaceholder}
                 required
-                className="flex-1 bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                className="flex-1 bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/50"
               />
 
               {isFreeFire && (
@@ -359,7 +359,7 @@ function TopupContent() {
                     type="button"
                     onClick={handleLookupFreeFire}
                     disabled={lookupLoading}
-                    className="px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60"
+                    className="px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60"
                   >
                     {lookupLoading ? <Loader2 className="animate-spin" size={16} /> : <Search size={16} />}
                     Vérifier ID
@@ -404,7 +404,7 @@ function TopupContent() {
           {/* ÉTAPE 2 : CHOIX DU PACK */}
           <div className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 space-y-4 shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-xl bg-purple-600 text-white font-black text-sm flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center">
                 2
               </span>
               <div>
@@ -426,15 +426,15 @@ function TopupContent() {
                     onClick={() => setSelectedPack(pack)}
                     className={`relative text-left p-4 rounded-2xl border transition-all ${
                       selected
-                        ? "bg-purple-600/15 border-purple-500 ring-2 ring-purple-500/30"
-                        : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10 hover:border-purple-500/40"
+                        ? "bg-blue-600/15 border-blue-500 ring-2 ring-blue-500/30"
+                        : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10 hover:border-blue-500/40"
                     }`}
                   >
                     {pack.badge && (
                       <span
                         className={`inline-block mb-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
                           pack.isPopular
-                            ? "bg-purple-600 text-white"
+                            ? "bg-blue-600 text-white"
                             : "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"
                         }`}
                       >
@@ -444,7 +444,7 @@ function TopupContent() {
                     <p className="font-black text-sm">{pack.title}</p>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400">{pack.breakdown}</p>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-base font-black text-purple-600 dark:text-cyan-400">
+                      <span className="text-base font-black text-blue-600 dark:text-cyan-400">
                         {formatGds(price)}
                       </span>
                       {isReseller && (
@@ -462,7 +462,7 @@ function TopupContent() {
           {/* ÉTAPE 3 : CONTACT & PAIEMENT KOBARA */}
           <div className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 space-y-5 shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-xl bg-purple-600 text-white font-black text-sm flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center">
                 3
               </span>
               <div>
@@ -500,9 +500,9 @@ function TopupContent() {
             </div>
 
             {isResellerFreeFire ? (
-              <div className="p-4 rounded-2xl bg-purple-600/15 border border-purple-500/40 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-2xl bg-blue-600/15 border border-blue-500/40 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <Wallet className="text-purple-400 shrink-0" size={22} />
+                  <Wallet className="text-emerald-400 shrink-0" size={22} />
                   <div>
                     <p className="font-black text-sm">Portefeuille AYZENO (Exclusif Revendeur)</p>
                     <p className="text-xs text-gray-400">
@@ -514,7 +514,7 @@ function TopupContent() {
                 {walletBalanceGds < activePriceGds && (
                   <Link
                     href="/dashboard/wallet"
-                    className="px-3 py-2 rounded-lg bg-purple-600 text-white text-xs font-black uppercase"
+                    className="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-black uppercase"
                   >
                     Recharger
                   </Link>
@@ -527,11 +527,11 @@ function TopupContent() {
                   onClick={() => setPaymentMethod("kobara")}
                   className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
                     paymentMethod === "kobara"
-                      ? "bg-purple-600/15 border-purple-500 ring-2 ring-purple-500/25"
+                      ? "bg-blue-600/15 border-blue-500 ring-2 ring-blue-500/25"
                       : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
                   }`}
                 >
-                  <CreditCard className="text-purple-500 shrink-0" size={22} />
+                  <CreditCard className="text-blue-500 shrink-0" size={22} />
                   <div>
                     <p className="font-black text-sm">Kobara (Recommandé)</p>
                     <p className="text-[11px] text-gray-500">MonCash, NatCash, Carte &amp; PayPal</p>
@@ -623,7 +623,7 @@ function TopupContent() {
               </div>
               <div className="flex justify-between pt-3 border-t border-gray-100 dark:border-white/10 text-lg font-black">
                 <span>Total</span>
-                <span className="text-purple-600 dark:text-cyan-400">{formatGds(activePriceGds)}</span>
+                <span className="text-blue-600 dark:text-cyan-400">{formatGds(activePriceGds)}</span>
               </div>
             </div>
 
@@ -657,7 +657,7 @@ function TopupContent() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-purple-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black uppercase tracking-widest text-xs shadow-lg hover:shadow-blue-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 className="animate-spin" size={18} />

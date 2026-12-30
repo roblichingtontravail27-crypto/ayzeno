@@ -263,11 +263,11 @@ function MeruContent() {
         onClick={() => onChange("kobara")}
         className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
           value === "kobara"
-            ? "bg-purple-600/15 border-purple-500"
+            ? "bg-blue-600/15 border-blue-500"
             : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
         }`}
       >
-        <CreditCard className="text-purple-500 shrink-0" size={18} />
+        <CreditCard className="text-blue-500 shrink-0" size={18} />
         <span className="text-xs font-black">Kobara (Tous)</span>
       </button>
       <button
@@ -312,11 +312,11 @@ function MeruContent() {
   return (
     <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
       <div>
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-purple-600 dark:text-cyan-400">
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-cyan-400">
           <CreditCard size={12} /> Service Officiel Meru
         </span>
         <h1 className="text-3xl font-black uppercase font-[var(--font-gamer)] tracking-tighter mt-1">
-          Carte de Débit <span className="text-purple-600 dark:text-cyan-400">Meru</span>
+          Carte de Débit <span className="text-blue-600 dark:text-cyan-400">Meru</span>
         </h1>
       </div>
 
@@ -330,7 +330,7 @@ function MeruContent() {
           }}
           className={`px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all ${
             activeTab === "create"
-              ? "bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-lg"
+              ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg"
               : "bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-gray-500"
           }`}
         >
@@ -345,7 +345,7 @@ function MeruContent() {
           }}
           className={`px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all ${
             activeTab === "recharge"
-              ? "bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-lg"
+              ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg"
               : "bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 text-gray-500"
           }`}
         >
@@ -441,7 +441,7 @@ function MeruContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black uppercase tracking-widest text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black uppercase tracking-widest text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
@@ -528,7 +528,7 @@ function MeruContent() {
                 </div>
                 <div className="flex justify-between pt-2.5 border-t border-gray-200 dark:border-white/10 text-base font-black">
                   <span>Total à payer</span>
-                  <span className="text-purple-600 dark:text-cyan-400">
+                  <span className="text-blue-600 dark:text-cyan-400">
                     {totalGds > 0 ? formatGds(totalGds) : "—"}
                   </span>
                 </div>
@@ -553,7 +553,7 @@ function MeruContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white font-black uppercase tracking-widest text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black uppercase tracking-widest text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
