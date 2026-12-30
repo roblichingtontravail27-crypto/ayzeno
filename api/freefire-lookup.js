@@ -1,15 +1,18 @@
 import { metric, waitUntil } from "@vercel/functions";
 
 const UID_REGEX = /^[0-9]{6,14}$/;
-const ALLOWED_REGIONS = new Set(["US", "NA", "SAC", "BR", "IND", "SG", "ME", "EU", "ID", "TH", "VN"]);
-const UPSTREAM_TIMEOUT_MS = 6000;
-const CACHE_TIMEOUT_MS = 2500;
-const USER_AGENT = "AYZENO-Store/2.1 (+https://ayzeno.vercel.app)";
+const PRIMARY_AMERICAS_REGIONS = ["NA", "US", "SAC", "BR"];
+const GLOBAL_SWEEP_REGIONS = ["EU", "ME", "IND", "PK", "BD", "SG", "ID", "TH", "VN", "TW", "CIS"];
+const ALLOWED_REGIONS = new Set(["AUTO", ...PRIMARY_AMERICAS_REGIONS, ...GLOBAL_SWEEP_REGIONS]);
+const UPSTREAM_TIMEOUT_MS = 5500;
+const CACHE_TIMEOUT_MS = 2000;
+const USER_AGENT = "AYZENO-Store/2.2 (+https://ayzeno.vercel.app)";
 
-// URL publique Supabase du projet AYZENO (la clé publishable permet uniquement la lecture RLS publique de freefire_players)
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
+const DEFAULT_HL_API_URL =
+  "https://apis.hlgamingofficial.com/apis/games/modules/freefire/accounts/information/accountInfo?uid={uid}&region={region}";
 
 function getSupabaseEnv() {
   const url = (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, "");
@@ -25,9 +28,6 @@ function cleanNickname(raw) {
     .trim()
     .slice(0, 64);
 }
-
-const DEFAULT_HL_API_URL =
-  "https://apis.hlgamingofficial.com/apis/games/modules/freefire/accounts/information/accountInfo?uid={uid}&region={region}";
 
 function extractProfile(payload, defaultRegion) {
   if (!payload || typeof payload !== "object") return null;
@@ -167,7 +167,9 @@ async function persistProfileToSupabase({ uid, nickname, region, level, source, 
     const headers = {
       apikey: key,
       "Content-Type": "application/json",
-      Prefer: isService ? "resolution=merge-duplicates,return=minimal" : "resolution=ignore-duplicates,return=minimal",
+      Prefer: isService
+        ? "resolution=merge-duplicates,return=minimal"
+        : "resolution=ignore-duplicates,return=minimal",
     };
     if (isService) {
       headers.Authorization = `Bearer ${sb.serviceKey}`;
@@ -178,7 +180,7 @@ async function persistProfileToSupabase({ uid, nickname, region, level, source, 
       nickname: cleanNickname(nickname),
       region: region || null,
       level: Number.isFinite(Number(level)) && Number(level) > 0 ? Number(level) : null,
-      source: isService ? source || "isan" : "manual",
+      source: isService ? source || "custom" : "manual",
       verified: isService ? Boolean(verified) : false,
       updated_at: new Date().toISOString(),
     };
@@ -219,8 +221,8 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const rawUid = (searchParams.get("uid") || searchParams.get("id") || "").trim();
-    const rawRegion = (searchParams.get("region") || "US").trim().toUpperCase();
-    const region = ALLOWED_REGIONS.has(rawRegion) ? rawRegion : "US";
+    const rawRegion = (searchParams.get("region") || "AUTO").trim().toUpperCase();
+    const region = ALLOWED_REGIONS.has(rawRegion) ? rawRegion : "AUTO";
 
     if (!UID_REGEX.test(rawUid)) {
       outcome = "invalid_uid";
@@ -236,78 +238,103 @@ export async function GET(request) {
       );
     }
 
-    // Lancer le cache partagé Supabase ET toutes les passerelles en ligne EN PARALLÈLE (max ~6s)
-    const cachePromise = lookupFromSupabaseCache(rawUid);
+    // 1) Vérifier le cache partagé Supabase en priorité (< 0.3s, économise le quota API)
+    const cachedResult = await lookupFromSupabaseCache(rawUid);
+    if (cachedResult && cachedResult.nickname) {
+      outcome = "found";
+      provider = cachedResult.provider;
+      metric("freefire.lookup", 1, { outcome, provider });
+      return jsonResponse(
+        {
+          ok: true,
+          found: true,
+          uid: rawUid,
+          nickname: cachedResult.nickname,
+          region: cachedResult.region || null,
+          level: cachedResult.level,
+          source: cachedResult.provider,
+          verified: Boolean(cachedResult.verified),
+          elapsedMs: Math.round(performance.now() - startedAt),
+        },
+        200,
+        "public, s-maxage=300, stale-while-revalidate=600"
+      );
+    }
 
-    const liveTasks = [];
     const customApiKey = (process.env.FREEFIRE_API_KEY || "").trim();
-    const customApiUrl = (process.env.FREEFIRE_API_URL || (customApiKey ? DEFAULT_HL_API_URL : "")).trim();
+    const customApiUrl = (
+      process.env.FREEFIRE_API_URL || (customApiKey ? DEFAULT_HL_API_URL : "")
+    ).trim();
 
+    // 2) Vague 1 (rapide) : région sélectionnée + Amériques (NA/US/SAC/BR) + passerelle publique Asie
+    const wave1Regions =
+      region === "AUTO" || region === "US"
+        ? PRIMARY_AMERICAS_REGIONS
+        : Array.from(new Set([region, ...PRIMARY_AMERICAS_REGIONS]));
+
+    const wave1Tasks = [];
     if (customApiUrl) {
-      // Pour les joueurs Haïti/Amériques, essayer automatiquement la région choisie + régions Amériques en parallèle
-      const regionsToTry =
-        region === "US"
-          ? ["US", "NA", "SAC", "BR"]
-          : Array.from(new Set([region, "US", "NA"]));
-      regionsToTry.forEach((reg) => {
-        liveTasks.push(
-          lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom")
-        );
+      wave1Regions.forEach((reg) => {
+        wave1Tasks.push(lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom"));
       });
     }
-    liveTasks.push(lookupFromIsan(rawUid));
+    wave1Tasks.push(lookupFromIsan(rawUid));
     if (process.env.FREEFIRE_FALLBACK_URL) {
-      liveTasks.push(
+      wave1Tasks.push(
         lookupFromCustomEnv(
           process.env.FREEFIRE_FALLBACK_URL,
           process.env.FREEFIRE_FALLBACK_KEY,
           rawUid,
-          region,
+          region === "AUTO" ? "US" : region,
           "fallback"
         )
       );
     }
 
-    const liveResult = await Promise.any(liveTasks).catch(() => null);
-    const cachedResult = await cachePromise;
+    let liveResult = await Promise.any(wave1Tasks).catch(() => null);
 
-    const chosen = liveResult || cachedResult;
+    // 3) Vague 2 (balayage mondial automatique) : si non trouvé en Amériques, tester TOUTES les autres régions mondiales
+    if (!liveResult && customApiUrl) {
+      const triedSet = new Set(wave1Regions);
+      const remainingRegions = GLOBAL_SWEEP_REGIONS.filter((r) => !triedSet.has(r));
+      if (remainingRegions.length > 0) {
+        const wave2Tasks = remainingRegions.map((reg) =>
+          lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom")
+        );
+        liveResult = await Promise.any(wave2Tasks).catch(() => null);
+      }
+    }
 
-    if (chosen && chosen.nickname) {
+    if (liveResult && liveResult.nickname) {
       outcome = "found";
-      provider = chosen.provider;
+      provider = liveResult.provider;
       metric("freefire.lookup", 1, { outcome, provider });
 
-      // Si trouvé via une passerelle en direct, mémoriser dans Supabase en arrière-plan
-      if (liveResult) {
-        waitUntil(
-          persistProfileToSupabase({
-            uid: rawUid,
-            nickname: liveResult.nickname,
-            region: liveResult.region || region,
-            level: liveResult.level,
-            source: liveResult.provider,
-            verified: true,
-          })
-        );
-      }
+      waitUntil(
+        persistProfileToSupabase({
+          uid: rawUid,
+          nickname: liveResult.nickname,
+          region: liveResult.region || (region === "AUTO" ? null : region),
+          level: liveResult.level,
+          source: liveResult.provider,
+          verified: true,
+        })
+      );
 
       return jsonResponse(
         {
           ok: true,
           found: true,
           uid: rawUid,
-          nickname: chosen.nickname,
-          region: chosen.region || null,
-          level: chosen.level,
-          source: chosen.provider,
-          verified: Boolean(chosen.verified),
+          nickname: liveResult.nickname,
+          region: liveResult.region || null,
+          level: liveResult.level,
+          source: liveResult.provider,
+          verified: true,
           elapsedMs: Math.round(performance.now() - startedAt),
         },
         200,
-        liveResult
-          ? "public, s-maxage=300, stale-while-revalidate=600"
-          : "public, s-maxage=60, stale-while-revalidate=120"
+        "public, s-maxage=300, stale-while-revalidate=600"
       );
     }
 
@@ -349,8 +376,8 @@ export async function POST(request) {
     const body = await request.json().catch(() => null);
     const uid = String(body?.uid || "").trim();
     const nickname = cleanNickname(body?.nickname || "");
-    const rawRegion = String(body?.region || "US").trim().toUpperCase();
-    const region = ALLOWED_REGIONS.has(rawRegion) ? rawRegion : "US";
+    const rawRegion = String(body?.region || "AUTO").trim().toUpperCase();
+    const region = ALLOWED_REGIONS.has(rawRegion) && rawRegion !== "AUTO" ? rawRegion : null;
 
     if (!UID_REGEX.test(uid) || !nickname) {
       return jsonResponse({ ok: false, error: "UID ou pseudo invalide." }, 400);
