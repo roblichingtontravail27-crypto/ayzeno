@@ -89,7 +89,10 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </p>
 
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === "/dashboard"
+                ? pathname === "/dashboard"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
 
             return (

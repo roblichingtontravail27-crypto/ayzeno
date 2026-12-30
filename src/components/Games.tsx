@@ -89,8 +89,8 @@ export default function Games() {
   ];
 
   return (
-    <section id="jeux" className="w-full py-20 bg-white dark:bg-[#050505] transition-colors duration-300">
-      <div className="max-w-7xl mx-auto px-6">
+    <div className="w-full py-2">
+      <div className="max-w-7xl mx-auto">
         
         <motion.div
           variants={containerVariants}
@@ -171,6 +171,6 @@ export default function Games() {
           ))}
         </motion.div>
       </div>
-    </section>
+    </div>
   );
 }

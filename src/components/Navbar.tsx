@@ -45,10 +45,7 @@ export default function Navbar() {
   const navLinks = [
     { name: t("Accueil", "Lakay"), href: "/" },
     { name: t("Jeux", "Jwèt"), href: "/#jeux" },
-    { name: t("Services", "Sèvis"), href: "/#services" },
-    { name: t("Carte Meru", "Kat Meru"), href: user ? "/dashboard/meru" : "/auth/login" },
-    { name: t("Promotions", "Espesyal"), href: "/#promos" },
-    { name: t("Support & FAQ", "Èd & Kesyon"), href: "/#faq" },
+    { name: t("Carte Meru", "Kat Meru"), href: user ? "/dashboard/meru" : "/auth/login?next=/dashboard/meru" },
   ];
 
   return (

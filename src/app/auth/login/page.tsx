@@ -38,9 +38,13 @@ export default function LoginPage() {
 
       if (signInError) throw signInError;
 
-      // Vérifier le rôle pour orienter directement l'Admin si besoin
-      let target = "/dashboard";
-      if (data.user) {
+      // Vérifier si une URL de retour (?next=...) existe, sinon orienter l'Admin ou le Dashboard
+      const params = new URLSearchParams(window.location.search);
+      const rawNext = params.get("next") || "";
+      const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "";
+
+      let target = safeNext || "/dashboard";
+      if (!safeNext && data.user) {
         const { data: prof } = await supabase
           .from("profiles")
           .select("role")
