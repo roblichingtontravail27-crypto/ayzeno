@@ -1,12 +1,17 @@
 import { metric, waitUntil } from "@vercel/functions";
 
 const UID_REGEX = /^[0-9]{6,14}$/;
-const PRIMARY_AMERICAS_REGIONS = ["NA", "US", "SAC", "BR"];
-const GLOBAL_SWEEP_REGIONS = ["EU", "ME", "IND", "PK", "BD", "SG", "ID", "TH", "VN", "TW", "CIS"];
-const ALLOWED_REGIONS = new Set(["AUTO", ...PRIMARY_AMERICAS_REGIONS, ...GLOBAL_SWEEP_REGIONS]);
-const UPSTREAM_TIMEOUT_MS = 5500;
+// Garena Free Fire regroupe tous les serveurs mondiaux en 3 clusters principaux :
+// - Amériques (US / BR : couvre NA, Haïti, US, SAC, BR, LATAM)
+// - International (SG : couvre SG, ID, ME, EU, PK, BD, TH, VN, TW, CIS)
+// - Inde (IND : serveur dédié Inde)
+// Utiliser 1 appel primaire + au plus 3 appels secondaires évite tout dépassement de quota/rate-limit (20 req/min).
+const AMERICAS_REGIONS = new Set(["NA", "US", "SAC", "BR"]);
+const INTERNATIONAL_REGIONS = new Set(["EU", "ME", "PK", "BD", "SG", "ID", "TH", "VN", "TW", "CIS"]);
+const ALLOWED_REGIONS = new Set(["AUTO", "IND", ...AMERICAS_REGIONS, ...INTERNATIONAL_REGIONS]);
+const UPSTREAM_TIMEOUT_MS = 6500;
 const CACHE_TIMEOUT_MS = 2000;
-const USER_AGENT = "AYZENO-Store/2.2 (+https://ayzeno.vercel.app)";
+const USER_AGENT = "AYZENO-Store/2.3 (+https://ayzeno.vercel.app)";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
@@ -75,7 +80,12 @@ function extractProfile(payload, defaultRegion) {
   };
 }
 
-async function fetchJsonWithTimeout(url, extraHeaders = {}, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+async function fetchJsonWithTimeout(
+  url,
+  extraHeaders = {},
+  timeoutMs = UPSTREAM_TIMEOUT_MS,
+  debugTag = ""
+) {
   const response = await fetch(url, {
     method: "GET",
     headers: {
@@ -86,7 +96,20 @@ async function fetchJsonWithTimeout(url, extraHeaders = {}, timeoutMs = UPSTREAM
     signal: AbortSignal.timeout(timeoutMs),
   });
 
-  if (!response.ok) return null;
+  if (!response.ok) {
+    if (debugTag) {
+      let errSnippet = "";
+      try {
+        errSnippet = (await response.text()).replace(/\s+/g, " ").trim().slice(0, 180);
+      } catch {
+        // ignore body read error
+      }
+      console.warn(`[freefire-lookup] ${debugTag} HTTP ${response.status}: ${errSnippet}`);
+    }
+    const err = new Error(`http_${response.status}`);
+    err.status = response.status;
+    throw err;
+  }
 
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("json") && !contentType.includes("text/plain")) {
@@ -109,10 +132,36 @@ async function lookupFromCustomEnv(envUrl, envKey, uid, region, providerName) {
   if (!envUrl) throw new Error("not_configured");
   const url = buildCustomUrl(envUrl.trim(), uid, region);
   const headers = envKey ? { "x-api-key": envKey.trim() } : {};
-  const data = await fetchJsonWithTimeout(url, headers, UPSTREAM_TIMEOUT_MS);
+  const data = await fetchJsonWithTimeout(
+    url,
+    headers,
+    UPSTREAM_TIMEOUT_MS,
+    `${providerName}:${region}:${uid}`
+  );
   const profile = extractProfile(data, region);
-  if (!profile) throw new Error("not_found");
+  if (!profile) {
+    const statusText = data?.status || data?.message || data?.error || "empty";
+    console.warn(`[freefire-lookup] ${providerName}:${region}:${uid} no nickname (${String(statusText).slice(0, 120)})`);
+    throw new Error("not_found");
+  }
   return { ...profile, provider: providerName, verified: true };
+}
+
+function buildClusterWaves(region) {
+  if (region === "IND") {
+    return { wave1: ["IND"], wave2: ["SG", "US", "BR"] };
+  }
+  if (INTERNATIONAL_REGIONS.has(region)) {
+    const w1 = region === "SG" ? ["SG"] : [region, "SG"];
+    return { wave1: w1, wave2: ["US", "IND", "BR"] };
+  }
+  if (region === "BR") {
+    return { wave1: ["BR"], wave2: ["US", "SG", "IND"] };
+  }
+  if (region === "SAC" || region === "NA") {
+    return { wave1: [region], wave2: ["SG", "IND", "BR"] };
+  }
+  return { wave1: ["US"], wave2: ["SG", "IND", "BR"] };
 }
 
 async function lookupFromIsan(uid) {
@@ -266,16 +315,22 @@ export async function GET(request) {
       process.env.FREEFIRE_API_URL || (customApiKey ? DEFAULT_HL_API_URL : "")
     ).trim();
 
-    // 2) Vague 1 (rapide) : région sélectionnée + Amériques (NA/US/SAC/BR) + passerelle publique Asie
-    const wave1Regions =
-      region === "AUTO" || region === "US"
-        ? PRIMARY_AMERICAS_REGIONS
-        : Array.from(new Set([region, ...PRIMARY_AMERICAS_REGIONS]));
+    // 2) Vague 1 (économe et rapide) : 1 cluster principal + passerelle publique Asie
+    const { wave1, wave2 } = buildClusterWaves(region);
+    let hitRateLimit = false;
+
+    const wrapCustom = (reg) =>
+      lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom").catch((err) => {
+        if (err && (err.status === 429 || err.status === 402)) {
+          hitRateLimit = true;
+        }
+        throw err;
+      });
 
     const wave1Tasks = [];
     if (customApiUrl) {
-      wave1Regions.forEach((reg) => {
-        wave1Tasks.push(lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom"));
+      wave1.forEach((reg) => {
+        wave1Tasks.push(wrapCustom(reg));
       });
     }
     wave1Tasks.push(lookupFromIsan(rawUid));
@@ -293,16 +348,10 @@ export async function GET(request) {
 
     let liveResult = await Promise.any(wave1Tasks).catch(() => null);
 
-    // 3) Vague 2 (balayage mondial automatique) : si non trouvé en Amériques, tester TOUTES les autres régions mondiales
-    if (!liveResult && customApiUrl) {
-      const triedSet = new Set(wave1Regions);
-      const remainingRegions = GLOBAL_SWEEP_REGIONS.filter((r) => !triedSet.has(r));
-      if (remainingRegions.length > 0) {
-        const wave2Tasks = remainingRegions.map((reg) =>
-          lookupFromCustomEnv(customApiUrl, customApiKey, rawUid, reg, "custom")
-        );
-        liveResult = await Promise.any(wave2Tasks).catch(() => null);
-      }
+    // 3) Vague 2 (balayage mondial par clusters Garena : SG / IND / BR) uniquement si Vague 1 n'a rien trouvé et pas de 429
+    if (!liveResult && customApiUrl && !hitRateLimit && wave2.length > 0) {
+      const wave2Tasks = wave2.map((reg) => wrapCustom(reg));
+      liveResult = await Promise.any(wave2Tasks).catch(() => null);
     }
 
     if (liveResult && liveResult.nickname) {
@@ -338,7 +387,7 @@ export async function GET(request) {
       );
     }
 
-    outcome = "not_found";
+    outcome = hitRateLimit ? "rate_limited" : "not_found";
     metric("freefire.lookup", 1, { outcome, provider });
     return jsonResponse(
       {
@@ -348,7 +397,7 @@ export async function GET(request) {
         nickname: null,
         region: null,
         level: null,
-        reason: "not_found_or_unavailable",
+        reason: hitRateLimit ? "rate_limited" : "not_found_or_unavailable",
         elapsedMs: Math.round(performance.now() - startedAt),
       },
       200,
