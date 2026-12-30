@@ -31,10 +31,11 @@ interface WalletTx {
 }
 
 export default function WalletPage() {
-  const { user, hasWallet, walletBalanceGds, refreshProfile } = useAuth();
+  const { user, profile, hasWallet, walletBalanceGds, refreshProfile } = useAuth();
   const [txs, setTxs] = useState<WalletTx[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
   const [topupAmount, setTopupAmount] = useState("1000");
+  const [provider, setProvider] = useState<"kobara" | "moncash" | "natcash">("kobara");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -94,29 +95,39 @@ export default function WalletPage() {
         reference,
         user_id: user?.id,
         service_type: "wallet_topup",
-        package_name: `Recharge Portefeuille Revendeur — ${formatGds(amount)}`,
+        status: "recue",
+        phone: profile?.phone || user?.email || "Revendeur AYZENO",
+        package_label: `Recharge Portefeuille Revendeur — ${formatGds(amount)}`,
         amount_gds: amount,
-        payment_method: "moncash",
+        payment_method: provider,
         payment_status: "en_attente",
-        status: "en_attente",
+        consent: false,
       });
       if (error) throw error;
 
-      const mcRes = await fetch("/api/moncash-create-payment", {
+      const kbRes = await fetch("/api/kobara/create-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, packId: "wallet-topup", amountGds: amount }),
+        body: JSON.stringify({
+          reference,
+          packId: "wallet-topup",
+          amountGds: amount,
+          provider,
+          customerName: profile?.full_name || "Revendeur AYZENO",
+          customerEmail: profile?.email || user?.email || undefined,
+          customerPhone: profile?.phone || undefined,
+        }),
       });
-      const mcData = await mcRes.json().catch(() => null);
-      if (mcRes.ok && mcData?.redirectUrl) {
-        window.location.href = mcData.redirectUrl;
+      const kbData = await kbRes.json().catch(() => null);
+      if (kbRes.ok && kbData?.checkoutUrl) {
+        window.location.href = kbData.checkoutUrl;
         return;
       }
 
       await refreshProfile();
       setFeedback({
         type: "ok",
-        text: `Demande de recharge (${reference}) enregistrée. ${mcData?.message || "Contacte l'administrateur AYZENO pour valider le dépôt MonCash."}`,
+        text: `Demande de recharge (${reference}) enregistrée. ${kbData?.message || "Contacte l'administrateur AYZENO pour valider le dépôt."}`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -179,9 +190,26 @@ export default function WalletPage() {
           className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-4"
         >
           <h3 className="font-black text-base uppercase font-[var(--font-gamer)]">
-            Recharger avec MonCash
+            Recharger via Kobara (MonCash / NatCash)
           </h3>
-          <p className="text-xs text-gray-500">Montant minimum : 500 GDS.</p>
+          <p className="text-xs text-gray-500">Montant minimum : 500 GDS • Crédit automatique après paiement.</p>
+
+          <div className="flex gap-2">
+            {(["kobara", "moncash", "natcash"] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setProvider(p)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase border ${
+                  provider === p
+                    ? "bg-purple-600 text-white border-purple-600"
+                    : "bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10"
+                }`}
+              >
+                {p === "kobara" ? "Kobara (Tous)" : p === "moncash" ? "MonCash" : "NatCash"}
+              </button>
+            ))}
+          </div>
 
           {feedback && (
             <div
@@ -232,7 +260,7 @@ export default function WalletPage() {
             className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-purple-600 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
-            Recharger via MonCash
+            Recharger via Kobara
           </button>
         </form>
       </div>

@@ -15,6 +15,8 @@ import {
   MERU_MIN_USD,
 } from "@/lib/catalog";
 
+type MeruPayMethod = "kobara" | "moncash" | "natcash" | "manuel";
+
 function makeMeruRef() {
   return `AYZ-MRU-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 }
@@ -32,14 +34,16 @@ function MeruContent() {
   const [email, setEmail] = useState(profile?.email || "");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [city, setCity] = useState("");
-  const [createPayMethod, setCreatePayMethod] = useState<"moncash" | "manuel">("moncash");
+  const [createPayMethod, setCreatePayMethod] = useState<MeruPayMethod>("kobara");
 
   // Onglet Recharge (Min 4 USD, 1 USD = 139.5 GDS, 23% frais Meru)
   const [meruAccount, setMeruAccount] = useState("");
   const [usdInput, setUsdInput] = useState("5");
-  const [gdsInput, setGdsInput] = useState(String(Math.ceil(5 * MERU_BASE_RATE_GDS * (1 + MERU_FEE_PERCENT))));
+  const [gdsInput, setGdsInput] = useState(
+    String(Math.ceil(5 * MERU_BASE_RATE_GDS * (1 + MERU_FEE_PERCENT)))
+  );
   const [rechargePhone, setRechargePhone] = useState(profile?.phone || "");
-  const [rechargePayMethod, setRechargePayMethod] = useState<"moncash" | "manuel">("moncash");
+  const [rechargePayMethod, setRechargePayMethod] = useState<MeruPayMethod>("kobara");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -83,6 +87,47 @@ function MeruContent() {
     }
   };
 
+  const triggerKobaraCheckout = async ({
+    reference,
+    packId,
+    amountGds,
+    provider,
+    customerName,
+    customerEmail,
+    customerPhone,
+  }: {
+    reference: string;
+    packId: string;
+    amountGds: number;
+    provider: MeruPayMethod;
+    customerName: string;
+    customerEmail?: string;
+    customerPhone: string;
+  }) => {
+    const res = await fetch("/api/kobara/create-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reference,
+        packId,
+        amountGds,
+        provider,
+        customerName,
+        customerEmail,
+        customerPhone,
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.checkoutUrl) {
+      window.location.href = data.checkoutUrl;
+      return { redirected: true, message: "" };
+    }
+    return {
+      redirected: false,
+      message: data?.message || "L'équipe AYZENO va te contacter sur WhatsApp pour finaliser.",
+    };
+  };
+
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -100,37 +145,33 @@ function MeruContent() {
         reference,
         user_id: user?.id || null,
         service_type: "meru_card",
+        status: "recue",
         full_name: fullName.trim(),
         email: email.trim(),
-        contact: phone.trim(),
-        city: city.trim() || null,
-        package_name: `Création de carte Meru — ${formatGds(MERU_CREATE_FEE_GDS)}`,
+        phone: phone.trim(),
+        country: city.trim() ? `Haïti — ${city.trim()}` : "Haïti",
+        card_purpose: "Création carte de débit Meru",
+        package_label: `Création de carte Meru — ${formatGds(MERU_CREATE_FEE_GDS)}`,
         amount_gds: MERU_CREATE_FEE_GDS,
         payment_method: createPayMethod,
-        payment_status: createPayMethod === "moncash" ? "en_attente" : "a_confirmer",
-        status: "en_attente",
+        payment_status: "en_attente",
+        consent: true,
       });
 
       if (error) throw error;
 
-      if (createPayMethod === "moncash") {
-        const res = await fetch("/api/moncash-create-payment", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            reference,
-            packId: "meru-create",
-            amountGds: MERU_CREATE_FEE_GDS,
-          }),
+      if (createPayMethod !== "manuel") {
+        const kb = await triggerKobaraCheckout({
+          reference,
+          packId: "meru-create",
+          amountGds: MERU_CREATE_FEE_GDS,
+          provider: createPayMethod,
+          customerName: fullName.trim(),
+          customerEmail: email.trim(),
+          customerPhone: phone.trim(),
         });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.redirectUrl) {
-          window.location.href = data.redirectUrl;
-          return;
-        }
-        setSuccessMsg(
-          `Demande de création Carte Meru enregistrée (${reference}) — ${data?.message || "Notre équipe va te contacter sur WhatsApp pour finaliser."}`
-        );
+        if (kb.redirected) return;
+        setSuccessMsg(`Demande de création Carte Meru enregistrée (${reference}) — ${kb.message}`);
       } else {
         setSuccessMsg(
           `Demande de création Carte Meru enregistrée (${reference}) ! Frais de service : ${formatGds(MERU_CREATE_FEE_GDS)}.`
@@ -153,7 +194,9 @@ function MeruContent() {
       return;
     }
     if (parsedUsd < MERU_MIN_USD || totalGds < MERU_MIN_GDS) {
-      setErrorMsg(`Le montant minimum de recharge Meru est de ${MERU_MIN_USD} USD (${formatGds(MERU_MIN_GDS)}).`);
+      setErrorMsg(
+        `Le montant minimum de recharge Meru est de ${MERU_MIN_USD} USD (${formatGds(MERU_MIN_GDS)}).`
+      );
       return;
     }
     if (!rechargePhone.trim()) {
@@ -164,39 +207,39 @@ function MeruContent() {
     setSubmitting(true);
     try {
       const reference = makeMeruRef();
+      const customerName = profile?.full_name || meruAccount.trim();
       const { error } = await supabase.from("ayzeno_requests").insert({
         reference,
         user_id: user?.id || null,
         service_type: "meru_card",
+        status: "recue",
+        full_name: customerName,
         email: meruAccount.trim(),
-        contact: rechargePhone.trim(),
-        package_name: `Recharge Meru ${parsedUsd.toFixed(2)} USD (${formatGds(totalGds)}) — ${meruAccount.trim()}`,
+        phone: rechargePhone.trim(),
+        card_purpose: "Recharge carte Meru",
+        package_label: `Recharge Meru ${parsedUsd.toFixed(2)} USD (${formatGds(totalGds)}) — ${meruAccount.trim()}`,
         amount_gds: totalGds,
-        notes: `Montant reçu Meru: ${parsedUsd.toFixed(2)} USD | Taux: ${MERU_BASE_RATE_GDS} GDS | Frais Meru: 23%`,
+        note: `Montant reçu Meru: ${parsedUsd.toFixed(2)} USD | Taux: ${MERU_BASE_RATE_GDS} GDS | Frais Meru: 23%`,
         payment_method: rechargePayMethod,
-        payment_status: rechargePayMethod === "moncash" ? "en_attente" : "a_confirmer",
-        status: "en_attente",
+        payment_status: "en_attente",
+        consent: true,
       });
 
       if (error) throw error;
 
-      if (rechargePayMethod === "moncash") {
-        const res = await fetch("/api/moncash-create-payment", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            reference,
-            packId: "meru-recharge",
-            amountGds: totalGds,
-          }),
+      if (rechargePayMethod !== "manuel") {
+        const kb = await triggerKobaraCheckout({
+          reference,
+          packId: "meru-recharge",
+          amountGds: totalGds,
+          provider: rechargePayMethod,
+          customerName,
+          customerEmail: profile?.email || user?.email || undefined,
+          customerPhone: rechargePhone.trim(),
         });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.redirectUrl) {
-          window.location.href = data.redirectUrl;
-          return;
-        }
+        if (kb.redirected) return;
         setSuccessMsg(
-          `Recharge Meru (${parsedUsd.toFixed(2)} USD / ${formatGds(totalGds)}) enregistrée (${reference}) — ${data?.message || "L'équipe AYZENO te contacte sur WhatsApp."}`
+          `Recharge Meru (${parsedUsd.toFixed(2)} USD / ${formatGds(totalGds)}) enregistrée (${reference}) — ${kb.message}`
         );
       } else {
         setSuccessMsg(
@@ -210,6 +253,62 @@ function MeruContent() {
     }
   };
 
+  const renderPaymentOptions = (
+    value: MeruPayMethod,
+    onChange: (m: MeruPayMethod) => void
+  ) => (
+    <div className="grid grid-cols-2 gap-3">
+      <button
+        type="button"
+        onClick={() => onChange("kobara")}
+        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
+          value === "kobara"
+            ? "bg-purple-600/15 border-purple-500"
+            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
+        }`}
+      >
+        <CreditCard className="text-purple-500 shrink-0" size={18} />
+        <span className="text-xs font-black">Kobara (Tous)</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("moncash")}
+        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
+          value === "moncash"
+            ? "bg-red-500/10 border-red-500"
+            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
+        }`}
+      >
+        <Smartphone className="text-red-500 shrink-0" size={18} />
+        <span className="text-xs font-black">MonCash</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("natcash")}
+        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
+          value === "natcash"
+            ? "bg-blue-500/10 border-blue-500"
+            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
+        }`}
+      >
+        <Smartphone className="text-blue-500 shrink-0" size={18} />
+        <span className="text-xs font-black">NatCash</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("manuel")}
+        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
+          value === "manuel"
+            ? "bg-cyan-500/10 border-cyan-500"
+            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
+        }`}
+      >
+        <ShieldCheck className="text-cyan-500 shrink-0" size={18} />
+        <span className="text-xs font-black">WhatsApp</span>
+      </button>
+    </div>
+  );
+
   return (
     <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
       <div>
@@ -221,7 +320,6 @@ function MeruContent() {
         </h1>
       </div>
 
-      {/* ONGLETS */}
       <div className="flex gap-3">
         <button
           type="button"
@@ -256,7 +354,6 @@ function MeruContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* FORMULAIRE */}
         <div className="lg:col-span-8 bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 md:p-8 shadow-xl">
           {errorMsg && (
             <div className="mb-5 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-bold flex items-start gap-2">
@@ -339,32 +436,7 @@ function MeruContent() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setCreatePayMethod("moncash")}
-                  className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-                    createPayMethod === "moncash"
-                      ? "bg-red-500/10 border-red-500"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <Smartphone className="text-red-500" size={18} />
-                  <span className="text-xs font-black">MonCash</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreatePayMethod("manuel")}
-                  className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-                    createPayMethod === "manuel"
-                      ? "bg-purple-600/10 border-purple-500"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <ShieldCheck className="text-purple-500" size={18} />
-                  <span className="text-xs font-black">WhatsApp</span>
-                </button>
-              </div>
+              {renderPaymentOptions(createPayMethod, setCreatePayMethod)}
 
               <button
                 type="submit"
@@ -373,8 +445,10 @@ function MeruContent() {
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
-                ) : (
+                ) : createPayMethod === "manuel" ? (
                   `Demander ma carte Meru • ${formatGds(MERU_CREATE_FEE_GDS)}`
+                ) : (
+                  `Payer via Kobara • ${formatGds(MERU_CREATE_FEE_GDS)}`
                 )}
               </button>
             </form>
@@ -433,7 +507,6 @@ function MeruContent() {
                 </div>
               </div>
 
-              {/* Calculatrice Meru fidèle au modèle */}
               <div className="rounded-2xl bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 p-4 space-y-2.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-500">Tu recevras sur Meru</span>
@@ -475,32 +548,7 @@ function MeruContent() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRechargePayMethod("moncash")}
-                  className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-                    rechargePayMethod === "moncash"
-                      ? "bg-red-500/10 border-red-500"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <Smartphone className="text-red-500" size={18} />
-                  <span className="text-xs font-black">MonCash</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRechargePayMethod("manuel")}
-                  className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-                    rechargePayMethod === "manuel"
-                      ? "bg-purple-600/10 border-purple-500"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <ShieldCheck className="text-purple-500" size={18} />
-                  <span className="text-xs font-black">WhatsApp</span>
-                </button>
-              </div>
+              {renderPaymentOptions(rechargePayMethod, setRechargePayMethod)}
 
               <button
                 type="submit"
@@ -509,15 +557,16 @@ function MeruContent() {
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
-                ) : (
+                ) : rechargePayMethod === "manuel" ? (
                   `Recharger Meru • ${totalGds > 0 ? formatGds(totalGds) : "—"}`
+                ) : (
+                  `Payer via Kobara • ${totalGds > 0 ? formatGds(totalGds) : "—"}`
                 )}
               </button>
             </form>
           )}
         </div>
 
-        {/* COLONNE DROITE : CARTE VISUELLE OFFICIELLE MERU */}
         <div className="lg:col-span-4 flex flex-col items-center bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 shadow-xl space-y-5">
           <div className="relative w-56 aspect-[640/989] rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/15">
             <Image
@@ -532,7 +581,7 @@ function MeruContent() {
               Carte de Débit VISA Meru
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Achats internationaux en ligne, paiements sécurisés et recharges rapides en Gourdes via AYZENO.
+              Paiement sécurisé via Kobara (MonCash, NatCash, Carte, PayPal) et recharges rapides en Gourdes.
             </p>
           </div>
         </div>

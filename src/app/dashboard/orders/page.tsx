@@ -21,7 +21,7 @@ interface AyzenoOrder {
   reference: string | null;
   service_type: string | null;
   game: string | null;
-  package_name: string | null;
+  package_label: string | null;
   player_id: string | null;
   player_nickname: string | null;
   amount_gds: number | null;
@@ -77,7 +77,7 @@ export default function OrdersPage() {
     supabase
       .from("ayzeno_requests")
       .select(
-        "id, reference, service_type, game, package_name, player_id, player_nickname, amount_gds, payment_method, payment_status, status, created_at"
+        "id, reference, service_type, game, package_label, player_id, player_nickname, amount_gds, payment_method, payment_status, status, created_at"
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
@@ -92,7 +92,7 @@ export default function OrdersPage() {
     const norm = normalizeStatus(order.status);
     const matchesStatus = filterStatus === "all" || norm === filterStatus;
     const refStr = (order.reference || order.id || "").toLowerCase();
-    const labelStr = `${order.game || ""} ${order.package_name || ""} ${order.player_id || ""}`.toLowerCase();
+    const labelStr = `${order.game || ""} ${order.package_label || ""} ${order.player_id || ""}`.toLowerCase();
     const matchesSearch =
       !searchTerm.trim() ||
       refStr.includes(searchTerm.toLowerCase()) ||
@@ -183,7 +183,7 @@ export default function OrdersPage() {
                   const isWalletTopup = order.service_type === "wallet_topup";
                   const ref = order.reference || order.id.slice(0, 8).toUpperCase();
                   const label =
-                    order.package_name ||
+                    order.package_label ||
                     (order.game ? `${order.game} Top-Up` : order.service_type === "meru_card" ? "Carte Meru" : "Service AYZENO");
 
                   return (

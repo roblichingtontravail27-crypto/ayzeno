@@ -31,12 +31,13 @@ const typeDefs = `#graphql
     reference: String
     service_type: String
     game: String
-    package_name: String
+    package_label: String
     player_id: String
     player_nickname: String
     amount_gds: Float
     payment_method: String
     payment_status: String
+    kobara_payment_id: String
     status: String
     created_at: String
   }

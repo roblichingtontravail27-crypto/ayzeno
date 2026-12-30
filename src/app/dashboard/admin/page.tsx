@@ -82,7 +82,7 @@ export default function AdminPage() {
         supabase.from("profiles").select("id, role"),
         supabase
           .from("ayzeno_requests")
-          .select("service_type, game, package_name, notes, amount_gds, status, payment_status"),
+          .select("service_type, game, package_label, note, amount_gds, status, payment_status"),
         fetch("/api/admin-resellers", {
           headers: { Authorization: `Bearer ${session.access_token}` },
         }).then((r) => r.json().catch(() => null)),
@@ -100,7 +100,7 @@ export default function AdminPage() {
         const st = String(req.status || "").toLowerCase();
         const pay = String(req.payment_status || "").toLowerCase();
         const isCancelled = st === "annulee" || st === "failed" || st === "refusee";
-        if (st === "en_attente" || st === "en_cours" || st === "pending") {
+        if (st === "recue" || st === "en_attente" || st === "en_cours" || st === "pending") {
           pendingRequests += 1;
         }
         if (!isCancelled) {
@@ -112,10 +112,10 @@ export default function AdminPage() {
             req.service_type === "gaming_topup" &&
             String(req.game || "").toLowerCase().includes("free fire")
           ) {
-            diamondsSold += extractDiamonds(req.package_name);
+            diamondsSold += extractDiamonds(req.package_label);
           }
           if (req.service_type === "meru_card") {
-            meruDollarsSold += extractMeruUsd(req.package_name, req.notes);
+            meruDollarsSold += extractMeruUsd(req.package_label, req.note);
           }
         }
       }
