@@ -33,7 +33,6 @@ function CheckoutQuadrantContent() {
   const region = (searchParams.get("region") || "AUTO").trim().toUpperCase();
 
   const [nickname, setNickname] = useState((searchParams.get("nick") || "").trim());
-  const [phone, setPhone] = useState(profile?.phone || "");
   const [payingMethod, setPayingMethod] = useState<"moncash" | "natcash" | "wallet" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [walletReceipt, setWalletReceipt] = useState<{ reference: string; balanceAfter: number } | null>(
@@ -43,10 +42,6 @@ function CheckoutQuadrantContent() {
   const isFreeFire = game.slug === "free-fire";
   const isResellerFreeFire = isFreeFire && isReseller && hasWallet;
   const amountGds = isReseller ? pack.resellerPriceGds : pack.priceGds;
-
-  useEffect(() => {
-    if (profile?.phone && !phone) setPhone(profile.phone);
-  }, [profile?.phone, phone]);
 
   // Si c'est Free Fire et que le pseudo n'a pas encore été résolu, tenter en arrière-plan
   useEffect(() => {
@@ -82,7 +77,7 @@ function CheckoutQuadrantContent() {
   // Paiement direct Kobara (MonCash ou NatCash)
   const handleDirectKobaraPay = async (provider: "moncash" | "natcash") => {
     setErrorMsg(null);
-    const cleanPhone = phone.trim() || profile?.phone || user?.email || "Client AYZENO";
+    const cleanPhone = profile?.phone || user?.email || "Client AYZENO";
 
     setPayingMethod(provider);
     try {
@@ -115,7 +110,7 @@ function CheckoutQuadrantContent() {
           provider,
           customerName: profile?.full_name || user?.email?.split("@")[0] || "Client AYZENO",
           customerEmail: profile?.email || user?.email || undefined,
-          customerPhone: phone.trim() || undefined,
+          customerPhone: profile?.phone || undefined,
         }),
       });
 
@@ -150,7 +145,7 @@ function CheckoutQuadrantContent() {
         p_pack_id: pack.id,
         p_player_id: uid,
         p_player_nickname: nickname || null,
-        p_phone: phone.trim() || profile?.phone || "Revendeur AYZENO",
+        p_phone: profile?.phone || "Revendeur AYZENO",
         p_note: null,
       });
 
@@ -233,22 +228,6 @@ function CheckoutQuadrantContent() {
               </span>
             </div>
           </div>
-
-          {/* Téléphone compact (pour suivi / Kobara) */}
-          {!walletReceipt && (
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                Numéro de téléphone (suivi commande)
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+509 3XXX-XXXX"
-                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-              />
-            </div>
-          )}
 
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-bold flex items-start gap-2">
