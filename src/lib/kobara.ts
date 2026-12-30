@@ -135,6 +135,14 @@ export function verifyKobaraWebhookEvent(
   return JSON.parse(rawBody) as KobaraWebhookEvent;
 }
 
+function buildServiceHeaders(serviceKey: string, extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = { apikey: serviceKey, ...extra };
+  if (!serviceKey.startsWith("sb_")) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
+}
+
 export async function confirmKobaraOrderInSupabase({
   reference,
   paymentId,
@@ -174,11 +182,7 @@ export async function confirmKobaraOrderInSupabase({
     `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=id,reference,service_type,user_id,amount_gds,payment_status,kobara_payment_id&limit=1`,
     {
       method: "GET",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        Accept: "application/json",
-      },
+      headers: buildServiceHeaders(serviceKey, { Accept: "application/json" }),
       signal: AbortSignal.timeout(6000),
     }
   );
@@ -220,12 +224,10 @@ export async function confirmKobaraOrderInSupabase({
     `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}`,
     {
       method: "PATCH",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
+      headers: buildServiceHeaders(serviceKey, {
         "Content-Type": "application/json",
         Prefer: "return=minimal",
-      },
+      }),
       body: JSON.stringify({
         payment_status: "paye",
         kobara_payment_id: paymentId,
@@ -249,11 +251,9 @@ export async function confirmKobaraOrderInSupabase({
     if (creditAmount > 0) {
       const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/credit_reseller_wallet`, {
         method: "POST",
-        headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`,
+        headers: buildServiceHeaders(serviceKey, {
           "Content-Type": "application/json",
-        },
+        }),
         body: JSON.stringify({
           p_user_id: row.user_id,
           p_amount_gds: creditAmount,
@@ -291,12 +291,10 @@ export async function markKobaraOrderFailedInSupabase(reference: string, payment
     `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&payment_status=eq.en_attente`,
     {
       method: "PATCH",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
+      headers: buildServiceHeaders(serviceKey, {
         "Content-Type": "application/json",
         Prefer: "return=minimal",
-      },
+      }),
       body: JSON.stringify({ payment_status: paymentStatus }),
       signal: AbortSignal.timeout(5000),
     }

@@ -203,7 +203,7 @@ async function lookupFromSupabaseCache(uid: string): Promise<LookupProfile | nul
       apikey: key,
       Accept: "application/json",
     };
-    if (sb.serviceKey) {
+    if (sb.serviceKey && !sb.serviceKey.startsWith("sb_")) {
       headers.Authorization = `Bearer ${sb.serviceKey}`;
     }
     const endpoint = `${sb.url}/rest/v1/freefire_players?uid=eq.${encodeURIComponent(uid)}&select=uid,nickname,region,level,source,verified&limit=1`;
@@ -253,7 +253,7 @@ async function persistProfileToSupabase({
         ? "resolution=merge-duplicates,return=minimal"
         : "resolution=ignore-duplicates,return=minimal",
     };
-    if (isService) {
+    if (isService && !sb.serviceKey.startsWith("sb_")) {
       headers.Authorization = `Bearer ${sb.serviceKey}`;
     }
 

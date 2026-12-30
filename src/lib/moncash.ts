@@ -253,13 +253,18 @@ export async function markOrderPaidInSupabase({
 
   try {
     const isWalletTopup = /^AYZ-WLT-/i.test(reference);
+    const serviceHeaders: Record<string, string> = {
+      apikey: serviceKey,
+      "Content-Type": "application/json",
+    };
+    if (!serviceKey.startsWith("sb_")) {
+      serviceHeaders.Authorization = `Bearer ${serviceKey}`;
+    }
     const endpoint = `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=reference,service_type,user_id,amount_gds`;
     const response = await fetch(endpoint, {
       method: "PATCH",
       headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
+        ...serviceHeaders,
         Prefer: "return=representation",
       },
       body: JSON.stringify({
@@ -284,11 +289,7 @@ export async function markOrderPaidInSupabase({
       if (creditAmount > 0) {
         const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/credit_reseller_wallet`, {
           method: "POST",
-          headers: {
-            apikey: serviceKey,
-            Authorization: `Bearer ${serviceKey}`,
-            "Content-Type": "application/json",
-          },
+          headers: serviceHeaders,
           body: JSON.stringify({
             p_user_id: row.user_id,
             p_amount_gds: creditAmount,

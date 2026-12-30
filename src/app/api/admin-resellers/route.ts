@@ -273,13 +273,17 @@ export async function POST(request: Request) {
         return jsonNoStore({ ok: true, reseller: fnData.reseller }, 201);
       }
 
+      const authHeaders: Record<string, string> = {
+        apikey: sb.serviceRoleKey,
+        "Content-Type": "application/json",
+      };
+      if (!sb.serviceRoleKey.startsWith("sb_")) {
+        authHeaders.Authorization = `Bearer ${sb.serviceRoleKey}`;
+      }
+
       const createRes = await fetch(`${sb.url}/auth/v1/admin/users`, {
         method: "POST",
-        headers: {
-          apikey: sb.serviceRoleKey,
-          Authorization: `Bearer ${sb.serviceRoleKey}`,
-          "Content-Type": "application/json",
-        },
+        headers: authHeaders,
         body: JSON.stringify({
           email,
           password,
@@ -305,9 +309,7 @@ export async function POST(request: Request) {
       await fetch(`${sb.url}/rest/v1/profiles`, {
         method: "POST",
         headers: {
-          apikey: sb.serviceRoleKey,
-          Authorization: `Bearer ${sb.serviceRoleKey}`,
-          "Content-Type": "application/json",
+          ...authHeaders,
           Prefer: "resolution=merge-duplicates,return=minimal",
         },
         body: JSON.stringify({
@@ -324,11 +326,7 @@ export async function POST(request: Request) {
       if (initialBalanceGds > 0) {
         const creditRes = await fetch(`${sb.url}/rest/v1/rpc/credit_reseller_wallet`, {
           method: "POST",
-          headers: {
-            apikey: sb.serviceRoleKey,
-            Authorization: `Bearer ${sb.serviceRoleKey}`,
-            "Content-Type": "application/json",
-          },
+          headers: authHeaders,
           body: JSON.stringify({
             p_user_id: newUserId,
             p_amount_gds: initialBalanceGds,
