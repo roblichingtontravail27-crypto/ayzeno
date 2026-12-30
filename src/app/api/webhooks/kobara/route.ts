@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     // IMPORTANT (Doc Kobara) : lire le corps HTTP brut avant toute vérification HMAC
     const rawBody = await request.text();
     const signature = request.headers.get("kobara-signature") || "";
+    const headerEnv = (request.headers.get("kobara-environment") || "").trim().toLowerCase();
 
     let event;
     try {
@@ -47,16 +48,39 @@ export async function POST(request: Request) {
     }
 
     eventType = String(event?.event_type || "unknown");
-    const env = String(event?.environment || event?.data?.environment || "").toLowerCase();
+    const payloadEnv = String(event?.environment || event?.data?.environment || "")
+      .trim()
+      .toLowerCase();
+
+    // Vérifier cohérence header Kobara-Environment vs payload environment si présent
+    if (headerEnv && payloadEnv && headerEnv !== payloadEnv) {
+      outcome = "env_mismatch";
+      metric("kobara.webhook", 1, { outcome, event_type: eventType });
+      return jsonNoStore({ ok: false, error: "Environnement Kobara incohérent." }, 400);
+    }
+
+    const effectiveEnv = payloadEnv || headerEnv || "live";
     const data = event?.data || {};
     const reference = String(data?.metadata?.order_id || "").trim().toUpperCase();
     const paymentId = String(data?.id || "").trim();
     const status = String(data?.status || "").toLowerCase();
-    const currency = String(data?.currency || "").toUpperCase();
-    const amount = Number(data?.amount || 0);
+
+    // Si paiement réglé en USD (Carte / PayPal), Kobara conserve le devis initial HTG dans metadata.original_quote
+    const originalQuote = data?.metadata?.original_quote;
+    const rawCurrency = String(data?.currency || "").toUpperCase();
+    const effectiveCurrency =
+      rawCurrency !== "HTG" && originalQuote?.currency?.toUpperCase() === "HTG"
+        ? "HTG"
+        : rawCurrency;
+    const effectiveAmount =
+      rawCurrency !== "HTG" &&
+      originalQuote?.currency?.toUpperCase() === "HTG" &&
+      Number.isFinite(Number(originalQuote?.amount))
+        ? Number(originalQuote.amount)
+        : Number(data?.amount || 0);
 
     // Vérifier l'environnement (Live obligatoire en production sauf KOBARA_ALLOW_TEST=true)
-    if (env !== "live" && !cfg.allowTest) {
+    if (effectiveEnv !== "live" && !cfg.allowTest) {
       outcome = "ignored_non_live";
       metric("kobara.webhook", 1, { outcome, event_type: eventType });
       return jsonNoStore({ ok: true, received: true, ignored: "non_live_environment" }, 200);
@@ -80,8 +104,15 @@ export async function POST(request: Request) {
       return jsonNoStore({ ok: true, received: true, ignored: eventType }, 200);
     }
 
+    // Ping de test signé depuis le bouton "Tester" du Dashboard Kobara (sans order_id AYZENO)
+    if (!reference || !/^AYZ-(?:TOP|MRU|WLT)-/i.test(reference)) {
+      outcome = "signed_ping_ok";
+      metric("kobara.webhook", 1, { outcome, event_type: eventType });
+      return jsonNoStore({ ok: true, received: true, verifiedSignature: true }, 200);
+    }
+
     // Validation stricte recommandée par la doc Kobara avant de marquer payé
-    if (!paymentId || !reference || status !== "succeeded" || !Number.isFinite(amount) || amount <= 0) {
+    if (!paymentId || status !== "succeeded" || !Number.isFinite(effectiveAmount) || effectiveAmount <= 0) {
       outcome = "invalid_payload";
       metric("kobara.webhook", 1, { outcome, event_type: eventType });
       return jsonNoStore(
@@ -93,12 +124,17 @@ export async function POST(request: Request) {
     const result = await confirmKobaraOrderInSupabase({
       reference,
       paymentId,
-      amountGds: amount,
-      currency,
+      amountGds: effectiveAmount,
+      currency: effectiveCurrency,
       provider: data.provider || "kobara",
     });
 
     if (!result.ok) {
+      if ("notFound" in result && result.notFound) {
+        outcome = "order_not_found";
+        metric("kobara.webhook", 1, { outcome, event_type: eventType });
+        return jsonNoStore({ ok: true, received: true, orderFound: false }, 200);
+      }
       outcome = result.retryable ? "retryable_error" : "rejected";
       console.error("[kobara-webhook] confirmation failed:", result.error);
       metric("kobara.webhook", 1, { outcome, event_type: eventType });

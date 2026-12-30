@@ -74,6 +74,12 @@ export interface KobaraWebhookEvent {
       order_id?: string;
       service?: string;
       pack_id?: string;
+      original_quote?: {
+        amount?: number;
+        currency?: string;
+        fee_amount?: number;
+        net_amount?: number;
+      };
       [key: string]: unknown;
     };
   };
@@ -173,6 +179,7 @@ export async function confirmKobaraOrderInSupabase({
     return {
       ok: false as const,
       retryable: false,
+      notFound: false,
       error: `Devise inattendue (${currency}) — HTG attendu.`,
     };
   }
@@ -188,13 +195,13 @@ export async function confirmKobaraOrderInSupabase({
   );
 
   if (!lookupRes.ok) {
-    return { ok: false as const, retryable: true, error: `Supabase lookup HTTP ${lookupRes.status}` };
+    return { ok: false as const, retryable: true, notFound: false, error: `Supabase lookup HTTP ${lookupRes.status}` };
   }
 
   const rows = await lookupRes.json().catch(() => []);
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row) {
-    return { ok: false as const, retryable: false, error: `Commande introuvable (${reference}).` };
+    return { ok: false as const, retryable: false, notFound: true, error: `Commande introuvable (${reference}).` };
   }
 
   // Déjà traitée ? Retourner idempotent sans créditer une seconde fois
