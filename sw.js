@@ -3,7 +3,7 @@
  * Compatible 100 % Vercel cleanUrls : met en cache "/" (jamais /index.html),
  * exclut /api/* et les origines externes (Supabase, Google Fonts).
  */
-const CACHE_NAME = "ayzeno-pwa-v13";
+const CACHE_NAME = "ayzeno-pwa-v14";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",
