@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Utilisez des variables CSS standards pour éviter les erreurs de validation */
+:root {
+  --font-gamer: "Orbitron", sans-serif;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #050505;
+    --foreground: #ffffff;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: 'Inter', system-ui, sans-serif;
+    /* Pour supprimer l'erreur @apply visuelle, vous pouvez utiliser du CSS pur ou ignorer l'alerte */
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-gamer {
+    font-family: var(--font-gamer);
+  }
+}
+
+/* Si vous tenez à utiliser @apply et que l'erreur vous gêne dans l'éditeur */
+@layer components {
+  .glass {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}

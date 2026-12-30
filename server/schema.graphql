@@ -1,0 +1,73 @@
+scalar JSON
+scalar Date
+
+# --- TYPES UTILISATEUR ---
+
+type UserMetadata {
+  first_name: String
+  last_name: String
+}
+
+type User {
+  id: ID!
+  email: String!
+  user_metadata: UserMetadata
+  created_at: String
+  wallet: Wallet # Lien vers le crédit interne
+}
+
+# --- TYPES WALLET (CRÉDIT INTERNE) ---
+
+type Wallet {
+  id: ID!
+  balance_htg: Float! # Solde en Gourdes
+  balance_usd: Float! # Solde en Dollars
+  transactions(limit: Int): [Transaction] # Historique lié
+}
+
+type Transaction {
+  id: ID!
+  amount: Float!
+  currency: String! # "HTG" ou "USD"
+  type: String!     # "DEPOSIT" (Recharge) ou "PURCHASE" (Achat)
+  status: String!   # "COMPLETED", "PENDING", "FAILED"
+  method: String    # Ex: "MonCash", "PayPal", "Free Fire"
+  created_at: String!
+}
+
+# --- TYPES PRODUITS (BOUTIQUE) ---
+
+type Product {
+  id: ID!
+  name: String!
+  description: String
+  category: String! # "GAMES", "MOBILE", "CARDS"
+  image_url: String
+  price_htg: Float
+  price_usd: Float
+  is_active: Boolean
+}
+
+# --- DÉFINITION DES REQUÊTES (QUERIES) ---
+
+type Query {
+  # Authentification & Profil
+  me: User
+
+  # Boutique
+  products(category: String): [Product]
+  product(id: ID!): Product
+
+  # Historique
+  myTransactions(limit: Int, status: String): [Transaction]
+}
+
+# --- DÉFINITION DES ACTIONS (MUTATIONS) ---
+
+type Mutation {
+  # Actions Wallet (Pour plus tard)
+  initiateDeposit(amount: Float!, currency: String!, method: String!): Transaction
+  
+  # Actions Boutique (Pour plus tard)
+  purchaseProduct(productId: ID!, amount: Float!, currency: String!): Transaction
+}

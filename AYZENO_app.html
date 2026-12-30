@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080914">
+<title>AYZENO — POWER YOUR PLAY</title>
+<style>
+:root{--bg:#080914;--panel:#111426;--panel2:#171c32;--line:#272d49;--text:#f5f7ff;--muted:#9ca7c8;--cyan:#24d7ff;--violet:#a34cff;--pink:#e34cff;--good:#42dfa0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#25205a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+header{position:sticky;top:0;z-index:10;background:#090b18eF;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;font-size:21px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;color:#090b18;font-size:23px;font-weight:1000;box-shadow:0 0 25px #5a5cff66}.brand small{display:block;font-size:9px;letter-spacing:3px;color:#aeb9db;font-weight:600}
+nav{display:flex;gap:7px;flex-wrap:wrap}nav button,.lang{background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px;font-weight:700}nav button.active,nav button:hover{background:#202744;color:white}.lang{border:1px solid var(--line)}
+main{max-width:1180px;margin:auto;padding:28px 18px 70px}.view{display:none}.view.active{display:block}
+.hero{border:1px solid #30365b;border-radius:25px;padding:clamp(25px,5vw,54px);background:linear-gradient(115deg,#171d3a 0%,#11152b 50%,#26134a 100%);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;right:-80px;top:-110px;background:radial-gradient(circle,#8d4cff55,transparent 68%);pointer-events:none}
+.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:3px;font-weight:900}.hero h1{font-size:clamp(34px,6vw,64px);line-height:1.03;max-width:650px;margin:14px 0}.gradient{background:linear-gradient(90deg,var(--cyan),#fff,var(--pink));background-clip:text;color:transparent}.hero p{color:#b8c2e2;max-width:570px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.primary,.secondary{padding:12px 17px;border-radius:11px;font-weight:850}.primary{color:#070a17;background:linear-gradient(100deg,var(--cyan),#9d65ff)}.secondary{background:#202744;color:white;border:1px solid #394366}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:30px 0 14px}.section-head h2{margin:0;font-size:22px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:linear-gradient(145deg,#141a30,#101426);border:1px solid var(--line);border-radius:17px;padding:19px}.card h3{margin:8px 0 4px}.icon{width:43px;height:43px;border-radius:13px;background:#222b4b;display:grid;place-items:center;font-size:22px}.tag{font-size:10px;color:var(--cyan);letter-spacing:1.5px;font-weight:900}
+.form-card{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,30px)}.form-card h1{margin:0 0 5px;font-size:28px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;color:#bac5e5;font-weight:750}input,select{width:100%;background:#090e20;color:white;border:1px solid #333d60;border-radius:10px;padding:12px;min-height:45px;outline:none}input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #24d7ff18}.notice{border:1px solid #62502a;background:#2b2517;color:#f4dca0;border-radius:12px;padding:12px;font-size:12px;margin:15px 0}.success{display:none;margin-top:15px;border:1px solid #267d60;background:#102d29;color:#a9ffdb;border-radius:12px;padding:14px}
+.product{display:flex;align-items:center;justify-content:space-between;gap:12px}.price{font-size:12px;color:#b8c5e7}.chip{font-size:10px;padding:5px 8px;border-radius:99px;background:#242b4a;color:#b9c8ff}
+.debit-card{max-width:420px;aspect-ratio:1.62;border-radius:20px;padding:22px;background:linear-gradient(125deg,#101d3b,#4c1b82 60%,#12b9d6);box-shadow:0 18px 40px #0007;position:relative;overflow:hidden;margin:18px 0}.debit-card:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff44;border-radius:50%;right:-50px;top:-60px;box-shadow:0 0 0 25px #ffffff0b,0 0 0 50px #ffffff08}.debit-card strong{font-size:22px;letter-spacing:3px}.debit-card .number{letter-spacing:3px;margin-top:35px;font-size:17px}.debit-card small{font-size:9px;letter-spacing:2px;color:#d9e7ff}
+footer{border-top:1px solid var(--line);padding:24px 18px;text-align:center;color:#7783a6;font-size:12px}
+@media(max-width:700px){header{align-items:flex-start;flex-direction:column}nav{width:100%;overflow:auto;flex-wrap:nowrap}nav button{white-space:nowrap}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">A</div><div>AYZENO<small>POWER YOUR PLAY</small></div></div>
+ <nav>
+  <button class="active" data-view="home">Accueil</button>
+  <button data-view="topup">Gaming Top-Up</button>
+  <button data-view="meru">Carte Meru</button>
+  <button data-view="account">Mon compte</button>
+ </nav>
+</header>
+<main>
+<section class="view active" id="home">
+ <div class="hero">
+  <div class="eyebrow">GAMING • FINTECH • DIGITAL SERVICES</div>
+  <h1>Joue plus. Vis plus <span class="gradient">connecté.</span></h1>
+  <p>Bienvenue chez AYZENO, ta plateforme pour les recharges de jeux et les demandes de création de carte de débit Meru.</p>
+  <div class="actions"><button class="primary" data-go="topup">Recharger un jeu</button><button class="secondary" data-go="meru">Demander une carte Meru</button></div>
+ </div>
+ <div class="section-head"><h2>Nos services</h2><span class="muted">POWER YOUR PLAY</span></div>
+ <div class="grid">
+  <article class="card"><div class="icon">🎮</div><div class="tag">GAMING</div><h3>Gaming Top-Up</h3><p class="muted">Soumettre une demande de recharge pour tes jeux préférés.</p><button class="secondary" data-go="topup">Découvrir</button></article>
+  <article class="card"><div class="icon">💳</div><div class="tag">CARTE DE DÉBIT</div><h3>Création de carte Meru</h3><p class="muted">Dépose une demande pour être accompagné dans la procédure de carte.</p><button class="secondary" data-go="meru">Faire une demande</button></article>
+  <article class="card"><div class="icon">🧾</div><div class="tag">ESPACE CLIENT</div><h3>Suivi des demandes</h3><p class="muted">Consulte les demandes enregistrées sur cet appareil.</p><button class="secondary" data-go="account">Voir mes demandes</button></article>
+ </div>
+</section>
+<section class="view" id="topup">
+ <div class="form-card">
+  <div class="tag">SERVICE GAMING</div><h1>Demande de recharge</h1><p class="muted">Remplis les informations du jeu et du compte à recharger.</p>
+  <form id="topupForm" class="fields">
+   <div class="field"><label for="game">Jeu</label><select id="game" required><option value="">Choisir un jeu</option><option>Free Fire</option><option>eFootball</option><option>Autre jeu</option></select></div>
+   <div class="field"><label for="package">Recharge souhaitée</label><input id="package" placeholder="Ex. 100 diamants / 500 coins" required></div>
+   <div class="field"><label for="player">ID joueur</label><input id="player" placeholder="Ton identifiant de joueur" required></div>
+   <div class="field"><label for="contact">Téléphone / WhatsApp</label><input id="contact" type="tel" placeholder="+509 ..." required></div>
+   <div class="field full"><label for="topupNote">Note (facultatif)</label><input id="topupNote" placeholder="Information complémentaire"></div>
+   <div class="field full"><button class="primary" type="submit">Envoyer ma demande</button></div>
+  </form><div class="success" id="topupSuccess"></div>
+ </div>
+</section>
+<section class="view" id="meru">
+ <div class="form-card">
+  <div class="tag">SERVICE CARTE DE DÉBIT</div><h1>Demande de carte Meru</h1>
+  <div class="debit-card"><small>AYZENO • CARD REQUEST</small><div style="font-size:34px;margin-top:12px">▰</div><div class="number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div><div style="display:flex;justify-content:space-between;margin-top:18px"><strong>MERU</strong><small>DEBIT CARD</small></div></div>
+  <p class="muted">Soumets tes coordonnées pour être contacté au sujet des conditions et étapes de demande d'une carte Meru.</p>
+  <div class="notice"><strong>Important :</strong> AYZENO recueille ici une demande de contact uniquement. Cette page ne crée pas ni n'émet une carte Meru. L'approbation, l'éligibilité, la vérification d'identité, les frais et l'émission dépendent de Meru et de ses procédures officielles. Ne saisis jamais ton mot de passe, ton code PIN, ton CVV ou un numéro de carte existante.</div>
+  <form id="meruForm" class="fields">
+   <div class="field"><label for="fullName">Nom complet</label><input id="fullName" autocomplete="name" required></div>
+   <div class="field"><label for="meruPhone">Téléphone / WhatsApp</label><input id="meruPhone" type="tel" placeholder="+509 ..." required></div>
+   <div class="field"><label for="email">Adresse e-mail</label><input id="email" type="email" placeholder="nom@email.com" required></div>
+   <div class="field"><label for="country">Pays de résidence</label><input id="country" value="Haïti" required></div>
+   <div class="field full"><label for="cardPurpose">Utilisation prévue</label><select id="cardPurpose" required><option value="">Choisir</option><option>Achats en ligne</option><option>Abonnements numériques</option><option>Paiements internationaux</option><option>Autre</option></select></div>
+   <div class="field full"><label style="display:flex;gap:9px;align-items:flex-start"><input type="checkbox" id="consent" required style="width:auto;min-height:0;margin-top:3px"> J'accepte d'être contacté au sujet de cette demande et comprends qu'elle ne garantit pas l'obtention d'une carte.</label></div>
+   <div class="field full"><button class="primary" type="submit">Envoyer ma demande Meru</button></div>
+  </form><div class="success" id="meruSuccess"></div>
+ </div>
+</section>
+<section class="view" id="account">
+ <div class="form-card"><div class="tag">ESPACE CLIENT</div><h1>Mes demandes</h1><p class="muted">Les demandes enregistrées localement sur ce navigateur apparaîtront ici.</p><div id="orders" class="grid"></div><button class="secondary" id="clearOrders" style="margin-top:15px">Effacer l'historique local</button></div>
+</section>
+</main>
+<footer>AYZENO © 2026 • POWER YOUR PLAY • Prototype HTML — les demandes sont enregistrées localement sur cet appareil.</footer>
+<script>
+const $=id=>document.getElementById(id);
+function show(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+function getOrders(){try{return JSON.parse(localStorage.getItem('ayzenoOrders')||'[]')}catch{return []}}
+function saveOrder(order){const orders=getOrders();orders.unshift({...order,date:new Date().toLocaleString('fr-FR'),status:'Reçue sur cet appareil'});localStorage.setItem('ayzenoOrders',JSON.stringify(orders));}
+$('topupForm').addEventListener('submit',e=>{e.preventDefault();saveOrder({type:'Gaming Top-Up',game:$('game').value,package:$('package').value,player:$('player').value,contact:$('contact').value,note:$('topupNote').value});$('topupSuccess').style.display='block';$('topupSuccess').textContent='Demande enregistrée sur cet appareil. Aucun paiement ni recharge n’a été effectué.';e.target.reset();});
+$('meruForm').addEventListener('submit',e=>{e.preventDefault();saveOrder({type:'Demande de carte Meru',name:$('fullName').value,phone:$('meruPhone').value,email:$('email').value,country:$('country').value,purpose:$('cardPurpose').value});$('meruSuccess').style.display='block';$('meruSuccess').textContent='Demande enregistrée sur cet appareil. Pour le moment, elle n’a pas été transmise à Meru ni à un administrateur.';e.target.reset();$('country').value='Haïti';});
+function renderOrders(){const o=getOrders();$('orders').innerHTML=o.length?o.map(x=>`<article class="card"><span class="chip">${x.type}</span><h3>${x.game||x.name||'Demande'}</h3><p class="muted">${x.package||x.purpose||''}</p><small class="muted">${x.date} • ${x.status}</small></article>`).join(''):'<p class="muted">Aucune demande pour le moment.</p>';}
+document.querySelector('[data-view="account"]').addEventListener('click',renderOrders);
+$('clearOrders').addEventListener('click',()=>{if(confirm('Effacer les demandes enregistrées sur cet appareil ?')){localStorage.removeItem('ayzenoOrders');renderOrders();}});
+</script>
+</body></html>

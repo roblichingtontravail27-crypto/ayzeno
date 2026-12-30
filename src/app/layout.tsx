@@ -1,0 +1,106 @@
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Orbitron } from "next/font/google";
+import "./globals.css";
+import { LanguageProvider } from "../context/LanguageContext";
+import { AuthProvider } from "../context/AuthContext";
+import PwaRegister from "../components/PwaRegister";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const orbitron = Orbitron({
+  variable: "--font-gamer",
+  subsets: ["latin"],
+  weight: ["400", "500", "700", "900"],
+});
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#9333ea",
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://ayzeno.vercel.app"),
+  manifest: "/manifest.webmanifest",
+  title: {
+    default: "AYZENO — Power Your Play | Top-Up Jeux & Carte Meru en Haïti",
+    template: "%s | AYZENO",
+  },
+  description:
+    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, Roblox, Fortnite et obtenir ou recharger votre Carte de Débit Meru avec MonCash.",
+  keywords: [
+    "AYZENO",
+    "Haiti gaming",
+    "Free Fire recharge Haiti",
+    "Diamants Free Fire",
+    "Carte Meru",
+    "MonCash",
+    "Top-up Haïti",
+    "PUBG Mobile",
+    "Call of Duty",
+    "Roblox",
+  ],
+  authors: [{ name: "AYZENO" }],
+  creator: "AYZENO",
+  publisher: "AYZENO",
+  openGraph: {
+    type: "website",
+    locale: "fr_HT",
+    url: "https://ayzeno.vercel.app",
+    title: "AYZENO — Power Your Play | Recharge Tes Jeux Instantanément",
+    description:
+      "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ou recharge ta Carte Meru avec MonCash en Haïti.",
+    siteName: "AYZENO",
+    images: [
+      {
+        url: "/assets/ayzeno-logo.jpg",
+        width: 512,
+        height: 512,
+        alt: "AYZENO Gaming & Carte Meru",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AYZENO | Top-Up Gaming & Carte Meru Haïti",
+    description: "Recharge Free Fire, PUBG, Call of Duty & Carte Meru avec MonCash.",
+    images: ["/assets/ayzeno-logo.jpg"],
+  },
+  icons: {
+    icon: "/assets/icon-192.png",
+    apple: "/assets/icon-192.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="fr" className="scroll-smooth dark">
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} antialiased bg-white dark:bg-[#050505] text-black dark:text-white transition-colors duration-300 selection:bg-purple-500 selection:text-white`}
+      >
+        <LanguageProvider>
+          <AuthProvider>
+            <PwaRegister />
+            {children}
+          </AuthProvider>
+        </LanguageProvider>
+      </body>
+    </html>
+  );
+}
