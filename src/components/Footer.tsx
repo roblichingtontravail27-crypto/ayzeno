@@ -146,15 +146,15 @@ export default function Footer() {
           <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
             © {currentYear} AYZENO — POWER YOUR PLAY. {t("TOUS DROITS RÉSERVÉS.", "TOUT DWA REZÈVE.")}
           </p>
-          <div className="flex items-center gap-2 opacity-70">
-            <span className="text-[10px] font-black border border-gray-300 dark:border-white/20 px-2 py-1 rounded tracking-tighter">
-              MONCASH
+          <div className="flex items-center gap-2 opacity-80">
+            <span className="text-[10px] font-black border border-emerald-500/40 text-emerald-500 px-2 py-1 rounded tracking-tighter">
+              KOBARA
             </span>
             <span className="text-[10px] font-black border border-gray-300 dark:border-white/20 px-2 py-1 rounded tracking-tighter">
-              MERU VISA
+              MONCASH (MC)
             </span>
             <span className="text-[10px] font-black border border-gray-300 dark:border-white/20 px-2 py-1 rounded tracking-tighter">
-              NATCASH
+              NATCASH (NC)
             </span>
           </div>
         </div>

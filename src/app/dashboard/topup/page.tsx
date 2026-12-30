@@ -10,14 +10,12 @@ import {
   AlertCircle,
   Loader2,
   Wallet,
-  Smartphone,
-  ShieldCheck,
   Sparkles,
   Copy,
-  CreditCard,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
+import KobaraPaymentSelector, { type KobaraDirectMethod } from "@/components/KobaraPaymentSelector";
 import {
   AYZENO_GAMES,
   findGameByNameOrSlug,
@@ -34,7 +32,7 @@ interface DetectedPlayer {
   source?: string;
 }
 
-type PaymentOption = "kobara" | "moncash" | "natcash" | "manuel" | "wallet";
+type PaymentOption = KobaraDirectMethod | "wallet";
 
 function makeRef(prefix: string) {
   return `AYZ-${prefix}-${Date.now().toString(36).toUpperCase().slice(-6)}`;
@@ -58,7 +56,7 @@ function TopupContent() {
 
   const [phone, setPhone] = useState(profile?.phone || "");
   const [notes, setNotes] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentOption>("kobara");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentOption>("moncash");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -91,7 +89,7 @@ function TopupContent() {
     if (isResellerFreeFire) {
       setPaymentMethod("wallet");
     } else if (paymentMethod === "wallet") {
-      setPaymentMethod("kobara");
+      setPaymentMethod("moncash");
     }
   }, [isResellerFreeFire, paymentMethod]);
 
@@ -227,39 +225,28 @@ function TopupContent() {
 
       if (insertErr) throw insertErr;
 
-      // 3) Si paiement en ligne via Kobara (kobara / moncash / natcash)
-      if (paymentMethod === "kobara" || paymentMethod === "moncash" || paymentMethod === "natcash") {
-        const kbRes = await fetch("/api/kobara/create-payment", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            reference,
-            packId: selectedPack.id,
-            amountGds: activePriceGds,
-            provider: paymentMethod,
-            customerName: profile?.full_name || user?.email?.split("@")[0] || "Client AYZENO",
-            customerEmail: profile?.email || user?.email || undefined,
-            customerPhone: phone.trim(),
-          }),
-        });
-        const kbData = await kbRes.json().catch(() => null);
-        if (kbRes.ok && kbData?.checkoutUrl) {
-          window.location.href = kbData.checkoutUrl;
-          return;
-        }
-        setSuccessOrder({
+      // 3) Paiement client 100 % Kobara (MonCash ou NatCash -> directement sur Kobara)
+      const kbRes = await fetch("/api/kobara/create-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           reference,
-          message: `Commande ${selectedGame.name} (${selectedPack.title}) enregistrée avec succès !`,
-          notice:
-            kbData?.message ||
-            "L'équipe AYZENO va te contacter rapidement sur WhatsApp pour finaliser le paiement.",
-        });
-      } else {
-        setSuccessOrder({
-          reference,
-          message: `Commande ${selectedGame.name} (${selectedPack.title}) enregistrée ! Notre équipe te contacte sur WhatsApp.`,
-        });
+          packId: selectedPack.id,
+          amountGds: activePriceGds,
+          provider: paymentMethod === "natcash" ? "natcash" : "moncash",
+          customerName: profile?.full_name || user?.email?.split("@")[0] || "Client AYZENO",
+          customerEmail: profile?.email || user?.email || undefined,
+          customerPhone: phone.trim(),
+        }),
+      });
+      const kbData = await kbRes.json().catch(() => null);
+      if (kbRes.ok && kbData?.checkoutUrl) {
+        window.location.href = kbData.checkoutUrl;
+        return;
       }
+      throw new Error(
+        kbData?.error || kbData?.message || "Impossible d'ouvrir le paiement Kobara pour le moment."
+      );
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors de l'envoi de la commande.");
     } finally {
@@ -466,8 +453,8 @@ function TopupContent() {
                 3
               </span>
               <div>
-                <h2 className="font-black text-sm uppercase tracking-wider">Contact &amp; Paiement</h2>
-                <p className="text-xs text-gray-500">Paiement sécurisé via Kobara (MonCash, NatCash, Carte, PayPal).</p>
+                <h2 className="font-black text-sm uppercase tracking-wider">Contact &amp; Paiement Kobara</h2>
+                <p className="text-xs text-gray-500">Paiement client exclusif via Kobara (MonCash ou NatCash).</p>
               </div>
             </div>
 
@@ -521,68 +508,10 @@ function TopupContent() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("kobara")}
-                  className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-                    paymentMethod === "kobara"
-                      ? "bg-blue-600/15 border-blue-500 ring-2 ring-blue-500/25"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <CreditCard className="text-blue-500 shrink-0" size={22} />
-                  <div>
-                    <p className="font-black text-sm">Kobara (Recommandé)</p>
-                    <p className="text-[11px] text-gray-500">MonCash, NatCash, Carte &amp; PayPal</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("moncash")}
-                  className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-                    paymentMethod === "moncash"
-                      ? "bg-red-500/10 border-red-500 ring-2 ring-red-500/20"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <Smartphone className="text-red-500 shrink-0" size={22} />
-                  <div>
-                    <p className="font-black text-sm">MonCash (Kobara)</p>
-                    <p className="text-[11px] text-gray-500">Parcours direct Digicel MonCash</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("natcash")}
-                  className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-                    paymentMethod === "natcash"
-                      ? "bg-blue-500/10 border-blue-500 ring-2 ring-blue-500/20"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <Smartphone className="text-blue-500 shrink-0" size={22} />
-                  <div>
-                    <p className="font-black text-sm">NatCash (Kobara)</p>
-                    <p className="text-[11px] text-gray-500">Parcours direct Natcom NatCash</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("manuel")}
-                  className={`p-4 rounded-2xl border text-left flex items-center gap-3 transition-all ${
-                    paymentMethod === "manuel"
-                      ? "bg-cyan-500/10 border-cyan-500 ring-2 ring-cyan-500/20"
-                      : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-                  }`}
-                >
-                  <ShieldCheck className="text-cyan-500 shrink-0" size={22} />
-                  <div>
-                    <p className="font-black text-sm">Validation WhatsApp</p>
-                    <p className="text-[11px] text-gray-500">Confirmation directe avec AYZENO</p>
-                  </div>
-                </button>
-              </div>
+              <KobaraPaymentSelector
+                value={paymentMethod === "natcash" ? "natcash" : "moncash"}
+                onChange={(m) => setPaymentMethod(m)}
+              />
             )}
           </div>
         </div>
@@ -618,7 +547,11 @@ function TopupContent() {
               <div className="flex justify-between">
                 <span className="text-gray-500">Paiement</span>
                 <span className="font-bold uppercase">
-                  {isResellerFreeFire ? "Portefeuille AYZENO" : paymentMethod}
+                  {isResellerFreeFire
+                    ? "Portefeuille AYZENO"
+                    : paymentMethod === "natcash"
+                    ? "Kobara • NatCash (NC)"
+                    : "Kobara • MonCash (MC)"}
                 </span>
               </div>
               <div className="flex justify-between pt-3 border-t border-gray-100 dark:border-white/10 text-lg font-black">
@@ -663,10 +596,8 @@ function TopupContent() {
                 <Loader2 className="animate-spin" size={18} />
               ) : isResellerFreeFire ? (
                 `Payer ${formatGds(activePriceGds)} (Portefeuille)`
-              ) : paymentMethod === "manuel" ? (
-                `Commander • ${formatGds(activePriceGds)}`
               ) : (
-                `Payer via Kobara • ${formatGds(activePriceGds)}`
+                `Payer via Kobara (${paymentMethod === "natcash" ? "NatCash" : "MonCash"}) • ${formatGds(activePriceGds)}`
               )}
             </button>
           </div>

@@ -390,7 +390,7 @@ export default function AdminPage() {
                     <p className="text-xs text-gray-500">{r.email}</p>
                     {r.wallet_number && (
                       <p className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 mt-1">
-                        N° Privé : {r.wallet_number}
+                        ID Unique : {r.wallet_number}
                       </p>
                     )}
                     <p className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-1">

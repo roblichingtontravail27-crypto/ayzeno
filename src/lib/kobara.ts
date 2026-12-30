@@ -7,11 +7,9 @@ import { Kobara } from "kobara";
 import crypto from "crypto";
 
 export const ALLOWED_KOBARA_PROVIDERS = [
-  "kobara",
   "moncash",
   "natcash",
-  "paypal",
-  "card",
+  "kobara",
 ] as const;
 
 export type KobaraProvider = (typeof ALLOWED_KOBARA_PROVIDERS)[number];
@@ -43,12 +41,11 @@ export function getKobaraClient(cfg: KobaraConfig) {
 }
 
 export function sanitizeKobaraProvider(raw?: string | null): KobaraProvider {
-  const val = String(raw || "kobara").trim().toLowerCase();
-  if (val === "carte") return "card";
+  const val = String(raw || "moncash").trim().toLowerCase();
   if ((ALLOWED_KOBARA_PROVIDERS as readonly string[]).includes(val)) {
     return val as KobaraProvider;
   }
-  return "kobara";
+  return "moncash";
 }
 
 export function sanitizeHaitiPhone(raw?: string | null): string | undefined {

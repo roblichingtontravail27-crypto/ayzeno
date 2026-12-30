@@ -19,6 +19,7 @@ import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { formatGds } from "@/lib/catalog";
 import ResellerWalletCard from "@/components/ResellerWalletCard";
+import KobaraPaymentSelector, { type KobaraDirectMethod } from "@/components/KobaraPaymentSelector";
 
 interface WalletTx {
   id: string;
@@ -36,7 +37,7 @@ export default function WalletPage() {
   const [txs, setTxs] = useState<WalletTx[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
   const [topupAmount, setTopupAmount] = useState("1000");
-  const [provider, setProvider] = useState<"kobara" | "moncash" | "natcash">("kobara");
+  const [provider, setProvider] = useState<KobaraDirectMethod>("moncash");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -176,26 +177,11 @@ export default function WalletPage() {
           className="bg-white dark:bg-[#111] border border-gray-200 dark:border-white/10 rounded-3xl p-6 md:p-8 shadow-xl space-y-4"
         >
           <h3 className="font-black text-base uppercase font-[var(--font-gamer)]">
-            Recharger via Kobara (MonCash / NatCash)
+            Recharger mon Portefeuille via Kobara
           </h3>
           <p className="text-xs text-gray-500">Montant minimum : 500 GDS • Crédit automatique après paiement.</p>
 
-          <div className="flex gap-2">
-            {(["kobara", "moncash", "natcash"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setProvider(p)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase border ${
-                  provider === p
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10"
-                }`}
-              >
-                {p === "kobara" ? "Kobara (Tous)" : p === "moncash" ? "MonCash" : "NatCash"}
-              </button>
-            ))}
-          </div>
+          <KobaraPaymentSelector value={provider} onChange={setProvider} />
 
           {feedback && (
             <div
@@ -243,10 +229,10 @@ export default function WalletPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-60 shadow-lg"
           >
             {submitting ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
-            Recharger via Kobara
+            Recharger via Kobara ({provider === "natcash" ? "NatCash" : "MonCash"})
           </button>
         </form>
       </div>

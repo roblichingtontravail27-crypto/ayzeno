@@ -14,12 +14,19 @@ interface ResellerWalletCardProps {
 }
 
 function maskWalletNumber(raw: string | null): string {
-  const clean = (raw || "4920 0000 0000 0000").trim();
-  const parts = clean.split(/\s+/);
-  if (parts.length === 4) {
-    return `${parts[0]}  ••••  ••••  ${parts[3]}`;
+  const clean = (raw || "AZ0000").trim().toUpperCase();
+  if (/^[A-Z]{2}[0-9]{4}$/.test(clean)) {
+    return `${clean.slice(0, 2)}  ••••`;
   }
-  return "4920  ••••  ••••  ••••";
+  return "••  ••••";
+}
+
+function formatVisibleWalletId(raw: string | null): string {
+  const clean = (raw || "AZ0000").trim().toUpperCase();
+  if (/^[A-Z]{2}[0-9]{4}$/.test(clean)) {
+    return `${clean.slice(0, 2)}  ${clean.slice(2)}`;
+  }
+  return clean;
 }
 
 export default function ResellerWalletCard({
@@ -33,7 +40,7 @@ export default function ResellerWalletCard({
   const [copied, setCopied] = useState(false);
 
   const displayNumber = revealed
-    ? (walletNumber || "4920 0000 0000 0000").replace(/\s+/g, "  ")
+    ? formatVisibleWalletId(walletNumber)
     : maskWalletNumber(walletNumber);
 
   const handleCopy = () => {
@@ -129,16 +136,16 @@ export default function ResellerWalletCard({
                 type="button"
                 onClick={() => setRevealed((v) => !v)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 hover:bg-black/70 border border-white/20 text-[10px] font-bold text-white backdrop-blur-sm transition-colors"
-                title={revealed ? "Masquer le numéro privé" : "Afficher le numéro privé"}
+                title={revealed ? "Masquer l'ID privé" : "Afficher l'ID privé"}
               >
                 {revealed ? <EyeOff size={12} /> : <Eye size={12} />}
-                <span className="hidden sm:inline">{revealed ? "Masquer" : "Voir N°"}</span>
+                <span className="hidden sm:inline">{revealed ? "Masquer" : "Voir ID"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleCopy}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/85 hover:bg-emerald-500 text-[10px] font-black text-white shadow transition-colors"
-                title="Copier mon numéro privé"
+                title="Copier mon ID privé"
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
                 <span className="hidden sm:inline">{copied ? "Copié" : "Copier"}</span>
@@ -147,9 +154,14 @@ export default function ResellerWalletCard({
             </div>
           </div>
 
-          {/* NUMÉRO PRIVÉ 16 CHIFFRES */}
-          <div className="font-mono text-base sm:text-xl md:text-2xl font-black tracking-[0.14em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
-            {displayNumber}
+          {/* ID UNIQUE PRIVÉ REVENDEUR (2 LETTRES MAJUSCULES + 4 CHIFFRES) */}
+          <div>
+            <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-300/90 mb-0.5">
+              ID PRIVÉ REVENDEUR
+            </p>
+            <div className="font-mono text-xl sm:text-2xl md:text-3xl font-black tracking-[0.22em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+              {displayNumber}
+            </div>
           </div>
         </div>
 

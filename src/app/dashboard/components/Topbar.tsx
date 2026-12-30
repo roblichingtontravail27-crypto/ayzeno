@@ -142,7 +142,7 @@ export default function Topbar({ toggleSidebar }: { toggleSidebar?: () => void }
                         Paiement Kobara en ligne
                       </p>
                       <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5">
-                        MonCash, NatCash, PayPal &amp; Carte disponibles avec validation automatique.
+                        Paiement direct MonCash (MC) &amp; NatCash (NC) vers Kobara avec validation automatique.
                       </p>
                     </div>
                   </div>

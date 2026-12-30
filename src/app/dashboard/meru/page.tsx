@@ -3,9 +3,10 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { CreditCard, CheckCircle2, AlertCircle, Loader2, Smartphone, ShieldCheck } from "lucide-react";
+import { CreditCard, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
+import KobaraPaymentSelector, { type KobaraDirectMethod } from "@/components/KobaraPaymentSelector";
 import {
   formatGds,
   MERU_BASE_RATE_GDS,
@@ -15,7 +16,7 @@ import {
   MERU_MIN_USD,
 } from "@/lib/catalog";
 
-type MeruPayMethod = "kobara" | "moncash" | "natcash" | "manuel";
+type MeruPayMethod = KobaraDirectMethod;
 
 function makeMeruRef() {
   return `AYZ-MRU-${Date.now().toString(36).toUpperCase().slice(-6)}`;
@@ -34,7 +35,7 @@ function MeruContent() {
   const [email, setEmail] = useState(profile?.email || "");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [city, setCity] = useState("");
-  const [createPayMethod, setCreatePayMethod] = useState<MeruPayMethod>("kobara");
+  const [createPayMethod, setCreatePayMethod] = useState<MeruPayMethod>("moncash");
 
   // Onglet Recharge (Min 4 USD, 1 USD = 139.5 GDS, 23% frais Meru)
   const [meruAccount, setMeruAccount] = useState("");
@@ -43,7 +44,7 @@ function MeruContent() {
     String(Math.ceil(5 * MERU_BASE_RATE_GDS * (1 + MERU_FEE_PERCENT)))
   );
   const [rechargePhone, setRechargePhone] = useState(profile?.phone || "");
-  const [rechargePayMethod, setRechargePayMethod] = useState<MeruPayMethod>("kobara");
+  const [rechargePayMethod, setRechargePayMethod] = useState<MeruPayMethod>("moncash");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -160,23 +161,17 @@ function MeruContent() {
 
       if (error) throw error;
 
-      if (createPayMethod !== "manuel") {
-        const kb = await triggerKobaraCheckout({
-          reference,
-          packId: "meru-create",
-          amountGds: MERU_CREATE_FEE_GDS,
-          provider: createPayMethod,
-          customerName: fullName.trim(),
-          customerEmail: email.trim(),
-          customerPhone: phone.trim(),
-        });
-        if (kb.redirected) return;
-        setSuccessMsg(`Demande de création Carte Meru enregistrée (${reference}) — ${kb.message}`);
-      } else {
-        setSuccessMsg(
-          `Demande de création Carte Meru enregistrée (${reference}) ! Frais de service : ${formatGds(MERU_CREATE_FEE_GDS)}.`
-        );
-      }
+      const kb = await triggerKobaraCheckout({
+        reference,
+        packId: "meru-create",
+        amountGds: MERU_CREATE_FEE_GDS,
+        provider: createPayMethod,
+        customerName: fullName.trim(),
+        customerEmail: email.trim(),
+        customerPhone: phone.trim(),
+      });
+      if (kb.redirected) return;
+      throw new Error(kb.message || "Impossible d'ouvrir le paiement Kobara pour le moment.");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Impossible d'envoyer la demande.");
     } finally {
@@ -227,25 +222,17 @@ function MeruContent() {
 
       if (error) throw error;
 
-      if (rechargePayMethod !== "manuel") {
-        const kb = await triggerKobaraCheckout({
-          reference,
-          packId: "meru-recharge",
-          amountGds: totalGds,
-          provider: rechargePayMethod,
-          customerName,
-          customerEmail: profile?.email || user?.email || undefined,
-          customerPhone: rechargePhone.trim(),
-        });
-        if (kb.redirected) return;
-        setSuccessMsg(
-          `Recharge Meru (${parsedUsd.toFixed(2)} USD / ${formatGds(totalGds)}) enregistrée (${reference}) — ${kb.message}`
-        );
-      } else {
-        setSuccessMsg(
-          `Recharge Meru (${parsedUsd.toFixed(2)} USD / ${formatGds(totalGds)}) enregistrée (${reference}) !`
-        );
-      }
+      const kb = await triggerKobaraCheckout({
+        reference,
+        packId: "meru-recharge",
+        amountGds: totalGds,
+        provider: rechargePayMethod,
+        customerName,
+        customerEmail: profile?.email || user?.email || undefined,
+        customerPhone: rechargePhone.trim(),
+      });
+      if (kb.redirected) return;
+      throw new Error(kb.message || "Impossible d'ouvrir le paiement Kobara pour le moment.");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors de la recharge Meru.");
     } finally {
@@ -256,58 +243,7 @@ function MeruContent() {
   const renderPaymentOptions = (
     value: MeruPayMethod,
     onChange: (m: MeruPayMethod) => void
-  ) => (
-    <div className="grid grid-cols-2 gap-3">
-      <button
-        type="button"
-        onClick={() => onChange("kobara")}
-        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-          value === "kobara"
-            ? "bg-blue-600/15 border-blue-500"
-            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-        }`}
-      >
-        <CreditCard className="text-blue-500 shrink-0" size={18} />
-        <span className="text-xs font-black">Kobara (Tous)</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("moncash")}
-        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-          value === "moncash"
-            ? "bg-red-500/10 border-red-500"
-            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-        }`}
-      >
-        <Smartphone className="text-red-500 shrink-0" size={18} />
-        <span className="text-xs font-black">MonCash</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("natcash")}
-        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-          value === "natcash"
-            ? "bg-blue-500/10 border-blue-500"
-            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-        }`}
-      >
-        <Smartphone className="text-blue-500 shrink-0" size={18} />
-        <span className="text-xs font-black">NatCash</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("manuel")}
-        className={`p-3.5 rounded-xl border text-left flex items-center gap-2.5 ${
-          value === "manuel"
-            ? "bg-cyan-500/10 border-cyan-500"
-            : "bg-gray-50 dark:bg-black/30 border-gray-200 dark:border-white/10"
-        }`}
-      >
-        <ShieldCheck className="text-cyan-500 shrink-0" size={18} />
-        <span className="text-xs font-black">WhatsApp</span>
-      </button>
-    </div>
-  );
+  ) => <KobaraPaymentSelector value={value} onChange={onChange} />;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
@@ -445,10 +381,8 @@ function MeruContent() {
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
-                ) : createPayMethod === "manuel" ? (
-                  `Demander ma carte Meru • ${formatGds(MERU_CREATE_FEE_GDS)}`
                 ) : (
-                  `Payer via Kobara • ${formatGds(MERU_CREATE_FEE_GDS)}`
+                  `Payer via Kobara (${createPayMethod === "natcash" ? "NatCash" : "MonCash"}) • ${formatGds(MERU_CREATE_FEE_GDS)}`
                 )}
               </button>
             </form>
@@ -557,10 +491,8 @@ function MeruContent() {
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={18} />
-                ) : rechargePayMethod === "manuel" ? (
-                  `Recharger Meru • ${totalGds > 0 ? formatGds(totalGds) : "—"}`
                 ) : (
-                  `Payer via Kobara • ${totalGds > 0 ? formatGds(totalGds) : "—"}`
+                  `Payer via Kobara (${rechargePayMethod === "natcash" ? "NatCash" : "MonCash"}) • ${totalGds > 0 ? formatGds(totalGds) : "—"}`
                 )}
               </button>
             </form>
@@ -581,7 +513,7 @@ function MeruContent() {
               Carte de Débit VISA Meru
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Paiement sécurisé via Kobara (MonCash, NatCash, Carte, PayPal) et recharges rapides en Gourdes.
+              Paiement sécurisé via Kobara (MonCash &amp; NatCash) et recharges rapides en Gourdes.
             </p>
           </div>
         </div>

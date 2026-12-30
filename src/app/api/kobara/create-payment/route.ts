@@ -16,7 +16,7 @@ export async function GET() {
     ok: true,
     configured: cfg.configured,
     webhookConfigured: cfg.webhookConfigured,
-    providers: ["kobara", "moncash", "natcash", "paypal"],
+    providers: ["moncash", "natcash"],
   });
 }
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const cfg = getKobaraConfig();
   let outcome = "error";
   let service = "unknown";
-  let provider: KobaraProvider = "kobara";
+  let provider: KobaraProvider = "moncash";
 
   try {
     const body = await request.json().catch(() => null);
