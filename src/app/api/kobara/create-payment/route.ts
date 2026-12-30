@@ -5,6 +5,7 @@ import {
   getKobaraConfig,
   sanitizeHaitiPhone,
   sanitizeKobaraProvider,
+  type KobaraProvider,
 } from "@/lib/kobara";
 
 const REF_REGEX = /^AYZ-(?:TOP|MRU|WLT)-[A-Z0-9]{4,16}$/;
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   const cfg = getKobaraConfig();
   let outcome = "error";
   let service = "unknown";
-  let provider = "kobara";
+  let provider: KobaraProvider = "kobara";
 
   try {
     const body = await request.json().catch(() => null);
