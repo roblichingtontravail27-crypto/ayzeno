@@ -344,8 +344,37 @@ export function resolveTopixProduct(
     return null;
   }
 
-  // PUBG Mobile (code officiel Topix : pubgm)
+  // PUBG Mobile (code officiel Topix : pubgm — UC + Offres spéciales)
   if (normGame.includes("pubg") || normPack.startsWith("pubg-")) {
+    const pubgSpecialMap: Record<string, string> = {
+      "pubg-60": "60",
+      "pubg-325": "325",
+      "pubg-660": "660",
+      "pubg-1800": "1800",
+      "pubg-3850": "3850",
+      "pubg-prime-1w": "Prime (1 Week)",
+      "pubg-weekly-1": "Weekly Deal Pack 1",
+      "pubg-prime-1m": "Prime (1 Month)",
+      "pubg-prime-plus-1m": "Prime Plus (1 Month)",
+      "pubg-weekly-2": "Weekly Deal Pack 2",
+      "pubg-prime-6m": "Prime (6 Months)",
+      "pubg-ep-50": "Elite Pass LV1-50",
+      "pubg-ep-100": "Elite Pass LV1-100",
+      "pubg-ep-plus-100": "Elite Pass Plus LV1-100",
+      "pubg-first-purchase": "First Purchase Pack",
+      "pubg-weekly-mythic": "Weekly Mythic Emblem Value Pack",
+      "pubg-mythic-emblem": "Mythic Emblem Pack",
+    };
+    if (normPack && pubgSpecialMap[normPack]) {
+      return { game: "pubgm", denom: pubgSpecialMap[normPack] };
+    }
+    const rawPkg = String(packageLabel || "");
+    const knownTitles = Object.values(pubgSpecialMap).filter((v) => !/^\d+$/.test(v));
+    for (const title of knownTitles) {
+      if (rawPkg.toLowerCase().includes(title.toLowerCase())) {
+        return { game: "pubgm", denom: title };
+      }
+    }
     const m = normPack.match(/^pubg-(\d+)$/) || normPkg.match(/^(\d+)uc/);
     if (m) return { game: "pubgm", denom: m[1] };
   }

@@ -81,6 +81,28 @@ export const FREE_FIRE_PACKS: GamePack[] = [
   },
 ];
 
+export const PUBG_PACKS: GamePack[] = [
+  // Quantité UC
+  { id: "pubg-60", title: "60 UC", breakdown: "Pack Standard", priceGds: 149, resellerPriceGds: 142, isPopular: true, badge: "Populaire" },
+  { id: "pubg-325", title: "325 UC", breakdown: "300 + 25 bonus", priceGds: 740, resellerPriceGds: 703 },
+  { id: "pubg-660", title: "660 UC", breakdown: "Royale Pass Ready", priceGds: 1490, resellerPriceGds: 1416, isPopular: true, badge: "Populaire" },
+  { id: "pubg-1800", title: "1 800 UC", breakdown: "1 500 + 300 bonus", priceGds: 3590, resellerPriceGds: 3411 },
+  { id: "pubg-3850", title: "3 850 UC", breakdown: "Pack Pro UC", priceGds: 7490, resellerPriceGds: 7116 },
+  // Offres spéciales
+  { id: "pubg-prime-1w", title: "Prime (1 Week)", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 94, resellerPriceGds: 89 },
+  { id: "pubg-weekly-1", title: "Weekly Deal Pack 1", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 145, resellerPriceGds: 138 },
+  { id: "pubg-prime-1m", title: "Prime (1 Month)", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 145, resellerPriceGds: 138 },
+  { id: "pubg-prime-plus-1m", title: "Prime Plus (1 Month)", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 1340, resellerPriceGds: 1273 },
+  { id: "pubg-weekly-2", title: "Weekly Deal Pack 2", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 445, resellerPriceGds: 423 },
+  { id: "pubg-prime-6m", title: "Prime (6 Months)", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 890, resellerPriceGds: 846 },
+  { id: "pubg-ep-50", title: "Elite Pass LV1-50", breakdown: "Pass de combat", badge: "Pass", priceGds: 890, resellerPriceGds: 846 },
+  { id: "pubg-ep-100", title: "Elite Pass LV1-100", breakdown: "Pass complet", badge: "Pass", priceGds: 1640, resellerPriceGds: 1558 },
+  { id: "pubg-ep-plus-100", title: "Elite Pass Plus LV1-100", breakdown: "Pass Plus complet", badge: "Pass Plus", priceGds: 4490, resellerPriceGds: 4266 },
+  { id: "pubg-first-purchase", title: "First Purchase Pack", breakdown: "Premier achat seul. • compte éligible", badge: "Offre spéciale", priceGds: 145, resellerPriceGds: 138 },
+  { id: "pubg-weekly-mythic", title: "Weekly Mythic Emblem Value Pack", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 445, resellerPriceGds: 423 },
+  { id: "pubg-mythic-emblem", title: "Mythic Emblem Pack", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 740, resellerPriceGds: 703 },
+];
+
 export const ROBLOX_PACKS: GamePack[] = Array.from({ length: 50 }, (_, idx) => {
   const robux = (idx + 1) * 100; // 100 à 5 000 Robux par pas de 100
   const refPrice = Math.round(robux * 1.5); // Tarif référence (100 = 150 G ... 5000 = 7 500 G)
@@ -116,18 +138,13 @@ export const AYZENO_GAMES: GameItem[] = [
     slug: "pubg-mobile",
     name: "PUBG Mobile",
     category: "games",
-    currencyLabel: "UC",
+    currencyLabel: "UC & Pass",
     image: "/logo/mobile.webp",
     banner: "/images/pubgmobile.jpg",
     popular: true,
     uidLabel: "ID Joueur PUBG Mobile",
     uidPlaceholder: "Ex. 5123456789",
-    packs: [
-      { id: "pubg-60", title: "60 UC", breakdown: "Pack Standard", priceGds: 165, resellerPriceGds: 155, isPopular: true, badge: "Populaire" },
-      { id: "pubg-325", title: "325 UC", breakdown: "300 + 25 bonus", priceGds: 790, resellerPriceGds: 740 },
-      { id: "pubg-660", title: "660 UC", breakdown: "Royale Pass Ready", priceGds: 1550, resellerPriceGds: 1460 },
-      { id: "pubg-1800", title: "1 800 UC", breakdown: "1 500 + 300 bonus", priceGds: 3850, resellerPriceGds: 3650 },
-    ],
+    packs: PUBG_PACKS,
   },
   {
     slug: "call-of-duty",
