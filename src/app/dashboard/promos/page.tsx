@@ -171,7 +171,7 @@ export default function ResellerPromosPage() {
                       </>
                     ) : (
                       <>
-                        <ImageIcon size={11} /> Photo • {promo.duration_seconds}s
+                        <ImageIcon size={11} /> Photo • 2.5s
                       </>
                     )}
                   </span>
@@ -220,3 +220,4 @@ export default function ResellerPromosPage() {
     </div>
   );
 }
+

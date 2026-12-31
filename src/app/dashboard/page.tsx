@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/utils/supabase/client";
 import {
   ArrowUpRight,
-  Wallet,
   CreditCard,
   Gamepad2,
   Plus,
@@ -17,21 +14,10 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AYZENO_GAMES, formatGds, MERU_CREATE_FEE_GDS } from "@/lib/catalog";
 import ResellerWalletCard from "@/components/ResellerWalletCard";
+import DashboardPromoQuadrant from "@/components/DashboardPromoQuadrant";
 
 export default function DashboardPage() {
   const { user, profile, isAdmin, isReseller, hasWallet, walletBalanceGds, walletNumber } = useAuth();
-  const [orderCount, setOrderCount] = useState<number>(0);
-
-  useEffect(() => {
-    if (!user) return;
-    supabase
-      .from("ayzeno_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .then(({ count }) => {
-        if (typeof count === "number") setOrderCount(count);
-      });
-  }, [user]);
 
   const displayName =
     profile?.full_name ||
@@ -88,7 +74,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* CARTE PORTEFEUILLE (STRICTEMENT REVENDEUR) OU RÉSUMÉ COMMANDES */}
+          {/* CARTE PORTEFEUILLE (STRICTEMENT REVENDEUR) OU QUADRANT PROMOTIONS */}
           {hasWallet ? (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -118,23 +104,7 @@ export default function DashboardPage() {
               </div>
             </motion.div>
           ) : (
-            <div className="w-full lg:w-80 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md p-6 text-white space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-widest text-gray-400">
-                  Mes Commandes
-                </span>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-blue-600/30 text-blue-200">
-                  {isAdmin ? "Admin" : "Client"}
-                </span>
-              </div>
-              <p className="text-4xl font-black font-[var(--font-gamer)]">{orderCount}</p>
-              <Link
-                href="/dashboard/orders"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-400 hover:underline uppercase tracking-wider"
-              >
-                Voir mon historique <ArrowUpRight size={14} />
-              </Link>
-            </div>
+            <DashboardPromoQuadrant />
           )}
         </div>
       </div>

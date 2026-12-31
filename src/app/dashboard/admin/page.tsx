@@ -1182,16 +1182,22 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                    Durée (secondes)
+                    {promoType === "image" ? "Durée photo (fixe)" : "Durée vidéo (sec.)"}
                   </label>
-                  <input
-                    type="number"
-                    min={3}
-                    max={60}
-                    value={promoDuration}
-                    onChange={(e) => setPromoDuration(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-sm font-black"
-                  />
+                  {promoType === "image" ? (
+                    <div className="w-full bg-emerald-500/10 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 rounded-xl px-3 py-2.5 text-sm font-black">
+                      2,5 s (auto)
+                    </div>
+                  ) : (
+                    <input
+                      type="number"
+                      min={3}
+                      max={60}
+                      value={promoDuration}
+                      onChange={(e) => setPromoDuration(e.target.value)}
+                      className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-sm font-black"
+                    />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
@@ -1256,7 +1262,7 @@ export default function AdminPage() {
                           />
                         )}
                         <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-black text-emerald-400 uppercase">
-                          {p.media_type === "video" ? "Vidéo" : "Photo"} • {p.duration_seconds}s
+                          {p.media_type === "video" ? `Vidéo • ${p.duration_seconds}s` : "Photo • 2.5s"}
                         </span>
                       </div>
 

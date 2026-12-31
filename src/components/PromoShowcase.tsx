@@ -26,12 +26,24 @@ export interface PromoItem {
   duration_seconds: number;
 }
 
+const PHOTO_DURATION_MS = 2500; // 2.5 secondes exactes pour toute photo
+
+function getPromoDurationMs(promo: PromoItem): number {
+  if (promo.media_type === "image") return PHOTO_DURATION_MS;
+  return Math.max(3, Number(promo.duration_seconds || 15)) * 1000;
+}
+
+function formatRemaining(ms: number, isImage: boolean): string {
+  if (isImage) return `${Math.max(0.1, ms / 1000).toFixed(1)}s`;
+  return `${Math.max(1, Math.ceil(ms / 1000))}s`;
+}
+
 export default function PromoShowcase() {
   const { isReseller, isAdmin, session } = useAuth();
   const canDownloadPromo = isReseller || isAdmin;
   const [promos, setPromos] = useState<PromoItem[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(15);
+  const [remainingMs, setRemainingMs] = useState(PHOTO_DURATION_MS);
   const [muted, setMuted] = useState(true);
   const [showQuadrant, setShowQuadrant] = useState(false);
   const [quadrantDismissed, setQuadrantDismissed] = useState(false);
@@ -44,9 +56,9 @@ export default function PromoShowcase() {
       .then((r) => r.json())
       .then((data) => {
         if (active && data?.ok && Array.isArray(data.promotions) && data.promotions.length > 0) {
-          setPromos(data.promotions as PromoItem[]);
-          const firstDur = Number(data.promotions[0]?.duration_seconds || 15);
-          setSecondsLeft(firstDur);
+          const list = data.promotions as PromoItem[];
+          setPromos(list);
+          setRemainingMs(getPromoDurationMs(list[0]));
         }
       })
       .catch(() => {});
@@ -55,26 +67,26 @@ export default function PromoShowcase() {
     };
   }, []);
 
-  // Rotation automatique toutes les N secondes (15 s par défaut)
+  // Rotation automatique : 2.5 s exactes pour toute photo, N secondes (14-15 s) pour les vidéos
   const current = promos[currentIdx] || null;
-  const totalDuration = Math.max(3, Number(current?.duration_seconds || 15));
+  const totalMs = current ? getPromoDurationMs(current) : PHOTO_DURATION_MS;
 
   useEffect(() => {
     if (!current) return;
-    setSecondsLeft(totalDuration);
+    setRemainingMs(totalMs);
     const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
+      setRemainingMs((prev) => {
+        if (prev <= 100) {
           if (promos.length > 1) {
             setCurrentIdx((idx) => (idx + 1) % promos.length);
           }
-          return totalDuration;
+          return totalMs;
         }
-        return prev - 1;
+        return prev - 100;
       });
-    }, 1000);
+    }, 100);
     return () => clearInterval(interval);
-  }, [current, promos.length, totalDuration]);
+  }, [current, promos.length, totalMs]);
 
   // Faire apparaître le petit quadrant publicitaire après 4 s ou dès qu'on scrolle sous la bannière
   useEffect(() => {
@@ -98,7 +110,8 @@ export default function PromoShowcase() {
 
   if (!current) return null;
 
-  const progressPct = Math.min(100, Math.max(0, ((totalDuration - secondsLeft) / totalDuration) * 100));
+  const progressPct = Math.min(100, Math.max(0, ((totalMs - remainingMs) / totalMs) * 100));
+  const timeBadge = formatRemaining(remainingMs, current.media_type === "image");
 
   const goPrev = () => {
     setCurrentIdx((idx) => (idx - 1 + promos.length) % promos.length);
@@ -149,10 +162,10 @@ export default function PromoShowcase() {
       {/* 1) SECTION PUBLICITÉ SUR LA PAGE D'ACCUEIL */}
       <section ref={bannerRef} id="publicites" className="relative z-10 pt-8 pb-4 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto bg-[#050811] text-white border border-emerald-500/30 rounded-3xl overflow-hidden shadow-2xl">
-          {/* Barre de progression 15 s */}
+          {/* Barre de progression fluide */}
           <div className="w-full h-1 bg-white/10">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-1000 linear"
+              className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-100 linear"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -186,7 +199,7 @@ export default function PromoShowcase() {
                   <Megaphone size={11} /> Sponsorisé
                 </span>
                 <span className="px-2 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black font-mono">
-                  {secondsLeft}s
+                  {timeBadge}
                 </span>
               </div>
 
@@ -275,7 +288,7 @@ export default function PromoShowcase() {
         >
           <div className="w-full h-1 bg-white/10">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-1000 linear"
+              className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-100 linear"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -302,7 +315,7 @@ export default function PromoShowcase() {
             )}
 
             <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/80 text-emerald-400 border border-emerald-400/40 text-[9px] font-black uppercase tracking-wider">
-              PUB • {secondsLeft}s
+              PUB • {timeBadge}
             </span>
 
             <div className="absolute top-2 right-2 flex items-center gap-1">
