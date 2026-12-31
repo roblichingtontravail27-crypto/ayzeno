@@ -3,14 +3,18 @@
  * Les clés TOPIX_API_KEY et TOPIX_WEBHOOK_SECRET restent STRICTEMENT côté serveur.
  */
 import crypto from "crypto";
+import https from "https";
+import { SocksProxyAgent } from "socks-proxy-agent";
 
-const TOPIX_TIMEOUT_MS = 12000;
+const TOPIX_TIMEOUT_MS = 14000;
 
 export interface TopixConfig {
   configured: boolean;
   webhookConfigured: boolean;
+  proxyConfigured: boolean;
   apiKey: string;
   webhookSecret: string;
+  socksProxyUrl: string;
   baseUrl: string;
   origin: string;
 }
@@ -18,6 +22,12 @@ export interface TopixConfig {
 export function getTopixConfig(): TopixConfig {
   const apiKey = (process.env.TOPIX_API_KEY || "").trim();
   const webhookSecret = (process.env.TOPIX_WEBHOOK_SECRET || "").trim();
+  const rawSocks = (process.env.FIXIE_SOCKS_HOST || process.env.TOPIX_SOCKS_PROXY || "").trim();
+  const socksProxyUrl = rawSocks
+    ? rawSocks.includes("://")
+      ? rawSocks
+      : `socks5h://${rawSocks}`
+    : "";
   const baseUrl = (process.env.TOPIX_BASE_URL || "https://api.topix.one")
     .trim()
     .replace(/\/+$/, "");
@@ -28,8 +38,10 @@ export function getTopixConfig(): TopixConfig {
   return {
     configured: Boolean(apiKey),
     webhookConfigured: Boolean(webhookSecret),
+    proxyConfigured: Boolean(socksProxyUrl),
     apiKey,
     webhookSecret,
+    socksProxyUrl,
     baseUrl,
     origin,
   };
@@ -51,24 +63,85 @@ function getSupabaseServiceEnv() {
   return { url, serviceKey };
 }
 
+function postHttpsViaSocksProxy(
+  targetUrl: string,
+  socksProxyUrl: string,
+  headers: Record<string, string>,
+  bodyStr: string
+): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const agent = new SocksProxyAgent(socksProxyUrl);
+
+    const req = https.request(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: "POST",
+        headers: {
+          ...headers,
+          "Content-Length": String(Buffer.byteLength(bodyStr, "utf8")),
+        },
+        agent,
+        timeout: TOPIX_TIMEOUT_MS,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer | string) => {
+          chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
+        });
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode || 500,
+            text: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      }
+    );
+
+    req.on("timeout", () => {
+      req.destroy(new Error("Délai dépassé sur le proxy Fixie (Topix)."));
+    });
+    req.on("error", (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
 async function postTopixJson(
   cfg: TopixConfig,
   endpointPath: string,
   payload: Record<string, unknown>
 ) {
-  const response = await fetch(`${cfg.baseUrl}${endpointPath}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Origin: cfg.origin,
-      "User-Agent": "AYZENO-Server/3.0 (+https://ayzeno.vercel.app)",
-    },
-    body: JSON.stringify({ api_key: cfg.apiKey, ...payload }),
-    signal: AbortSignal.timeout(TOPIX_TIMEOUT_MS),
-  });
+  const targetUrl = `${cfg.baseUrl}${endpointPath}`;
+  const bodyStr = JSON.stringify({ api_key: cfg.apiKey, ...payload });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    Origin: cfg.origin,
+    "User-Agent": "AYZENO-Server/3.0 (+https://ayzeno.vercel.app)",
+  };
 
-  const text = await response.text().catch(() => "");
+  let status = 500;
+  let text = "";
+
+  if (cfg.socksProxyUrl) {
+    const proxied = await postHttpsViaSocksProxy(targetUrl, cfg.socksProxyUrl, headers, bodyStr);
+    status = proxied.status;
+    text = proxied.text;
+  } else {
+    const response = await fetch(targetUrl, {
+      method: "POST",
+      headers,
+      body: bodyStr,
+      signal: AbortSignal.timeout(TOPIX_TIMEOUT_MS),
+    });
+    status = response.status;
+    text = await response.text().catch(() => "");
+  }
+
   let data: Record<string, unknown> | null = null;
   try {
     data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
@@ -76,7 +149,7 @@ async function postTopixJson(
     data = null;
   }
 
-  return { ok: response.ok, status: response.status, data, rawText: text.slice(0, 300) };
+  return { ok: status >= 200 && status < 300, status, data, rawText: text.slice(0, 300) };
 }
 
 export async function fetchTopixBalance() {
@@ -87,19 +160,22 @@ export async function fetchTopixBalance() {
   try {
     const res = await postTopixJson(cfg, "/topix_api_balance", {});
     if (!res.ok) {
+      const detail = String(res.data?.message || res.data?.error || "").trim();
       return {
         ok: false,
         configured: true,
+        proxyConfigured: cfg.proxyConfigured,
         httpStatus: res.status,
         error:
           res.status === 403
-            ? "Accès refusé (HTTP 403) par Topix — vérifie que le domaine https://ayzeno.vercel.app est autorisé et que l'IP whitelist n'est pas bloquante dans Topix Config."
-            : String(res.data?.message || res.data?.error || `Topix HTTP ${res.status}`),
+            ? `Accès refusé (HTTP 403) par Topix${detail ? ` — ${detail}` : ""}. Ajoute https://ayzeno.vercel.app + les 2 IP Fixie dans Topix Config puis clique Save config.`
+            : detail || `Topix HTTP ${res.status}`,
       };
     }
     return {
       ok: true,
       configured: true,
+      proxyConfigured: cfg.proxyConfigured,
       balance: Number(res.data?.balance ?? 0),
       currency: String(res.data?.currency || "USD"),
       username: String(res.data?.username || ""),
@@ -108,6 +184,7 @@ export async function fetchTopixBalance() {
     return {
       ok: false,
       configured: true,
+      proxyConfigured: cfg.proxyConfigured,
       error: err instanceof Error ? err.message : "Erreur réseau Topix.",
     };
   }

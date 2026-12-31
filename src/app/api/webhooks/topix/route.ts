@@ -13,6 +13,7 @@ export async function GET() {
     service: "AYZENO Topix Webhook",
     configured: cfg.configured,
     webhookConfigured: cfg.webhookConfigured,
+    proxyConfigured: cfg.proxyConfigured,
   });
 }
 
