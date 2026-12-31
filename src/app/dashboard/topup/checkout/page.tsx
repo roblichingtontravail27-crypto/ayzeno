@@ -53,8 +53,7 @@ function CheckoutQuadrantContent() {
       isFreeFire ||
       game.slug === "pubg-mobile" ||
       game.slug === "bloodstrike" ||
-      game.slug === "roblox" ||
-      game.slug === "call-of-duty";
+      game.slug === "roblox";
     if (!supported) return;
     if (isFreeFire && !/^[0-9]{6,14}$/.test(uid)) return;
     let active = true;

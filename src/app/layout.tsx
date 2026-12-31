@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     template: "%s | AYZENO",
   },
   description:
-    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, eFootball, BloodStrike, Roblox et créer votre Carte de Débit Meru avec MonCash & NatCash.",
+    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG Mobile, BloodStrike, Roblox et créer votre Carte de Débit Meru avec MonCash & NatCash.",
   keywords: [
     "AYZENO",
     "ayzeno.space",
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     "NatCash",
     "Top-up Haïti",
     "PUBG Mobile",
-    "Call of Duty",
+    "BloodStrike",
     "Roblox",
   ],
   authors: [{ name: "AYZENO" }],
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     url: "https://www.ayzeno.space",
     title: "AYZENO — Power Your Play | Recharge Tes Jeux Instantanément",
     description:
-      "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ta Carte Meru (passeport requis) avec MonCash & NatCash en Haïti.",
+      "Recharge Free Fire, PUBG Mobile, BloodStrike, Roblox et crée ta Carte Meru (passeport requis) avec MonCash & NatCash en Haïti.",
     siteName: "AYZENO",
     images: [
       {
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "AYZENO | Top-Up Gaming & Carte Meru Haïti",
-    description: "Recharge Free Fire, PUBG, Call of Duty & Carte Meru avec MonCash & NatCash.",
+    description: "Recharge Free Fire, PUBG Mobile, BloodStrike, Roblox & Carte Meru avec MonCash & NatCash.",
     images: ["/assets/ayzeno-logo.jpg"],
   },
   icons: {

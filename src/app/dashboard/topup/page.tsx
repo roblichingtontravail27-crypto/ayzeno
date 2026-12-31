@@ -55,8 +55,7 @@ function TopupContent() {
     isFreeFire ||
     selectedGame.slug === "pubg-mobile" ||
     selectedGame.slug === "bloodstrike" ||
-    selectedGame.slug === "roblox" ||
-    selectedGame.slug === "call-of-duty";
+    selectedGame.slug === "roblox";
 
   useEffect(() => {
     const qGame = searchParams.get("game");
@@ -190,7 +189,7 @@ function TopupContent() {
         )}
       </div>
 
-      {/* SÉLECTEUR DES 6 JEUX */}
+      {/* SÉLECTEUR DES 4 JEUX */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {AYZENO_GAMES.map((g) => {
           const active = g.slug === selectedGame.slug;

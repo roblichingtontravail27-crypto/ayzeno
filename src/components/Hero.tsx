@@ -10,9 +10,7 @@ import { useAuth } from "../context/AuthContext";
 
 const images = [
   "/images/free-fire.jfif",
-  "/images/call-of-dutty.webp",
   "/images/pubgmobile.jpg",
-  "/images/eFootball.jpg",
   "/images/bloodstrike.png",
   "/images/roblox.jpg",
 ];
@@ -73,8 +71,8 @@ export default function Hero() {
 
         <p className="max-w-2xl text-sm sm:text-base md:text-lg font-medium text-gray-300 mb-8 leading-relaxed">
           {t(
-            "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ta Carte de Débit Meru en quelques secondes avec MonCash et NatCash via Kobara.",
-            "Rechaje Free Fire, PUBG, Call of Duty, Roblox epi kreye Kat Debi Meru ou nan kèk segond ak MonCash ak NatCash sou Kobara."
+            "Recharge Free Fire, PUBG Mobile, BloodStrike, Roblox et crée ta Carte de Débit Meru en quelques secondes avec MonCash et NatCash via Kobara.",
+            "Rechaje Free Fire, PUBG Mobile, BloodStrike, Roblox epi kreye Kat Debi Meru ou nan kèk segond ak MonCash ak NatCash sou Kobara."
           )}
         </p>
 
@@ -98,7 +96,7 @@ export default function Hero() {
               type="button"
               className="w-full sm:w-auto px-8 py-4 bg-white/5 border border-white/15 text-white rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-all"
             >
-              {t("Voir les 6 jeux", "Gade 6 jwèt yo")}
+              {t("Voir les 4 jeux", "Gade 4 jwèt yo")}
             </button>
           </Link>
         </div>

@@ -24,7 +24,7 @@ export default function Home() {
       <Navbar />
       <Hero />
 
-      {/* CATALOGUE DE JEUX (6 JEUX) */}
+      {/* CATALOGUE DE JEUX (4 JEUX) */}
       <section id="jeux" className="relative z-10 py-12 md:py-16">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-8">

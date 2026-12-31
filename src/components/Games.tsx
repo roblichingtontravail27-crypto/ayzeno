@@ -31,37 +31,23 @@ export default function Games() {
       popular: true,
     },
     {
-      name: "eFootball",
-      image: "/logo/eFootball.jfif",
-      copy: t("Crédits disponibles immédiatement", "Kredi disponib touswit"),
-      badge: t("Disponible maintenant", "Disponib kounye a"),
-      popular: false,
-    },
-    {
       name: "PUBG Mobile",
       image: "/logo/mobile.webp",
-      copy: t("Recharge rapide et sécurisée", "Rechaj rapid ak sekirize"),
-      badge: t("Disponible maintenant", "Disponib kounye a"),
-      popular: false,
-    },
-    {
-      name: "Call of Duty",
-      image: "/logo/Callofdutty.webp",
-      copy: t("Top-up instantané", "Top-up imedyat"),
+      copy: t("UC & Pass livrés automatiquement", "UC ak Pass livre otomatikman"),
       badge: t("Disponible maintenant", "Disponib kounye a"),
       popular: false,
     },
     {
       name: "BloodStrike",
       image: "/logo/bloodstrike.webp",
-      copy: t("Top-up instantané", "Top-up imedyat"),
+      copy: t("Gold & Pass livrés instantanément", "Gold ak Pass livre touswit"),
       badge: t("Disponible maintenant", "Disponib kounye a"),
       popular: false,
     },
     {
       name: "Roblox",
       image: "/logo/roblox.png",
-      copy: t("Crédits disponibles immédiatement", "Kredi disponib touswit"),
+      copy: t("100 à 5 000 Robux disponibles", "100 rive 5 000 Robux disponib"),
       badge: t("Disponible maintenant", "Disponib kounye a"),
       popular: false,
     },
@@ -76,7 +62,7 @@ export default function Games() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
         >
           {games.map((game, idx) => (
             <motion.div

@@ -29,7 +29,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
           <p>Merci d'avoir confirmé ton compte ! Tu fais maintenant partie de la communauté <strong>AYZENO — Power Your Play</strong>.</p>
           <p>Tu peux dès maintenant :</p>
           <ul>
-            <li>🎮 Recharger Free Fire, PUBG, Call of Duty, eFootball, BloodStrike et Roblox en GDS</li>
+            <li>🎮 Recharger Free Fire, PUBG Mobile, BloodStrike et Roblox en GDS</li>
             <li>💳 Demander la création de ta Carte de Débit Meru (passeport requis)</li>
             <li>⚡ Suivre toutes tes commandes en temps réel</li>
           </ul>

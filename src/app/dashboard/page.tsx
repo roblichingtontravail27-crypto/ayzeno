@@ -59,7 +59,7 @@ export default function DashboardPage() {
               Salut, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">{displayName}</span>
             </h1>
             <p className="text-sm md:text-base text-gray-300 max-w-2xl">
-              Recharge Free Fire, PUBG, Call of Duty, eFootball, BloodStrike et Roblox en quelques secondes, ou demande ta Carte de Débit Meru.
+              Recharge Free Fire, PUBG Mobile, BloodStrike et Roblox en quelques secondes, ou demande ta Carte de Débit Meru.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
@@ -139,7 +139,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* SECTION JEUX (TOUS LES 6 JEUX) */}
+      {/* SECTION JEUX (TOUS LES 4 JEUX) */}
       <div className="max-w-7xl mx-auto px-6 mt-10 space-y-12">
         <section>
           <div className="flex items-center justify-between mb-6">
@@ -159,7 +159,7 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {AYZENO_GAMES.map((game) => {
               const basePrice = isReseller
                 ? game.packs[0]?.resellerPriceGds
