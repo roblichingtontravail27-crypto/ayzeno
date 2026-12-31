@@ -12,10 +12,12 @@ import {
   Download,
   Loader2,
   Sparkles,
+  Maximize2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { downloadPromoMedia } from "@/lib/downloadMedia";
 import type { PromoItem } from "./PromoShowcase";
+import PromoLightboxModal from "./PromoLightboxModal";
 
 const PHOTO_DURATION_MS = 2500; // 2.5 secondes exactes pour toute photo
 
@@ -39,6 +41,7 @@ export default function DashboardPromoQuadrant() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [remainingMs, setRemainingMs] = useState(PHOTO_DURATION_MS);
   const [muted, setMuted] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export default function DashboardPromoQuadrant() {
 
   // Minuteur fluide (100 ms) : 2.5 s exactes pour les photos, durée vidéo (ex. 14 s / 15 s) pour les vidéos
   useEffect(() => {
-    if (!current) return;
+    if (!current || expanded) return;
     setRemainingMs(totalMs);
     const interval = setInterval(() => {
       setRemainingMs((prev) => {
@@ -80,7 +83,7 @@ export default function DashboardPromoQuadrant() {
       });
     }, 100);
     return () => clearInterval(interval);
-  }, [current, promos.length, totalMs]);
+  }, [current, promos.length, totalMs, expanded]);
 
   const handleDownload = async () => {
     if (!current || !canDownload || downloadingId) return;
@@ -168,8 +171,8 @@ export default function DashboardPromoQuadrant() {
         />
       </div>
 
-      {/* Média Photo (2,5 s) ou Vidéo */}
-      <div className="relative aspect-video w-full bg-black overflow-hidden">
+      {/* Média Photo (2,5 s) ou Vidéo — clic pour agrandir */}
+      <div className="relative aspect-video w-full bg-black overflow-hidden group">
         {current.media_type === "video" ? (
           <video
             key={`dash-${current.id}`}
@@ -178,7 +181,8 @@ export default function DashboardPromoQuadrant() {
             muted={muted}
             loop
             playsInline
-            className="w-full h-full object-cover"
+            onClick={() => setExpanded(true)}
+            className="w-full h-full object-cover cursor-pointer"
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -186,7 +190,8 @@ export default function DashboardPromoQuadrant() {
             key={`dash-${current.id}`}
             src={current.media_url}
             alt={current.title}
-            className="w-full h-full object-cover"
+            onClick={() => setExpanded(true)}
+            className="w-full h-full object-cover cursor-pointer"
           />
         )}
 
@@ -200,6 +205,15 @@ export default function DashboardPromoQuadrant() {
         </div>
 
         <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label="Agrandir la promotion"
+            title="Agrandir en plein écran"
+            className="p-1.5 rounded-full bg-black/80 text-white border border-emerald-400/45 hover:bg-emerald-600 transition-colors"
+          >
+            <Maximize2 size={13} />
+          </button>
           {current.media_type === "video" && (
             <button
               type="button"
@@ -261,6 +275,13 @@ export default function DashboardPromoQuadrant() {
           {renderCta()}
         </div>
       </div>
+      <PromoLightboxModal
+        promo={expanded ? current : null}
+        onClose={() => setExpanded(false)}
+        canDownload={canDownload}
+        downloading={downloadingId === current.id}
+        onDownload={handleDownload}
+      />
     </div>
   );
 }

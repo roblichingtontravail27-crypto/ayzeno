@@ -12,9 +12,11 @@ import {
   ArrowUpRight,
   Download,
   Loader2,
+  Maximize2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { downloadPromoMedia } from "@/lib/downloadMedia";
+import PromoLightboxModal from "./PromoLightboxModal";
 
 export interface PromoItem {
   id: string;
@@ -45,6 +47,7 @@ export default function PromoShowcase() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [remainingMs, setRemainingMs] = useState(PHOTO_DURATION_MS);
   const [muted, setMuted] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [showQuadrant, setShowQuadrant] = useState(false);
   const [quadrantDismissed, setQuadrantDismissed] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function PromoShowcase() {
   const totalMs = current ? getPromoDurationMs(current) : PHOTO_DURATION_MS;
 
   useEffect(() => {
-    if (!current) return;
+    if (!current || expanded) return;
     setRemainingMs(totalMs);
     const interval = setInterval(() => {
       setRemainingMs((prev) => {
@@ -86,7 +89,7 @@ export default function PromoShowcase() {
       });
     }, 100);
     return () => clearInterval(interval);
-  }, [current, promos.length, totalMs]);
+  }, [current, promos.length, totalMs, expanded]);
 
   // Faire apparaître le petit quadrant publicitaire après 4 s ou dès qu'on scrolle sous la bannière
   useEffect(() => {
@@ -171,7 +174,7 @@ export default function PromoShowcase() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 items-center">
-            {/* Média Photo ou Vidéo 15 s */}
+            {/* Média Photo ou Vidéo — clic pour agrandir */}
             <div className="md:col-span-7 relative bg-black aspect-video w-full overflow-hidden">
               {current.media_type === "video" ? (
                 <video
@@ -181,7 +184,8 @@ export default function PromoShowcase() {
                   muted={muted}
                   loop
                   playsInline
-                  className="w-full h-full object-cover"
+                  onClick={() => setExpanded(true)}
+                  className="w-full h-full object-cover cursor-pointer"
                 />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -189,7 +193,8 @@ export default function PromoShowcase() {
                   key={current.id}
                   src={current.media_url}
                   alt={current.title}
-                  className="w-full h-full object-cover"
+                  onClick={() => setExpanded(true)}
+                  className="w-full h-full object-cover cursor-pointer"
                 />
               )}
 
@@ -203,16 +208,27 @@ export default function PromoShowcase() {
                 </span>
               </div>
 
-              {current.media_type === "video" && (
+              <div className="absolute bottom-3 right-3 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setMuted((m) => !m)}
-                  aria-label={muted ? "Activer le son" : "Couper le son"}
-                  className="absolute bottom-3 right-3 p-2 rounded-full bg-black/75 text-white border border-white/20 hover:bg-emerald-600 transition-colors"
+                  onClick={() => setExpanded(true)}
+                  aria-label="Agrandir la promotion"
+                  title="Agrandir en plein écran"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/80 text-white border border-emerald-400/45 hover:bg-emerald-600 text-[10px] font-black uppercase tracking-wider transition-colors"
                 >
-                  {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  <Maximize2 size={13} /> Agrandir
                 </button>
-              )}
+                {current.media_type === "video" && (
+                  <button
+                    type="button"
+                    onClick={() => setMuted((m) => !m)}
+                    aria-label={muted ? "Activer le son" : "Couper le son"}
+                    className="p-2 rounded-full bg-black/75 text-white border border-white/20 hover:bg-emerald-600 transition-colors"
+                  >
+                    {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Détails & contrôles */}
@@ -302,7 +318,8 @@ export default function PromoShowcase() {
                 muted={muted}
                 loop
                 playsInline
-                className="w-full h-full object-cover"
+                onClick={() => setExpanded(true)}
+                className="w-full h-full object-cover cursor-pointer"
               />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
@@ -310,7 +327,8 @@ export default function PromoShowcase() {
                 key={`mini-${current.id}`}
                 src={current.media_url}
                 alt={current.title}
-                className="w-full h-full object-cover"
+                onClick={() => setExpanded(true)}
+                className="w-full h-full object-cover cursor-pointer"
               />
             )}
 
@@ -319,6 +337,15 @@ export default function PromoShowcase() {
             </span>
 
             <div className="absolute top-2 right-2 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                aria-label="Agrandir la promotion"
+                title="Agrandir"
+                className="p-1.5 rounded-full bg-black/80 text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors"
+              >
+                <Maximize2 size={12} />
+              </button>
               {current.media_type === "video" && (
                 <button
                   type="button"
@@ -369,6 +396,13 @@ export default function PromoShowcase() {
           </div>
         </aside>
       )}
+      <PromoLightboxModal
+        promo={expanded ? current : null}
+        onClose={() => setExpanded(false)}
+        canDownload={canDownloadPromo}
+        downloading={downloadingId === current.id}
+        onDownload={handleDownloadCurrent}
+      />
     </>
   );
 }
