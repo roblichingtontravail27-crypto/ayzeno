@@ -28,6 +28,7 @@ import {
   Film,
   Image as ImageIcon,
   MessageCircle,
+  Smile,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -110,6 +111,12 @@ interface AdminChatMessage {
   created_at: string;
 }
 
+const ADMIN_CHAT_EMOJIS = [
+  "👋", "😊", "😁", "🙏", "👍", "👌", "❤️", "🔥",
+  "🎉", "✨", "💯", "😎", "💎", "🎮", "⚡", "✅",
+  "💳", "💵", "🚀", "🏆", "⏳", "📲", "🔒", "🎁",
+];
+
 function extractDiamonds(pkg?: string | null): number {
   if (!pkg) return 0;
   const match = pkg.replace(/\s+/g, "").match(/(\d+)(?:diamant|dyaman)/i);
@@ -173,7 +180,9 @@ export default function AdminPage() {
   const [loadingChatMsgs, setLoadingChatMsgs] = useState(false);
   const [chatReply, setChatReply] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
 
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -405,6 +414,7 @@ export default function AdminPage() {
         throw new Error(data?.error || "Impossible d'envoyer la réponse.");
       }
       setChatReply("");
+      setShowEmojiPicker(false);
       if (data.message) {
         setChatMessages((prev) =>
           prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
@@ -1582,32 +1592,81 @@ export default function AdminPage() {
                   <div ref={chatBottomRef} />
                 </div>
 
-                {/* Réponse Admin */}
-                <form
-                  onSubmit={handleSendAdminReply}
-                  className="p-4 bg-[#050811] border-t border-white/10 flex items-center gap-2.5"
-                >
-                  <input
-                    type="text"
-                    maxLength={1000}
-                    value={chatReply}
-                    onChange={(e) => setChatReply(e.target.value)}
-                    placeholder="Répondre au client en temps réel..."
-                    className="flex-1 bg-white/5 border border-white/15 focus:border-emerald-400 outline-none rounded-xl px-4 py-3 text-xs text-white placeholder:text-gray-500"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sendingReply || !chatReply.trim()}
-                    className="px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white text-xs font-black uppercase flex items-center gap-1.5 disabled:opacity-40 shrink-0"
+                {/* Réponse Admin + Sélecteur d'émojis */}
+                <div className="relative bg-[#050811] border-t border-white/10">
+                  {showEmojiPicker && (
+                    <div className="px-4 pt-3 pb-2 border-b border-white/10 bg-[#070b14]">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                          Émojis rapides
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowEmojiPicker(false)}
+                          className="text-[10px] font-bold text-gray-400 hover:text-white"
+                        >
+                          Fermer
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-8 sm:grid-cols-12 gap-1.5">
+                        {ADMIN_CHAT_EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => {
+                              setChatReply((prev) => `${prev}${emoji}`);
+                              chatInputRef.current?.focus();
+                            }}
+                            className="h-9 rounded-xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/50 text-lg flex items-center justify-center transition-transform active:scale-90"
+                            aria-label={`Insérer ${emoji}`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={handleSendAdminReply}
+                    className="p-4 flex items-center gap-2"
                   >
-                    {sendingReply ? (
-                      <Loader2 className="animate-spin" size={15} />
-                    ) : (
-                      <Send size={15} />
-                    )}
-                    Envoyer
-                  </button>
-                </form>
+                    <button
+                      type="button"
+                      onClick={() => setShowEmojiPicker((v) => !v)}
+                      aria-label="Ouvrir les émojis"
+                      title="Ajouter un émoji"
+                      className={`p-3 rounded-xl border transition-colors shrink-0 ${
+                        showEmojiPicker
+                          ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                          : "bg-white/5 border-white/15 text-gray-300 hover:text-emerald-300 hover:border-emerald-400/50"
+                      }`}
+                    >
+                      <Smile size={17} />
+                    </button>
+                    <input
+                      ref={chatInputRef}
+                      type="text"
+                      maxLength={1000}
+                      value={chatReply}
+                      onChange={(e) => setChatReply(e.target.value)}
+                      placeholder="Répondre au client en temps réel..."
+                      className="flex-1 bg-white/5 border border-white/15 focus:border-emerald-400 outline-none rounded-xl px-4 py-3 text-xs text-white placeholder:text-gray-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={sendingReply || !chatReply.trim()}
+                      className="px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white text-xs font-black uppercase flex items-center gap-1.5 disabled:opacity-40 shrink-0"
+                    >
+                      {sendingReply ? (
+                        <Loader2 className="animate-spin" size={15} />
+                      ) : (
+                        <Send size={15} />
+                      )}
+                      Envoyer
+                    </button>
+                  </form>
+                </div>
               </>
             )}
           </div>
