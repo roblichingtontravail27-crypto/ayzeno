@@ -103,6 +103,21 @@ export const PUBG_PACKS: GamePack[] = [
   { id: "pubg-mythic-emblem", title: "Mythic Emblem Pack", breakdown: "Offre spéciale", badge: "Offre spéciale", priceGds: 740, resellerPriceGds: 703 },
 ];
 
+export const BLOODSTRIKE_PACKS: GamePack[] = [
+  // Quantité Gold
+  { id: "bs-51", title: "51 Golds", breakdown: "Pack Démarrage", priceGds: 94, resellerPriceGds: 89 },
+  { id: "bs-105", title: "105 Golds", breakdown: "100 + 5 bonus", priceGds: 149, resellerPriceGds: 142, isPopular: true, badge: "Populaire" },
+  { id: "bs-320", title: "320 Golds", breakdown: "300 + 20 bonus", priceGds: 455, resellerPriceGds: 432 },
+  { id: "bs-540", title: "540 Golds", breakdown: "500 + 40 bonus", priceGds: 740, resellerPriceGds: 703 },
+  { id: "bs-1100", title: "1 100 Golds", breakdown: "+105 Gold bonus", badge: "+105 bonus", isPopular: true, priceGds: 1490, resellerPriceGds: 1416 },
+  { id: "bs-2260", title: "2 260 Golds", breakdown: "+540 Gold bonus", badge: "+540 bonus", priceGds: 2990, resellerPriceGds: 2841 },
+  { id: "bs-5800", title: "5 800 Golds", breakdown: "+1 100 Gold bonus", badge: "+1 100 bonus", priceGds: 7490, resellerPriceGds: 7116 },
+  // Pass & Autres
+  { id: "bs-pass-elite", title: "Strike Pass Elite", breakdown: "Pass saison", badge: "Pass", priceGds: 590, resellerPriceGds: 561 },
+  { id: "bs-pass-premium", title: "Strike Pass Premium", breakdown: "Pass Premium", badge: "Premium", priceGds: 1340, resellerPriceGds: 1273 },
+  { id: "bs-level-up", title: "Level Up Pass", breakdown: "Bonus progression", badge: "Pass", priceGds: 310, resellerPriceGds: 295 },
+];
+
 export const ROBLOX_PACKS: GamePack[] = Array.from({ length: 50 }, (_, idx) => {
   const robux = (idx + 1) * 100; // 100 à 5 000 Robux par pas de 100
   const refPrice = Math.round(robux * 1.5); // Tarif référence (100 = 150 G ... 5000 = 7 500 G)
@@ -182,17 +197,12 @@ export const AYZENO_GAMES: GameItem[] = [
     slug: "bloodstrike",
     name: "BloodStrike",
     category: "games",
-    currencyLabel: "Gold",
+    currencyLabel: "Gold & Pass",
     image: "/logo/bloodstrike.webp",
     banner: "/images/bloodstrike.png",
     uidLabel: "UID BloodStrike",
     uidPlaceholder: "Ex. 745829104",
-    packs: [
-      { id: "bs-105", title: "105 Gold", breakdown: "100 + 5 bonus", priceGds: 165, resellerPriceGds: 155, isPopular: true, badge: "Populaire" },
-      { id: "bs-320", title: "320 Gold", breakdown: "300 + 20 bonus", priceGds: 495, resellerPriceGds: 465 },
-      { id: "bs-540", title: "540 Gold", breakdown: "500 + 40 bonus", priceGds: 820, resellerPriceGds: 775 },
-      { id: "bs-1100", title: "1 100 Gold", breakdown: "1 000 + 100 bonus", priceGds: 1620, resellerPriceGds: 1530 },
-    ],
+    packs: BLOODSTRIKE_PACKS,
   },
   {
     slug: "roblox",

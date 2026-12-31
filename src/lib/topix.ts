@@ -379,8 +379,29 @@ export function resolveTopixProduct(
     if (m) return { game: "pubgm", denom: m[1] };
   }
 
-  // BloodStrike (code officiel Topix : bloodstrike)
+  // BloodStrike (code officiel Topix : bloodstrike — Golds + Pass)
   if (normGame.includes("blood") || normPack.startsWith("bs-")) {
+    const bsMap: Record<string, string> = {
+      "bs-51": "51",
+      "bs-105": "105",
+      "bs-320": "320",
+      "bs-540": "540",
+      "bs-1100": "1100",
+      "bs-2260": "2260",
+      "bs-5800": "5800",
+      "bs-pass-elite": "Strike Pass Elite",
+      "bs-pass-premium": "Strike Pass Premium",
+      "bs-level-up": "Level Up Pass",
+    };
+    if (normPack && bsMap[normPack]) {
+      return { game: "bloodstrike", denom: bsMap[normPack] };
+    }
+    const rawPkg = String(packageLabel || "").toLowerCase();
+    for (const label of ["Strike Pass Elite", "Strike Pass Premium", "Level Up Pass"]) {
+      if (rawPkg.includes(label.toLowerCase())) {
+        return { game: "bloodstrike", denom: label };
+      }
+    }
     const m = normPack.match(/^bs-(\d+)$/) || normPkg.match(/^(\d+)gold/);
     if (m) return { game: "bloodstrike", denom: m[1] };
   }
