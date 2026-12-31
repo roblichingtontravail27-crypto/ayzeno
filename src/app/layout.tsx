@@ -24,7 +24,12 @@ const orbitron = Orbitron({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#06256e",
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#06256e" },
+    { media: "(prefers-color-scheme: dark)", color: "#050811" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -33,6 +38,15 @@ export const metadata: Metadata = {
     canonical: "https://www.ayzeno.space",
   },
   manifest: "/manifest.webmanifest",
+  applicationName: "AYZENO",
+  appleWebApp: {
+    capable: true,
+    title: "AYZENO",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   title: {
     default: "AYZENO — Power Your Play | Top-Up Jeux & Carte Meru en Haïti",
     template: "%s | AYZENO",
@@ -80,8 +94,14 @@ export const metadata: Metadata = {
     images: ["/assets/ayzeno-logo.jpg"],
   },
   icons: {
-    icon: "/assets/icon-192.png",
-    apple: "/assets/icon-192.png",
+    icon: [
+      { url: "/assets/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/assets/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/assets/icon-192.png", sizes: "180x180", type: "image/png" },
+      { url: "/assets/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
   },
   robots: {
     index: true,

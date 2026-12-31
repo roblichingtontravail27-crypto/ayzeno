@@ -11,33 +11,32 @@ import { useAuth } from "../context/AuthContext";
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [canInstallPwa, setCanInstallPwa] = useState(false);
+  const [isInstalledPwa, setIsInstalledPwa] = useState(false);
   const { language, toggleLanguage, t } = useLanguage();
   const { user, isAdmin, isReseller } = useAuth();
 
   useEffect(() => {
     setMounted(true);
-    if (typeof window !== "undefined" && window.__ayzenoInstallPrompt) {
-      setCanInstallPwa(true);
+    if (typeof window !== "undefined") {
+      const nav = window.navigator as Navigator & { standalone?: boolean };
+      const standalone =
+        window.__ayzenoIsStandalone ||
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        Boolean(nav.standalone);
+      setIsInstalledPwa(Boolean(standalone));
     }
-    const onReady = () => setCanInstallPwa(true);
-    const onInstalled = () => setCanInstallPwa(false);
-    window.addEventListener("ayzeno:pwa-ready", onReady);
+    const onInstalled = () => setIsInstalledPwa(true);
     window.addEventListener("ayzeno:pwa-installed", onInstalled);
     return () => {
-      window.removeEventListener("ayzeno:pwa-ready", onReady);
       window.removeEventListener("ayzeno:pwa-installed", onInstalled);
     };
   }, []);
 
   const handleInstallPwa = () => {
-    const promptEvt = window.__ayzenoInstallPrompt;
-    if (!promptEvt) return;
-    promptEvt.prompt().catch(() => {});
-    promptEvt.userChoice.then(() => {
-      window.__ayzenoInstallPrompt = null;
-      setCanInstallPwa(false);
-    });
+    setIsOpen(false);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("ayzeno:pwa-trigger-install"));
+    }
   };
 
   if (!mounted) return null;
@@ -90,13 +89,13 @@ export default function Navbar() {
 
           {/* ACTIONS & TRADUCTION */}
           <div className="hidden lg:flex items-center gap-4">
-            {canInstallPwa && (
+            {!isInstalledPwa && (
               <button
                 onClick={handleInstallPwa}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 text-xs font-black uppercase tracking-wider transition-all"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-black uppercase tracking-wider transition-all"
               >
                 <Download size={14} />
-                <span>{t("Installer", "Enstale")}</span>
+                <span>{t("Installer l'App", "Enstale App")}</span>
               </button>
             )}
 
@@ -150,15 +149,16 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* MOBILE TOGGLE + LANGUE MOBILE */}
-          <div className="lg:hidden flex items-center gap-3">
-            {canInstallPwa && (
+          {/* MOBILE & TABLETTE TOGGLE + INSTALLER + LANGUE */}
+          <div className="lg:hidden flex items-center gap-2">
+            {!isInstalledPwa && (
               <button
                 onClick={handleInstallPwa}
-                className="p-2 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-black uppercase"
                 aria-label="Installer l'application AYZENO"
               >
-                <Download size={18} />
+                <Download size={14} />
+                <span className="hidden xs:inline sm:inline">{t("App", "App")}</span>
               </button>
             )}
             <button onClick={toggleLanguage} className="flex items-center gap-1 px-2 py-1 rounded bg-gray-100 dark:bg-white/10">
@@ -205,6 +205,16 @@ export default function Navbar() {
               ))}
 
               <div className="w-full max-w-xs pt-6 border-t border-gray-200 dark:border-white/10 flex flex-col gap-3">
+                {!isInstalledPwa && (
+                  <button
+                    type="button"
+                    onClick={handleInstallPwa}
+                    className="w-full py-3.5 bg-[#050811] border border-emerald-500/40 text-emerald-400 rounded-xl font-black uppercase text-xs tracking-widest flex items-center justify-center gap-2"
+                  >
+                    <Download size={15} />
+                    {t("Télécharger l'App (Android / iPhone)", "Telechaje App (Android / iPhone)")}
+                  </button>
+                )}
                 {user ? (
                   <Link
                     href={isAdmin ? "/dashboard/admin" : "/dashboard"}

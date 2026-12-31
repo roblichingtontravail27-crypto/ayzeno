@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, Search, Moon, Sun, Menu, Wallet, ShieldCheck, Gamepad2, CheckCircle2, Info, Lock } from "lucide-react";
+import { Bell, Search, Moon, Sun, Menu, Wallet, ShieldCheck, Gamepad2, CheckCircle2, Info, Lock, Download } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,9 +12,24 @@ export default function Topbar({ toggleSidebar }: { toggleSidebar?: () => void }
   const router = useRouter();
   const { profile, isAdmin, isReseller, hasWallet, walletBalanceGds, walletNumber } = useAuth();
   const [isDark, setIsDark] = useState(true);
+  const [isInstalledPwa, setIsInstalledPwa] = useState(false);
   const [notifications, setNotifications] = useState(3);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const nav = window.navigator as Navigator & { standalone?: boolean };
+      const standalone =
+        window.__ayzenoIsStandalone ||
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        Boolean(nav.standalone);
+      setIsInstalledPwa(Boolean(standalone));
+    }
+    const onInstalled = () => setIsInstalledPwa(true);
+    window.addEventListener("ayzeno:pwa-installed", onInstalled);
+    return () => window.removeEventListener("ayzeno:pwa-installed", onInstalled);
+  }, []);
 
   useEffect(() => {
     if (isDark) {
@@ -82,6 +97,18 @@ export default function Topbar({ toggleSidebar }: { toggleSidebar?: () => void }
           </Link>
         )}
 
+        {!isInstalledPwa && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("ayzeno:pwa-trigger-install"))}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-black uppercase tracking-wider transition-colors"
+            title="Télécharger l'application AYZENO (Android, iPhone, Tablette)"
+          >
+            <Download size={15} />
+            <span className="hidden sm:inline">Installer App</span>
+          </button>
+        )}
+
         <Link
           href="/dashboard/topup"
           className="p-2.5 rounded-xl bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 hover:bg-blue-500/15 hover:text-blue-500 transition-colors"
@@ -109,7 +136,7 @@ export default function Topbar({ toggleSidebar }: { toggleSidebar?: () => void }
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#090d16] border border-gray-200 dark:border-blue-500/20 rounded-2xl shadow-2xl overflow-hidden z-50"
+                className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-white dark:bg-[#090d16] border border-gray-200 dark:border-blue-500/20 rounded-2xl shadow-2xl overflow-hidden z-50"
               >
                 <div className="p-4 border-b border-gray-100 dark:border-white/5 flex justify-between items-center bg-[#050811] text-white">
                   <h3 className="font-black text-xs uppercase tracking-widest">Notifications AYZENO</h3>
