@@ -23,7 +23,7 @@ function makeRef() {
 
 function CheckoutQuadrantContent() {
   const searchParams = useSearchParams();
-  const { user, profile, isReseller, hasWallet, walletBalanceGds, walletNumber, refreshProfile } =
+  const { user, session, profile, isReseller, hasWallet, walletBalanceGds, walletNumber, refreshProfile } =
     useAuth();
 
   const game = findGameByNameOrSlug(searchParams.get("game"));
@@ -35,9 +35,12 @@ function CheckoutQuadrantContent() {
   const [nickname, setNickname] = useState((searchParams.get("nick") || "").trim());
   const [payingMethod, setPayingMethod] = useState<"moncash" | "natcash" | "wallet" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [walletReceipt, setWalletReceipt] = useState<{ reference: string; balanceAfter: number } | null>(
-    null
-  );
+  const [walletReceipt, setWalletReceipt] = useState<{
+    reference: string;
+    balanceAfter: number;
+    topixStatus?: string | null;
+    topixNote?: string | null;
+  } | null>(null);
 
   const isFreeFire = game.slug === "free-fire";
   const isResellerFreeFire = isFreeFire && isReseller && hasWallet;
@@ -153,10 +156,43 @@ function CheckoutQuadrantContent() {
         throw new Error(rpcData?.error || rpcError?.message || "Paiement portefeuille refusé.");
       }
 
+      const ref = String(rpcData.reference || makeRef());
+      let topixStatus: string | null = null;
+      let topixNote: string | null = null;
+
+      // Déclencher la livraison automatique Topix immédiatement après le débit du portefeuille
+      if (session?.access_token) {
+        try {
+          const topixRes = await fetch("/api/topix/fulfill", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ reference: ref, packId: pack.id }),
+          });
+          const topixData = await topixRes.json().catch(() => null);
+          if (topixData?.ok) {
+            topixStatus = String(topixData.topixStatus || "pending");
+            topixNote = topixData.deliveredNow
+              ? "Diamants livrés automatiquement via Topix ✓"
+              : "Livraison automatique Topix en cours (5–15 s)";
+          } else if (topixData?.error) {
+            topixStatus = "pending_admin";
+            topixNote = "Paiement confirmé — livraison en file d'attente AYZENO.";
+          }
+        } catch {
+          topixStatus = "pending_admin";
+          topixNote = "Paiement confirmé — livraison en file d'attente AYZENO.";
+        }
+      }
+
       await refreshProfile();
       setWalletReceipt({
-        reference: rpcData.reference || makeRef(),
+        reference: ref,
         balanceAfter: Number(rpcData.balance_after || 0),
+        topixStatus,
+        topixNote,
       });
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Erreur lors du paiement portefeuille.");
@@ -257,6 +293,11 @@ function CheckoutQuadrantContent() {
                 <p className="text-xs font-black text-blue-600 dark:text-blue-400 mt-1">
                   Nouveau solde : {formatGds(walletReceipt.balanceAfter)}
                 </p>
+                {walletReceipt.topixNote && (
+                  <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 inline-block">
+                    {walletReceipt.topixNote}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2 pt-1">
                 <Link

@@ -1,0 +1,380 @@
+/**
+ * AYZENO — Helper serveur Topix Reseller API (https://api.topix.one)
+ * Les clés TOPIX_API_KEY et TOPIX_WEBHOOK_SECRET restent STRICTEMENT côté serveur.
+ */
+import crypto from "crypto";
+
+const TOPIX_TIMEOUT_MS = 12000;
+
+export interface TopixConfig {
+  configured: boolean;
+  webhookConfigured: boolean;
+  apiKey: string;
+  webhookSecret: string;
+  baseUrl: string;
+  origin: string;
+}
+
+export function getTopixConfig(): TopixConfig {
+  const apiKey = (process.env.TOPIX_API_KEY || "").trim();
+  const webhookSecret = (process.env.TOPIX_WEBHOOK_SECRET || "").trim();
+  const baseUrl = (process.env.TOPIX_BASE_URL || "https://api.topix.one")
+    .trim()
+    .replace(/\/+$/, "");
+  const origin = (process.env.TOPIX_ORIGIN || "https://ayzeno.vercel.app")
+    .trim()
+    .replace(/\/+$/, "");
+
+  return {
+    configured: Boolean(apiKey),
+    webhookConfigured: Boolean(webhookSecret),
+    apiKey,
+    webhookSecret,
+    baseUrl,
+    origin,
+  };
+}
+
+function buildSupabaseServiceHeaders(serviceKey: string, extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = { apikey: serviceKey, ...extra };
+  if (!serviceKey.startsWith("sb_")) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
+  return headers;
+}
+
+function getSupabaseServiceEnv() {
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "")
+    .trim()
+    .replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  return { url, serviceKey };
+}
+
+async function postTopixJson(
+  cfg: TopixConfig,
+  endpointPath: string,
+  payload: Record<string, unknown>
+) {
+  const response = await fetch(`${cfg.baseUrl}${endpointPath}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Origin: cfg.origin,
+      "User-Agent": "AYZENO-Server/3.0 (+https://ayzeno.vercel.app)",
+    },
+    body: JSON.stringify({ api_key: cfg.apiKey, ...payload }),
+    signal: AbortSignal.timeout(TOPIX_TIMEOUT_MS),
+  });
+
+  const text = await response.text().catch(() => "");
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
+
+  return { ok: response.ok, status: response.status, data, rawText: text.slice(0, 300) };
+}
+
+export async function fetchTopixBalance() {
+  const cfg = getTopixConfig();
+  if (!cfg.configured) {
+    return { ok: false, configured: false, error: "TOPIX_API_KEY non configurée." };
+  }
+  try {
+    const res = await postTopixJson(cfg, "/topix_api_balance", {});
+    if (!res.ok) {
+      return {
+        ok: false,
+        configured: true,
+        httpStatus: res.status,
+        error:
+          res.status === 403
+            ? "Accès refusé (HTTP 403) par Topix — vérifie que le domaine https://ayzeno.vercel.app est autorisé et que l'IP whitelist n'est pas bloquante dans Topix Config."
+            : String(res.data?.message || res.data?.error || `Topix HTTP ${res.status}`),
+      };
+    }
+    return {
+      ok: true,
+      configured: true,
+      balance: Number(res.data?.balance ?? 0),
+      currency: String(res.data?.currency || "USD"),
+      username: String(res.data?.username || ""),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      configured: true,
+      error: err instanceof Error ? err.message : "Erreur réseau Topix.",
+    };
+  }
+}
+
+export async function fetchTopixCatalog(gameCode?: string) {
+  const cfg = getTopixConfig();
+  if (!cfg.configured) {
+    return { ok: false, error: "TOPIX_API_KEY non configurée." };
+  }
+  if (gameCode) {
+    return postTopixJson(cfg, "/topix_api_denominations", { game: gameCode });
+  }
+  return postTopixJson(cfg, "/topix_games_data", {});
+}
+
+/**
+ * Résout le couple (game, denom) Topix à partir du jeu et du libellé/pack AYZENO.
+ */
+export function resolveTopixProduct(
+  gameName?: string | null,
+  packageLabel?: string | null,
+  explicitPackId?: string | null
+): { game: string; denom: string } | null {
+  const normGame = String(gameName || "").trim().toLowerCase();
+  const normPkg = String(packageLabel || "").replace(/\s+/g, "").toLowerCase();
+  const normPack = String(explicitPackId || "").trim().toLowerCase();
+
+  // Free Fire (110, 341, 572, 1166, 2398, 6160)
+  if (normGame.includes("free fire") || normPack.startsWith("ff-")) {
+    const ffGame = (process.env.TOPIX_FREEFIRE_GAME || "freefire_global").trim();
+    const packMap: Record<string, string> = {
+      "ff-110": "110",
+      "ff-341": "341",
+      "ff-572": "572",
+      "ff-1166": "1166",
+      "ff-2398": "2398",
+      "ff-6160": "6160",
+    };
+    if (normPack && packMap[normPack]) {
+      return { game: ffGame, denom: packMap[normPack] };
+    }
+    const m = normPkg.match(/^(\d+)(?:diamant|dyaman)/);
+    if (m) return { game: ffGame, denom: m[1] };
+    return null;
+  }
+
+  // PUBG Mobile
+  if (normGame.includes("pubg") || normPack.startsWith("pubg-")) {
+    const m = normPack.match(/^pubg-(\d+)$/) || normPkg.match(/^(\d+)uc/);
+    if (m) return { game: "pubgmobile_global", denom: m[1] };
+  }
+
+  // BloodStrike
+  if (normGame.includes("blood") || normPack.startsWith("bs-")) {
+    const m = normPack.match(/^bs-(\d+)$/) || normPkg.match(/^(\d+)gold/);
+    if (m) return { game: "bloodstrike", denom: m[1] };
+  }
+
+  // Roblox
+  if (normGame.includes("roblox") || normPack.startsWith("rb-")) {
+    const m = normPack.match(/^rb-(\d+)$/) || normPkg.match(/^(\d+)robux/);
+    if (m) return { game: "roblox", denom: m[1] };
+  }
+
+  // Call of Duty
+  if (normGame.includes("call of duty") || normPack.startsWith("cod-")) {
+    const m = normPack.match(/^cod-(\d+)$/) || normPkg.match(/^(\d+)cp/);
+    if (m) return { game: "codm", denom: m[1] };
+  }
+
+  return null;
+}
+
+/**
+ * Déclenche la livraison automatique Topix pour une commande déjà PAYÉE dans Supabase.
+ * Strictement idempotent : ne soumet jamais deux fois si topix_order_id existe déjà.
+ */
+export async function fulfillPaidOrderViaTopix(reference: string, explicitPackId?: string | null) {
+  const cfg = getTopixConfig();
+  const sb = getSupabaseServiceEnv();
+
+  if (!cfg.configured) {
+    return { ok: false, skipped: true, reason: "topix_not_configured" };
+  }
+  if (!sb.url || !sb.serviceKey) {
+    return { ok: false, skipped: true, reason: "supabase_service_key_missing" };
+  }
+
+  // 1) Lire la commande dans Supabase
+  const lookupRes = await fetch(
+    `${sb.url}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=id,reference,service_type,game,package_label,player_id,payment_status,status,topix_order_id,topix_status&limit=1`,
+    {
+      method: "GET",
+      headers: buildSupabaseServiceHeaders(sb.serviceKey, { Accept: "application/json" }),
+      signal: AbortSignal.timeout(6000),
+    }
+  );
+  if (!lookupRes.ok) {
+    return { ok: false, reason: `supabase_lookup_${lookupRes.status}` };
+  }
+
+  const rows = await lookupRes.json().catch(() => []);
+  const order = Array.isArray(rows) ? rows[0] : null;
+  if (!order) return { ok: false, reason: "order_not_found" };
+  if (order.service_type !== "gaming_topup") {
+    return { ok: true, skipped: true, reason: "not_gaming_topup" };
+  }
+  if (order.payment_status !== "paye") {
+    return { ok: false, reason: "order_not_paid" };
+  }
+  if (order.topix_order_id) {
+    return {
+      ok: true,
+      alreadySubmitted: true,
+      topixOrderId: order.topix_order_id as string,
+      topixStatus: order.topix_status as string,
+    };
+  }
+
+  const mapped = resolveTopixProduct(order.game, order.package_label, explicitPackId);
+  if (!mapped || !order.player_id) {
+    await patchTopixOrderState(sb, reference, {
+      topix_status: "manual_required",
+      topix_error: `Mapping Topix non configuré pour ${order.game || "ce jeu"} (${order.package_label || ""}).`,
+    });
+    return { ok: false, skipped: true, reason: "unmapped_product" };
+  }
+
+  // 2) Appeler Topix topix_reseller_topup_api
+  try {
+    const topixRes = await postTopixJson(cfg, "/topix_reseller_topup_api", {
+      game: mapped.game,
+      userid: String(order.player_id).trim(),
+      denom: mapped.denom,
+      reference,
+    });
+
+    const body = topixRes.data || {};
+    const topixOrderId = String(body.order_id || body.orderId || body.id || "").trim() || null;
+    const rawStatus = String(body.order_status || body.status || "").trim().toLowerCase();
+    const isSuccess =
+      topixRes.ok &&
+      (rawStatus === "successful" ||
+        rawStatus === "success" ||
+        rawStatus === "completed" ||
+        rawStatus === "pending" ||
+        rawStatus === "processing" ||
+        Boolean(topixOrderId));
+
+    if (!isSuccess) {
+      const errText =
+        topixRes.status === 403
+          ? "Topix HTTP 403 : autorise https://ayzeno.vercel.app dans Topix Config."
+          : String(body.message || body.error || topixRes.rawText || `Topix HTTP ${topixRes.status}`).slice(
+              0,
+              240
+            );
+
+      await patchTopixOrderState(sb, reference, {
+        topix_game: mapped.game,
+        topix_denom: mapped.denom,
+        topix_status: "error",
+        topix_error: errText,
+      });
+      return { ok: false, reason: "topix_rejected", error: errText };
+    }
+
+    const deliveredNow =
+      rawStatus === "successful" || rawStatus === "success" || rawStatus === "completed";
+
+    await patchTopixOrderState(sb, reference, {
+      topix_order_id: topixOrderId,
+      topix_game: mapped.game,
+      topix_denom: mapped.denom,
+      topix_status: deliveredNow ? "successful" : rawStatus || "pending",
+      topix_error: null,
+      status: deliveredNow ? "terminee" : "en_cours",
+    });
+
+    return {
+      ok: true,
+      topixOrderId,
+      topixStatus: deliveredNow ? "successful" : rawStatus || "pending",
+      deliveredNow,
+    };
+  } catch (err) {
+    const errText = err instanceof Error ? err.message : "Erreur réseau Topix";
+    await patchTopixOrderState(sb, reference, {
+      topix_game: mapped.game,
+      topix_denom: mapped.denom,
+      topix_status: "error",
+      topix_error: errText.slice(0, 240),
+    });
+    return { ok: false, reason: "network_error", error: errText };
+  }
+}
+
+export async function patchTopixOrderState(
+  sb: { url: string; serviceKey: string },
+  reference: string,
+  fields: Record<string, unknown>
+) {
+  if (!sb.url || !sb.serviceKey || !reference) return false;
+  const res = await fetch(
+    `${sb.url}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}`,
+    {
+      method: "PATCH",
+      headers: buildSupabaseServiceHeaders(sb.serviceKey, {
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      }),
+      body: JSON.stringify(fields),
+      signal: AbortSignal.timeout(6000),
+    }
+  ).catch(() => null);
+  return Boolean(res && res.ok);
+}
+
+/**
+ * Vérifie la signature webhook Topix :
+ * 1) Header `X-Topix-Signature: t=<ts>,v1=<hex>` -> HMAC-SHA256(secret, `${t}.${rawBody}`) (tolérance 5 min)
+ * 2) Ou signature directe HMAC-SHA256 hex/base64 si envoyée dans un header alternatif
+ */
+export function verifyTopixWebhookSignature(
+  rawBody: string,
+  signatureHeader: string,
+  webhookSecret: string
+): boolean {
+  if (!signatureHeader || !webhookSecret) return false;
+
+  const trimmed = signatureHeader.trim();
+
+  // Format recommandé Topix : t=<unix_timestamp>,v1=<hex_hmac>
+  if (trimmed.includes("t=") && trimmed.includes("v1=")) {
+    const parts = Object.fromEntries(
+      trimmed
+        .split(",")
+        .map((kv) => kv.trim().split("="))
+        .filter((pair) => pair.length === 2)
+    );
+    const ts = parts.t;
+    const v1 = parts.v1;
+    if (!ts || !v1) return false;
+
+    const tsNum = Number(ts);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) {
+      return false;
+    }
+
+    const expectedHex = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(`${ts}.${rawBody}`, "utf8")
+      .digest("hex");
+
+    const sigBuf = Buffer.from(v1, "utf8");
+    const expBuf = Buffer.from(expectedHex, "utf8");
+    return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+  }
+
+  // Fallback signature hex simple sur rawBody
+  const directHex = crypto
+    .createHmac("sha256", webhookSecret)
+    .update(rawBody, "utf8")
+    .digest("hex");
+  const a = Buffer.from(trimmed, "utf8");
+  const b = Buffer.from(directHex, "utf8");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}

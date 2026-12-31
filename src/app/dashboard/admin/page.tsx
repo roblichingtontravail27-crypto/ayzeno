@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   Lock,
   RefreshCw,
+  Zap,
+  Send,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -27,6 +29,30 @@ interface ResellerRow {
   wallet_balance_gds: number;
   wallet_number: string | null;
   created_at: string;
+}
+
+interface TopixBalanceState {
+  ok: boolean;
+  configured?: boolean;
+  webhookConfigured?: boolean;
+  balance?: number;
+  currency?: string;
+  username?: string;
+  origin?: string;
+  httpStatus?: number;
+  error?: string;
+}
+
+interface TopixOrderRow {
+  reference: string;
+  game: string | null;
+  package_label: string | null;
+  player_id: string | null;
+  amount_gds: number | null;
+  topix_order_id: string | null;
+  topix_status: string | null;
+  topix_error: string | null;
+  status: string | null;
 }
 
 interface AdminKpis {
@@ -60,6 +86,9 @@ export default function AdminPage() {
     totalRevenueGds: 0,
   });
   const [resellers, setResellers] = useState<ResellerRow[]>([]);
+  const [topixBalance, setTopixBalance] = useState<TopixBalanceState | null>(null);
+  const [topixQueue, setTopixQueue] = useState<TopixOrderRow[]>([]);
+  const [retryingRef, setRetryingRef] = useState<string | null>(null);
 
   // Formulaire création revendeur
   const [newName, setNewName] = useState("");
@@ -79,12 +108,18 @@ export default function AdminPage() {
     if (!isAdmin || !session?.access_token) return;
     setLoading(true);
     try {
-      const [profilesRes, requestsRes, resellersApiRes] = await Promise.all([
+      const [profilesRes, requestsRes, resellersApiRes, topixApiRes] = await Promise.all([
         supabase.from("profiles").select("id, role"),
         supabase
           .from("ayzeno_requests")
-          .select("service_type, game, package_label, note, amount_gds, status, payment_status"),
+          .select(
+            "reference, service_type, game, package_label, player_id, note, amount_gds, status, payment_status, topix_order_id, topix_status, topix_error"
+          )
+          .order("created_at", { ascending: false }),
         fetch("/api/admin-resellers", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        }).then((r) => r.json().catch(() => null)),
+        fetch("/api/admin/topix", {
           headers: { Authorization: `Bearer ${session.access_token}` },
         }).then((r) => r.json().catch(() => null)),
       ]);
@@ -96,6 +131,7 @@ export default function AdminPage() {
       let diamondsSold = 0;
       let meruDollarsSold = 0;
       let totalRevenueGds = 0;
+      const pendingTopix: TopixOrderRow[] = [];
 
       for (const req of requests) {
         const st = String(req.status || "").toLowerCase();
@@ -118,6 +154,24 @@ export default function AdminPage() {
           if (req.service_type === "meru_card") {
             meruDollarsSold += extractMeruUsd(req.package_label, req.note);
           }
+          if (
+            req.service_type === "gaming_topup" &&
+            pay === "paye" &&
+            req.topix_status !== "successful" &&
+            st !== "terminee"
+          ) {
+            pendingTopix.push({
+              reference: String(req.reference || ""),
+              game: req.game || null,
+              package_label: req.package_label || null,
+              player_id: req.player_id || null,
+              amount_gds: req.amount_gds ?? null,
+              topix_order_id: req.topix_order_id || null,
+              topix_status: req.topix_status || null,
+              topix_error: req.topix_error || null,
+              status: req.status || null,
+            });
+          }
         }
       }
 
@@ -132,6 +186,10 @@ export default function AdminPage() {
       if (resellersApiRes?.ok && Array.isArray(resellersApiRes.resellers)) {
         setResellers(resellersApiRes.resellers);
       }
+      if (topixApiRes) {
+        setTopixBalance(topixApiRes as TopixBalanceState);
+      }
+      setTopixQueue(pendingTopix.slice(0, 12));
     } finally {
       setLoading(false);
     }
@@ -241,6 +299,38 @@ export default function AdminPage() {
     }
   };
 
+  const handleRetryTopix = async (reference: string) => {
+    setFeedback(null);
+    if (!session?.access_token) return;
+    setRetryingRef(reference);
+    try {
+      const res = await fetch("/api/admin/topix", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ reference }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || data?.reason || "Relance Topix échouée.");
+      }
+      setFeedback({
+        type: "ok",
+        text: `Commande ${reference} transmise à Topix (${data.topixStatus || "pending"}${data.topixOrderId ? ` • ID ${data.topixOrderId}` : ""}).`,
+      });
+      await loadAdminData();
+    } catch (err: unknown) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Erreur lors de la relance Topix.",
+      });
+    } finally {
+      setRetryingRef(null);
+    }
+  };
+
   const kpiCards = [
     { label: "Clients inscrits", value: String(kpis.totalClients), icon: Users, color: "text-cyan-400" },
     { label: "Demandes en cours", value: String(kpis.pendingRequests), icon: Clock, color: "text-amber-400" },
@@ -302,6 +392,87 @@ export default function AdminPage() {
           <span>{feedback.text}</span>
         </div>
       )}
+
+      {/* MODULE TOPIX AUTO-LIVRAISON & SOLDE USD */}
+      <div className="bg-[#050811] text-white border border-emerald-500/30 rounded-3xl p-6 shadow-xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-emerald-400">
+              <Zap size={13} /> Passerelle d&apos;auto-livraison Topix
+            </div>
+            <h2 className="text-lg font-black uppercase font-[var(--font-gamer)]">
+              Solde Revendeur Topix &amp; File de Livraison
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {topixBalance?.ok ? (
+              <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-right">
+                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
+                  Connecté {topixBalance.username ? `• ${topixBalance.username}` : ""}
+                </p>
+                <p className="text-xl font-black font-[var(--font-gamer)] text-white">
+                  ${Number(topixBalance.balance || 0).toFixed(2)}{" "}
+                  <span className="text-xs text-emerald-400">{topixBalance.currency || "USD"}</span>
+                </p>
+              </div>
+            ) : (
+              <div className="px-4 py-2.5 rounded-2xl bg-blue-600/15 border border-blue-500/35 text-xs font-bold text-blue-200 max-w-md">
+                {loading
+                  ? "Vérification Topix…"
+                  : topixBalance?.error || "Clé Topix en attente de validation."}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {topixQueue.length > 0 ? (
+          <div className="space-y-2.5 pt-2 border-t border-white/10">
+            <p className="text-xs font-black uppercase tracking-wider text-blue-400">
+              Commandes payées en attente / à relancer sur Topix ({topixQueue.length})
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {topixQueue.map((ord) => (
+                <div
+                  key={ord.reference}
+                  className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs font-mono font-black text-emerald-400 truncate">
+                      {ord.reference} • ID {ord.player_id || "—"}
+                    </p>
+                    <p className="text-xs font-bold text-white truncate">
+                      {ord.game} — {ord.package_label}
+                    </p>
+                    {ord.topix_error && (
+                      <p className="text-[11px] text-amber-300 truncate" title={ord.topix_error}>
+                        {ord.topix_error}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={retryingRef === ord.reference}
+                    onClick={() => handleRetryTopix(ord.reference)}
+                    className="shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white text-[11px] font-black uppercase flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    {retryingRef === ord.reference ? (
+                      <Loader2 className="animate-spin" size={13} />
+                    ) : (
+                      <Send size={13} />
+                    )}
+                    Relancer Topix
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-400 pt-2 border-t border-white/10">
+            Aucune commande payée en attente de livraison Topix. Chaque paiement Kobara ou Portefeuille Revendeur déclenche Topix automatiquement.
+          </p>
+        )}
+      </div>
 
       {/* CRÉATION + GESTION COMPTES REVENDEURS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

@@ -6,6 +6,7 @@ import {
   markKobaraOrderFailedInSupabase,
   verifyKobaraWebhookEvent,
 } from "@/lib/kobara";
+import { fulfillPaidOrderViaTopix } from "@/lib/topix";
 
 export async function GET() {
   const cfg = getKobaraConfig();
@@ -144,6 +145,18 @@ export async function POST(request: Request) {
     outcome = result.alreadyProcessed ? "duplicate" : "confirmed";
     metric("kobara.webhook", 1, { outcome, event_type: eventType });
 
+    // Déclencher automatiquement la livraison Topix dès qu'une commande jeu est payée
+    let topixFulfillment: Record<string, unknown> | null = null;
+    if (!result.alreadyProcessed && reference.startsWith("AYZ-TOP-")) {
+      const packId = data?.metadata?.pack_id ? String(data.metadata.pack_id) : null;
+      const topixRes = await fulfillPaidOrderViaTopix(reference, packId);
+      topixFulfillment = topixRes;
+      metric("topix.order_fulfillment", 1, {
+        outcome: topixRes.ok ? "submitted" : topixRes.reason || "failed",
+        trigger: "kobara_webhook",
+      });
+    }
+
     return jsonNoStore(
       {
         ok: true,
@@ -152,6 +165,7 @@ export async function POST(request: Request) {
         paymentId,
         alreadyProcessed: result.alreadyProcessed,
         walletCredited: result.walletCredited,
+        topix: topixFulfillment,
       },
       200
     );
