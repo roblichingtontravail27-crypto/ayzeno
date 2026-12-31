@@ -169,13 +169,23 @@ export async function POST(request: Request) {
         return jsonNoStore({ ok: false, error: "Montant invalide (entre 1 et 5 000 000 GDS)." }, 400);
       }
 
+      const creditHeaders: Record<string, string> = sb.serviceRoleKey
+        ? {
+            apikey: sb.serviceRoleKey,
+            "Content-Type": "application/json",
+            ...(!sb.serviceRoleKey.startsWith("sb_")
+              ? { Authorization: `Bearer ${sb.serviceRoleKey}` }
+              : {}),
+          }
+        : {
+            apikey: sb.anonKey,
+            Authorization: `Bearer ${auth.token}`,
+            "Content-Type": "application/json",
+          };
+
       const rpcRes = await fetch(`${sb.url}/rest/v1/rpc/credit_reseller_wallet`, {
         method: "POST",
-        headers: {
-          apikey: sb.anonKey,
-          Authorization: `Bearer ${auth.token}`,
-          "Content-Type": "application/json",
-        },
+        headers: creditHeaders,
         body: JSON.stringify({
           p_user_id: userId,
           p_amount_gds: amountGds,

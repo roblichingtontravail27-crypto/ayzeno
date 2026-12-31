@@ -1,5 +1,6 @@
 import { metric } from "@vercel/functions";
 import { jsonNoStore } from "@/lib/moncash";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
@@ -290,6 +291,8 @@ export async function POST(request: Request) {
     return jsonNoStore({ ok: false, error: auth.error }, auth.status);
   }
   const { caller } = auth;
+  const rl = checkRateLimit(`chat-post:${caller.id}`, 15, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const body = await request.json().catch(() => null);
   const message = String(body?.message || "").trim();
@@ -356,3 +359,4 @@ export async function POST(request: Request) {
     return jsonNoStore({ ok: false, error: "Erreur réseau lors de l'envoi." }, 500);
   }
 }
+

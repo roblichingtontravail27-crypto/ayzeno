@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { downloadPromoMedia } from "@/lib/downloadMedia";
+import { fetchActivePromos, readCachedPromos } from "@/lib/promosClient";
 import PromoLightboxModal from "./PromoLightboxModal";
 
 export interface PromoItem {
@@ -55,13 +56,16 @@ export default function PromoShowcase() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/promotions")
-      .then((r) => r.json())
-      .then((data) => {
-        if (active && data?.ok && Array.isArray(data.promotions) && data.promotions.length > 0) {
-          const list = data.promotions as PromoItem[];
+    const cached = readCachedPromos();
+    if (cached && cached.length > 0) {
+      setPromos(cached);
+      setRemainingMs(getPromoDurationMs(cached[0]));
+    }
+    fetchActivePromos()
+      .then((list) => {
+        if (active && list.length > 0) {
           setPromos(list);
-          setRemainingMs(getPromoDurationMs(list[0]));
+          setRemainingMs((prev) => (cached && cached.length > 0 ? prev : getPromoDurationMs(list[0])));
         }
       })
       .catch(() => {});

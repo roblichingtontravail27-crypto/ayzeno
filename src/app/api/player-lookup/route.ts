@@ -1,6 +1,7 @@
 import { metric } from "@vercel/functions";
 import { checkTopixPlayerId, mapAyzenoGameToTopixCheckCode } from "@/lib/topix";
 import { GET as freeFireLookupGet } from "@/app/api/freefire-lookup/route";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 
 function jsonResp(body: unknown, status = 200, cacheControl = "no-store") {
   return Response.json(body, {
@@ -18,6 +19,10 @@ function jsonResp(body: unknown, status = 200, cacheControl = "no-store") {
  * - PUBG Mobile, BloodStrike, Roblox, Call of Duty : appelle Topix /checkid en direct via Fixie
  */
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`player-lookup:${ip}`, 30, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const startedAt = performance.now();
   const { searchParams } = new URL(request.url);
   const game = (searchParams.get("game") || "free-fire").trim().toLowerCase();

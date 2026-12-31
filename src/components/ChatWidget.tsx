@@ -67,7 +67,7 @@ export default function ChatWidget() {
     [token, isAdmin]
   );
 
-  // Vérifier les non-lus au chargement & toutes les 25 s quand fermé
+  // Vérifier les non-lus au chargement & toutes les 25 s (uniquement quand l'onglet est visible)
   useEffect(() => {
     if (!token || loading) {
       setUnreadCount(0);
@@ -75,9 +75,16 @@ export default function ChatWidget() {
     }
     fetchUnread();
     const timer = setInterval(() => {
-      if (!open) fetchUnread();
+      if (!open && !document.hidden) fetchUnread();
     }, 25000);
-    return () => clearInterval(timer);
+    const onVisible = () => {
+      if (!document.hidden && !open) fetchUnread();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [token, loading, open, fetchUnread]);
 
   // Charger les messages quand la fenêtre de chat s'ouvre + Realtime Supabase
@@ -339,3 +346,4 @@ export default function ChatWidget() {
     </>
   );
 }
+

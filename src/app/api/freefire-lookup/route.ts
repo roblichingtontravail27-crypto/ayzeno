@@ -1,5 +1,6 @@
 import { metric, waitUntil } from "@vercel/functions";
 import { checkTopixPlayerId, mapAyzenoGameToTopixCheckCode } from "@/lib/topix";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 
 const UID_REGEX = /^[0-9]{6,14}$/;
 const AMERICAS_REGIONS = new Set(["NA", "US", "SAC", "BR"]);
@@ -273,13 +274,15 @@ async function persistProfileToSupabase({
   const key = isService ? sb.serviceKey : sb.anonKey;
   if (!key) return false;
 
+  const allowOverwrite = Boolean(verified && source !== "manual");
   try {
     const headers: Record<string, string> = {
       apikey: key,
       "Content-Type": "application/json",
-      Prefer: isService
-        ? "resolution=merge-duplicates,return=minimal"
-        : "resolution=ignore-duplicates,return=minimal",
+      Prefer:
+        isService && allowOverwrite
+          ? "resolution=merge-duplicates,return=minimal"
+          : "resolution=ignore-duplicates,return=minimal",
     };
     if (isService && !sb.serviceKey.startsWith("sb_")) {
       headers.Authorization = `Bearer ${sb.serviceKey}`;
@@ -319,6 +322,10 @@ function jsonResponse(body: unknown, status = 200, cacheControl = "no-store") {
 }
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`ff-lookup:${ip}`, 30, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const startedAt = performance.now();
   let outcome = "not_found";
   let provider = "none";
@@ -473,6 +480,27 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`ff-save:${ip}`, 10, 60_000);
+    if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
+    // Exiger un utilisateur connecté pour enregistrer un pseudo manuel (anti-empoisonnement de cache)
+    const authHeader = request.headers.get("authorization") || "";
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    const token = match ? match[1].trim() : "";
+    if (!token) {
+      return jsonResponse({ ok: false, error: "Authentification requise." }, 401);
+    }
+
+    const sb = getSupabaseEnv();
+    const userRes = await fetch(`${sb.url}/auth/v1/user`, {
+      headers: { apikey: sb.anonKey, Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!userRes.ok) {
+      return jsonResponse({ ok: false, error: "Session expirée." }, 401);
+    }
+
     const body = await request.json().catch(() => null);
     const uid = String(body?.uid || "").trim();
     const nickname = cleanNickname(body?.nickname || "");
@@ -483,6 +511,7 @@ export async function POST(request: Request) {
       return jsonResponse({ ok: false, error: "UID ou pseudo invalide." }, 400);
     }
 
+    // Ne JAMAIS écraser un UID déjà vérifié en base (resolution=ignore-duplicates)
     const saved = await persistProfileToSupabase({
       uid,
       nickname,

@@ -1,5 +1,6 @@
 import { metric } from "@vercel/functions";
 import { jsonNoStore, resolveMonCashOrderAmount } from "@/lib/moncash";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import {
   getKobaraClient,
   getKobaraConfig,
@@ -37,39 +38,45 @@ async function checkCallerIsReseller(request: Request): Promise<boolean> {
     if (!user?.id) return false;
 
     const profRes = await fetch(
-      `${sbUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role&limit=1`,
+      `${sbUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,is_blocked&limit=1`,
       {
         headers: { apikey: sbAnon, Authorization: `Bearer ${token}`, Accept: "application/json" },
         signal: AbortSignal.timeout(4000),
       }
     );
     const profiles = await profRes.json().catch(() => []);
-    return Array.isArray(profiles) && profiles[0]?.role === "reseller";
+    return (
+      Array.isArray(profiles) &&
+      profiles[0]?.role === "reseller" &&
+      !Boolean(profiles[0]?.is_blocked)
+    );
   } catch {
     return false;
   }
 }
 
-async function verifyPendingOrderExists(reference: string): Promise<boolean> {
+async function verifyPendingOrderExists(reference: string): Promise<{ exists: boolean; amountGds: number | null }> {
   const sbUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL)
     .trim()
     .replace(/\/+$/, "");
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
-  if (!serviceKey) return true; // ne bloque pas si clé absente en dev
+  if (!serviceKey) return { exists: false, amountGds: null };
   try {
     const headers: Record<string, string> = { apikey: serviceKey, Accept: "application/json" };
     if (!serviceKey.startsWith("sb_")) {
       headers.Authorization = `Bearer ${serviceKey}`;
     }
     const res = await fetch(
-      `${sbUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&payment_status=eq.en_attente&select=id&limit=1`,
-      { method: "GET", headers, signal: AbortSignal.timeout(4000) }
+      `${sbUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&payment_status=eq.en_attente&select=id,amount_gds&limit=1`,
+      { method: "GET", headers, signal: AbortSignal.timeout(4500) }
     );
-    if (!res.ok) return true;
+    if (!res.ok) return { exists: false, amountGds: null };
     const rows = await res.json().catch(() => []);
-    return Array.isArray(rows) && rows.length > 0;
+    if (!Array.isArray(rows) || rows.length === 0) return { exists: false, amountGds: null };
+    const amt = Number(rows[0]?.amount_gds);
+    return { exists: true, amountGds: Number.isFinite(amt) ? amt : null };
   } catch {
-    return true;
+    return { exists: false, amountGds: null };
   }
 }
 
@@ -84,6 +91,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`kobara-create:${ip}`, 12, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const startedAt = performance.now();
   const cfg = getKobaraConfig();
   let outcome = "error";
@@ -110,8 +121,8 @@ export async function POST(request: Request) {
       return jsonNoStore({ ok: false, error: "Référence de commande invalide." }, 400);
     }
 
-    const orderExists = await verifyPendingOrderExists(reference);
-    if (!orderExists) {
+    const orderCheck = await verifyPendingOrderExists(reference);
+    if (!orderCheck.exists) {
       outcome = "order_not_found";
       metric("kobara.payment_created", 1, { outcome, provider, service });
       return jsonNoStore({ ok: false, error: "Commande introuvable ou déjà traitée." }, 404);
@@ -121,6 +132,18 @@ export async function POST(request: Request) {
       outcome = "invalid_pack";
       metric("kobara.payment_created", 1, { outcome, provider, service });
       return jsonNoStore({ ok: false, error: resolved.error }, 400);
+    }
+
+    if (
+      orderCheck.amountGds !== null &&
+      Math.abs(orderCheck.amountGds - resolved.priceGds) > 2
+    ) {
+      outcome = "amount_mismatch";
+      metric("kobara.payment_created", 1, { outcome, provider, service });
+      return jsonNoStore(
+        { ok: false, error: "Montant incohérent avec la commande enregistrée." },
+        400
+      );
     }
 
     service = resolved.service;

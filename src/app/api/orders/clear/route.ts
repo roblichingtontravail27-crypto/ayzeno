@@ -1,5 +1,6 @@
 import { metric } from "@vercel/functions";
 import { jsonNoStore } from "@/lib/moncash";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
@@ -56,6 +57,9 @@ export async function POST(request: Request) {
     if (!user?.id) {
       return jsonNoStore({ ok: false, error: "Utilisateur introuvable." }, 401);
     }
+
+    const rl = checkRateLimit(`orders-clear:${user.id}`, 20, 60_000);
+    if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
     const body = await request.json().catch(() => ({}));
     const mode = String(body?.mode || "").trim().toLowerCase();

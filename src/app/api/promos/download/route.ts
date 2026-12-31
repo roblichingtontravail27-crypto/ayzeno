@@ -1,5 +1,6 @@
 import { metric } from "@vercel/functions";
 import { jsonNoStore } from "@/lib/moncash";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
@@ -109,6 +110,9 @@ export async function GET(request: Request) {
     const user = await userRes.json().catch(() => null);
     if (!user?.id) return jsonNoStore({ ok: false, error: "Utilisateur invalide." }, 401);
 
+    const rl = checkRateLimit(`promo-dl:${user.id}`, 20, 60_000);
+    if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
     const profRes = await fetch(
       `${sb.url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,is_blocked&limit=1`,
       {
@@ -195,3 +199,4 @@ export async function GET(request: Request) {
     return jsonNoStore({ ok: false, error: "Erreur lors du téléchargement." }, 500);
   }
 }
+
