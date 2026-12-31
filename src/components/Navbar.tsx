@@ -10,13 +10,11 @@ import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [isInstalledPwa, setIsInstalledPwa] = useState(false);
   const { language, toggleLanguage, t } = useLanguage();
   const { user, isAdmin, isReseller } = useAuth();
 
   useEffect(() => {
-    setMounted(true);
     if (typeof window !== "undefined") {
       const nav = window.navigator as Navigator & { standalone?: boolean };
       const standalone =
@@ -38,8 +36,6 @@ export default function Navbar() {
       window.dispatchEvent(new CustomEvent("ayzeno:pwa-trigger-install"));
     }
   };
-
-  if (!mounted) return null;
 
   const navLinks = [
     { name: t("Accueil", "Lakay"), href: "/" },

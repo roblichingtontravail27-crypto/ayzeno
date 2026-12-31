@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -8,13 +8,21 @@ import { Loader2, AlertCircle, CheckCircle, User, Mail, Lock, Phone } from "luci
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 
 export default function RegisterPage() {
   const { t } = useLanguage();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace("/dashboard");
+    }
+  }, [authLoading, user, router]);
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -60,8 +68,7 @@ export default function RegisterPage() {
 
       // Si l'auto-confirmation est active sur Supabase, connecter directement
       if (data.session) {
-        router.push("/dashboard");
-        router.refresh();
+        router.replace("/dashboard");
         return;
       }
 
@@ -75,7 +82,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen w-full flex items-center justify-center bg-[#f8f9fa] dark:bg-[#050505] p-4 relative overflow-hidden transition-colors duration-300">
+    <main className="min-h-[100dvh] w-full flex items-center justify-center bg-[#f8f9fa] dark:bg-[#050811] p-4 relative overflow-hidden transition-colors duration-300">
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-950/20 via-[#050505] to-[#050505] -z-10" />
       <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-cyan-500/10 blur-[120px] rounded-full -z-10" />
 

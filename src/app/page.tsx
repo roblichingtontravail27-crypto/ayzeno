@@ -1,16 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { CreditCard, ArrowRight } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { formatGds, MERU_CREATE_FEE_GDS } from "@/lib/catalog";
-
-const Navbar = dynamic(() => import("../components/Navbar"), { ssr: false });
-const Hero = dynamic(() => import("../components/Hero"), { ssr: false });
-const Games = dynamic(() => import("../components/Games"), { ssr: false });
-const Footer = dynamic(() => import("../components/Footer"), { ssr: false });
+import Navbar from "../components/Navbar";
+import Hero from "../components/Hero";
+import Games from "../components/Games";
+import Footer from "../components/Footer";
 
 export default function Home() {
   const { t } = useLanguage();

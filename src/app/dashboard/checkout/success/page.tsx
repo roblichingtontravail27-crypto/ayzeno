@@ -53,19 +53,21 @@ function CheckoutSuccessContent() {
     if (!ref) return;
     let active = true;
     let attempts = 0;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
 
     const poll = async () => {
       if (!active) return;
       const confirmed = await fetchStatus();
       attempts += 1;
       if (!confirmed && attempts < 6 && active) {
-        setTimeout(poll, 3000);
+        timerId = setTimeout(poll, 3000);
       }
     };
 
     poll();
     return () => {
       active = false;
+      if (timerId) clearTimeout(timerId);
     };
   }, [ref, fetchStatus]);
 

@@ -116,6 +116,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="scroll-smooth dark">
+      <head>
+        <link rel="preconnect" href="https://xcgysalckytvcgvnnwpy.supabase.co" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://xcgysalckytvcgvnnwpy.supabase.co" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} antialiased bg-white dark:bg-[#050505] text-black dark:text-white transition-colors duration-300 selection:bg-emerald-500 selection:text-white`}
       >
