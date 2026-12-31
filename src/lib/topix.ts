@@ -356,10 +356,25 @@ export function resolveTopixProduct(
     if (m) return { game: "bloodstrike", denom: m[1] };
   }
 
-  // Roblox via ID (code officiel Topix : robux_viaid)
+  // Roblox via ID (dénominations directes Topix robux_viaid : 100..1000, 2000, 5000)
   if (normGame.includes("roblox") || normPack.startsWith("rb-")) {
     const m = normPack.match(/^rb-(\d+)$/) || normPkg.match(/^(\d+)robux/);
-    if (m) return { game: "robux_viaid", denom: m[1] };
+    const supported = new Set([
+      "100",
+      "200",
+      "300",
+      "400",
+      "500",
+      "600",
+      "700",
+      "800",
+      "900",
+      "1000",
+      "2000",
+      "5000",
+    ]);
+    if (m && supported.has(m[1])) return { game: "robux_viaid", denom: m[1] };
+    return null;
   }
 
   // Call of Duty Mobile Garena (code officiel Topix : codm_sgmy)

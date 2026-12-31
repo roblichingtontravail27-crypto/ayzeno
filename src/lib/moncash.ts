@@ -14,6 +14,7 @@ export const WALLET_TOPUP_MAX_GDS = 500000;
 interface FixedPackEntry {
   title: string;
   priceGds: number;
+  resellerPriceGds: number;
   service: string;
 }
 
@@ -21,6 +22,7 @@ const FIXED_PACKS: Record<string, FixedPackEntry> = {
   "meru-create": {
     title: "Création de carte Meru",
     priceGds: MERU_CREATE_FEE_GDS,
+    resellerPriceGds: MERU_CREATE_FEE_GDS,
     service: "meru_create",
   },
 };
@@ -30,6 +32,7 @@ for (const game of AYZENO_GAMES) {
     FIXED_PACKS[pack.id] = {
       title: `${game.name} — ${pack.title}`,
       priceGds: pack.priceGds,
+      resellerPriceGds: pack.resellerPriceGds,
       service: game.slug === "free-fire" ? "freefire" : `game_${game.slug}`,
     };
   }
@@ -37,14 +40,15 @@ for (const game of AYZENO_GAMES) {
 
 export function resolveMonCashOrderAmount(
   packId: string,
-  requestedAmountGds?: number | string
+  requestedAmountGds?: number | string,
+  isReseller = false
 ): { ok: true; title: string; priceGds: number; service: string } | { ok: false; error: string } {
   const fixedPack = FIXED_PACKS[packId];
   if (fixedPack) {
     return {
       ok: true,
       title: fixedPack.title,
-      priceGds: fixedPack.priceGds,
+      priceGds: isReseller ? fixedPack.resellerPriceGds : fixedPack.priceGds,
       service: fixedPack.service,
     };
   }

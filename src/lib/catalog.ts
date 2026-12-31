@@ -81,6 +81,23 @@ export const FREE_FIRE_PACKS: GamePack[] = [
   },
 ];
 
+export const ROBLOX_PACKS: GamePack[] = Array.from({ length: 50 }, (_, idx) => {
+  const robux = (idx + 1) * 100; // 100 à 5 000 Robux par pas de 100
+  const refPrice = Math.round(robux * 1.5); // Tarif référence (100 = 150 G ... 5000 = 7 500 G)
+  const discountGds = robux <= 500 ? 5 : 10; // Déduction de 5 à 10 GDS
+  const priceGds = refPrice - discountGds;
+  const resellerPriceGds = Math.round(priceGds * 0.95); // -5 % pour les revendeurs
+  const isPopular = robux === 800 || robux === 1000;
+  return {
+    id: `rb-${robux}`,
+    title: `${robux.toLocaleString("fr-FR")} Robux`,
+    breakdown: "18+ • Livraison par ID",
+    priceGds,
+    resellerPriceGds,
+    ...(isPopular ? { isPopular: true, badge: "Populaire" } : {}),
+  };
+});
+
 export const AYZENO_GAMES: GameItem[] = [
   {
     slug: "free-fire",
@@ -169,11 +186,7 @@ export const AYZENO_GAMES: GameItem[] = [
     banner: "/images/roblox.jpg",
     uidLabel: "Nom d'utilisateur Roblox",
     uidPlaceholder: "Ex. @AyzenoGamer",
-    packs: [
-      { id: "rb-400", title: "400 Robux", breakdown: "Recharge Directe", priceGds: 820, resellerPriceGds: 775 },
-      { id: "rb-800", title: "800 Robux", breakdown: "Populaire", priceGds: 1590, resellerPriceGds: 1500, isPopular: true, badge: "Populaire" },
-      { id: "rb-1700", title: "1 700 Robux", breakdown: "Pack Bonus", priceGds: 3250, resellerPriceGds: 3080 },
-    ],
+    packs: ROBLOX_PACKS,
   },
 ];
 

@@ -115,7 +115,10 @@ function CheckoutQuadrantContent() {
 
       const kbRes = await fetch("/api/kobara/create-payment", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({
           reference,
           packId: pack.id,

@@ -9,6 +9,46 @@ import {
 } from "@/lib/kobara";
 
 const REF_REGEX = /^AYZ-(?:TOP|MRU|WLT)-[A-Z0-9]{4,16}$/;
+const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
+const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_GNDlk1eKKug2twKW8D7n1w_hxY_K1gn";
+
+async function checkCallerIsReseller(request: Request): Promise<boolean> {
+  try {
+    const authHeader = request.headers.get("authorization") || "";
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    const token = match ? match[1].trim() : "";
+    if (!token) return false;
+
+    const sbUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL)
+      .trim()
+      .replace(/\/+$/, "");
+    const sbAnon = (
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      DEFAULT_SUPABASE_ANON_KEY
+    ).trim();
+
+    const userRes = await fetch(`${sbUrl}/auth/v1/user`, {
+      headers: { apikey: sbAnon, Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!userRes.ok) return false;
+    const user = await userRes.json().catch(() => null);
+    if (!user?.id) return false;
+
+    const profRes = await fetch(
+      `${sbUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role&limit=1`,
+      {
+        headers: { apikey: sbAnon, Authorization: `Bearer ${token}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(4000),
+      }
+    );
+    const profiles = await profRes.json().catch(() => []);
+    return Array.isArray(profiles) && profiles[0]?.role === "reseller";
+  } catch {
+    return false;
+  }
+}
 
 export async function GET() {
   const cfg = getKobaraConfig();
@@ -38,7 +78,8 @@ export async function POST(request: Request) {
     const reference = String(body.reference || "").trim().toUpperCase();
     const packId = String(body.packId || "").trim();
     provider = sanitizeKobaraProvider(body.provider);
-    const resolved = resolveMonCashOrderAmount(packId, body.amountGds);
+    const isReseller = await checkCallerIsReseller(request);
+    const resolved = resolveMonCashOrderAmount(packId, body.amountGds, isReseller);
 
     if (!REF_REGEX.test(reference)) {
       outcome = "invalid_reference";

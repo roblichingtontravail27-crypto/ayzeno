@@ -314,9 +314,17 @@ function TopupContent() {
             type="text"
             value={manualNickname}
             onChange={(e) => setManualNickname(e.target.value)}
-            placeholder="Pseudo Free Fire (optionnel)"
+            placeholder="Pseudo joueur (optionnel)"
             className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm"
           />
+        )}
+
+        {selectedGame.slug === "roblox" && (
+          <div className="p-3.5 rounded-2xl bg-[#050811] text-white border border-emerald-500/35 text-xs leading-relaxed">
+            <strong className="text-emerald-400">NB Roblox (2FA) :</strong> Active la vérification en
+            2 étapes (2FA) sur ton compte Roblox (18+) pour que la livraison de tes Robux réussisse
+            sans blocage.
+          </div>
         )}
       </div>
 
