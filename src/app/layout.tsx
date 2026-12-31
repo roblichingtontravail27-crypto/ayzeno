@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     template: "%s | AYZENO",
   },
   description:
-    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, Roblox, Fortnite et créer votre Carte de Débit Meru avec MonCash & NatCash.",
+    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, eFootball, BloodStrike, Roblox et créer votre Carte de Débit Meru avec MonCash & NatCash.",
   keywords: [
     "AYZENO",
     "ayzeno.space",

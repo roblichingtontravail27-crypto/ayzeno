@@ -14,10 +14,7 @@ const images = [
   "/images/pubgmobile.jpg",
   "/images/eFootball.jpg",
   "/images/bloodstrike.png",
-  "/images/fornite.jpg",
   "/images/roblox.jpg",
-  "/images/dls2026.jpg",
-  "/images/flex_city.jpg",
 ];
 
 export default function Hero() {
@@ -101,7 +98,7 @@ export default function Hero() {
               type="button"
               className="w-full sm:w-auto px-8 py-4 bg-white/5 border border-white/15 text-white rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-all"
             >
-              {t("Voir les 9 jeux", "Gade 9 jwèt yo")}
+              {t("Voir les 6 jeux", "Gade 6 jwèt yo")}
             </button>
           </Link>
         </div>

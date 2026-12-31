@@ -52,23 +52,9 @@ export default function Games() {
       popular: false,
     },
     {
-      name: "Fortnite",
-      image: "/logo/fortnite.jpg",
-      copy: t("Recharge rapide et sécurisée", "Rechaj rapid ak sekirize"),
-      badge: t("Disponible maintenant", "Disponib kounye a"),
-      popular: false,
-    },
-    {
       name: "BloodStrike",
       image: "/logo/bloodstrike.webp",
       copy: t("Top-up instantané", "Top-up imedyat"),
-      badge: t("Disponible maintenant", "Disponib kounye a"),
-      popular: false,
-    },
-    {
-      name: "DLS 2026",
-      image: "/logo/dls.webp",
-      copy: t("Diamants livrés en quelques secondes", "Djamant rive nan kèk segond"),
       badge: t("Disponible maintenant", "Disponib kounye a"),
       popular: false,
     },
@@ -78,13 +64,6 @@ export default function Games() {
       copy: t("Crédits disponibles immédiatement", "Kredi disponib touswit"),
       badge: t("Disponible maintenant", "Disponib kounye a"),
       popular: false,
-    },
-    {
-      name: "Flex City",
-      image: "/logo/flex-city.jfif",
-      copy: t("Recharge rapide et sécurisée", "Rechaj rapid ak sekirize"),
-      badge: t("Populaire en Haïti", "Popilè an Ayiti"),
-      popular: true,
     },
   ];
 
@@ -97,7 +76,7 @@ export default function Games() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {games.map((game, idx) => (
             <motion.div

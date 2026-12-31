@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const CATEGORIES = [
   { id: "all", name: "Tout", icon: Zap },
-  { id: "games", name: "Jeux (9)", icon: Gamepad2 },
+  { id: "games", name: "Jeux (6)", icon: Gamepad2 },
   { id: "finance", name: "Carte Meru", icon: CreditCard },
 ];
 

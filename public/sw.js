@@ -2,7 +2,7 @@
  * AYZENO — Service Worker PWA (v16 — Next.js App Router compatible)
  * Exclut /api/* et les origines externes (Supabase, Google Fonts).
  */
-const CACHE_NAME = "ayzeno-pwa-v21";
+const CACHE_NAME = "ayzeno-pwa-v22";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",

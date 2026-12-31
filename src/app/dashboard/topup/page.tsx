@@ -190,7 +190,7 @@ function TopupContent() {
         )}
       </div>
 
-      {/* SÉLECTEUR DES 9 JEUX */}
+      {/* SÉLECTEUR DES 6 JEUX */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {AYZENO_GAMES.map((g) => {
           const active = g.slug === selectedGame.slug;
