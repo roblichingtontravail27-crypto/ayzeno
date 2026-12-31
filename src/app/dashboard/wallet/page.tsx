@@ -149,14 +149,14 @@ export default function WalletPage() {
             Portefeuille <span className="text-blue-600 dark:text-cyan-400">Revendeur</span>
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
-            Solde dédié aux achats de diamants Free Fire au tarif Revendeur (110 💎 = 135 GDS).
+            Solde dédié aux achats de diamants Free Fire au tarif Revendeur (110 💎 = 150 GDS).
           </p>
         </div>
         <Link
           href="/dashboard/topup?game=Free%20Fire"
           className="px-5 py-3 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg"
         >
-          Acheter Free Fire (135 GDS)
+          Acheter Free Fire (150 GDS)
         </Link>
       </div>
 

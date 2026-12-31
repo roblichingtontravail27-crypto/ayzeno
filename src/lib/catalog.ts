@@ -31,8 +31,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     breakdown: "100 + 10 bonus",
     badge: "Populaire",
     isPopular: true,
-    priceGds: 145,
-    resellerPriceGds: 135,
+    priceGds: 155,
+    resellerPriceGds: 150,
   },
   {
     id: "ff-341",
@@ -40,8 +40,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     title: "341 Diamants",
     breakdown: "310 + 31 bonus",
     badge: "+31 bonus",
-    priceGds: 450,
-    resellerPriceGds: 420,
+    priceGds: 455,
+    resellerPriceGds: 440,
   },
   {
     id: "ff-572",
@@ -49,8 +49,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     title: "572 Diamants",
     breakdown: "520 + 52 bonus",
     badge: "+52 bonus",
-    priceGds: 750,
-    resellerPriceGds: 700,
+    priceGds: 760,
+    resellerPriceGds: 730,
   },
   {
     id: "ff-1166",
@@ -58,8 +58,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     title: "1 166 Diamants",
     breakdown: "1 060 + 106 bonus",
     badge: "+106 bonus",
-    priceGds: 1530,
-    resellerPriceGds: 1430,
+    priceGds: 1575,
+    resellerPriceGds: 1500,
   },
   {
     id: "ff-2398",
@@ -67,8 +67,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     title: "2 398 Diamants",
     breakdown: "2 180 + 218 bonus",
     badge: "+218 bonus",
-    priceGds: 3150,
-    resellerPriceGds: 2940,
+    priceGds: 2980,
+    resellerPriceGds: 2900,
   },
   {
     id: "ff-6160",
@@ -76,8 +76,8 @@ export const FREE_FIRE_PACKS: GamePack[] = [
     title: "6 160 Diamants",
     breakdown: "5 600 + 560 bonus",
     badge: "+560 bonus",
-    priceGds: 8090,
-    resellerPriceGds: 7560,
+    priceGds: 7450,
+    resellerPriceGds: 7350,
   },
 ];
 

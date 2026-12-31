@@ -43,7 +43,7 @@
     {
       "name": "Free Fire Diamants",
       "short_name": "Free Fire",
-      "description": "Commander des diamants Free Fire (dès 145 GDS)",
+      "description": "Commander des diamants Free Fire (dès 155 GDS)",
       "url": "/dashboard/topup",
       "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

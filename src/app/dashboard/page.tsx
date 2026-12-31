@@ -51,7 +51,7 @@ export default function DashboardPage() {
                 {isAdmin
                   ? "Compte Administrateur AYZENO"
                   : isReseller
-                  ? "Compte Revendeur • Tarifs préférentiels (110 💎 = 135 GDS)"
+                  ? "Compte Revendeur • Tarifs préférentiels (110 💎 = 150 GDS)"
                   : "AYZENO — Power Your Play"}
               </span>
             </div>
@@ -189,7 +189,7 @@ export default function DashboardPage() {
                       {game.name}
                     </h3>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                      Dès {formatGds(basePrice || 145)}
+                      Dès {formatGds(basePrice || 155)}
                     </p>
                   </div>
                 </Link>
