@@ -1,9 +1,21 @@
 import nodemailer from "nodemailer";
 
+function escapeHtml(raw: string): string {
+  return String(raw || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .slice(0, 80);
+}
+
 export async function sendWelcomeEmail(email: string, name: string) {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
     return;
   }
+
+  const safeName = escapeHtml(name || "Gamer");
 
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -25,7 +37,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
           <div style="text-align: center; margin-bottom: 20px;">
             <h1 style="color: #06256e;">AYZENO</h1>
           </div>
-          <h2>Salut ${name},</h2>
+          <h2>Salut ${safeName},</h2>
           <p>Merci d'avoir confirmé ton compte ! Tu fais maintenant partie de la communauté <strong>AYZENO — Power Your Play</strong>.</p>
           <p>Tu peux dès maintenant :</p>
           <ul>

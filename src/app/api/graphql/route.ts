@@ -145,6 +145,8 @@ const resolvers = {
 const apolloServer = new ApolloServer<GraphqlContext>({
   typeDefs,
   resolvers,
+  introspection: process.env.NODE_ENV !== "production",
+  includeStacktraceInErrorResponses: false,
 });
 const serverReady = apolloServer.start();
 
@@ -201,8 +203,11 @@ export async function GET() {
 export async function POST(request: Request) {
   await serverReady;
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.query !== "string") {
+  if (!body || typeof body.query !== "string" || body.query.length > 4096) {
     return Response.json({ errors: [{ message: "Requête GraphQL invalide." }] }, { status: 400 });
+  }
+  if (/__schema|__type\b/i.test(body.query) && process.env.NODE_ENV === "production") {
+    return Response.json({ errors: [{ message: "Introspection désactivée." }] }, { status: 403 });
   }
 
   const ctx = await buildContext(request);

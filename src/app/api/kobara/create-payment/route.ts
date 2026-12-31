@@ -50,6 +50,29 @@ async function checkCallerIsReseller(request: Request): Promise<boolean> {
   }
 }
 
+async function verifyPendingOrderExists(reference: string): Promise<boolean> {
+  const sbUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL)
+    .trim()
+    .replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!serviceKey) return true; // ne bloque pas si clé absente en dev
+  try {
+    const headers: Record<string, string> = { apikey: serviceKey, Accept: "application/json" };
+    if (!serviceKey.startsWith("sb_")) {
+      headers.Authorization = `Bearer ${serviceKey}`;
+    }
+    const res = await fetch(
+      `${sbUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&payment_status=eq.en_attente&select=id&limit=1`,
+      { method: "GET", headers, signal: AbortSignal.timeout(4000) }
+    );
+    if (!res.ok) return true;
+    const rows = await res.json().catch(() => []);
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return true;
+  }
+}
+
 export async function GET() {
   const cfg = getKobaraConfig();
   return jsonNoStore({
@@ -85,6 +108,13 @@ export async function POST(request: Request) {
       outcome = "invalid_reference";
       metric("kobara.payment_created", 1, { outcome, provider, service });
       return jsonNoStore({ ok: false, error: "Référence de commande invalide." }, 400);
+    }
+
+    const orderExists = await verifyPendingOrderExists(reference);
+    if (!orderExists) {
+      outcome = "order_not_found";
+      metric("kobara.payment_created", 1, { outcome, provider, service });
+      return jsonNoStore({ ok: false, error: "Commande introuvable ou déjà traitée." }, 404);
     }
 
     if (!resolved.ok) {
