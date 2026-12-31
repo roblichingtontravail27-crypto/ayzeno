@@ -13,6 +13,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
+  Download,
 } from "lucide-react";
 import Link from "next/link";
 import { supabase } from "@/utils/supabase/client";
@@ -152,12 +153,20 @@ export default function WalletPage() {
             Solde dédié aux achats de diamants Free Fire au tarif Revendeur (110 💎 = 150 GDS).
           </p>
         </div>
-        <Link
-          href="/dashboard/topup?game=Free%20Fire"
-          className="px-5 py-3 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg"
-        >
-          Acheter Free Fire (150 GDS)
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/dashboard/promos"
+            className="inline-flex items-center gap-2 px-4 py-3 bg-[#050811] text-emerald-400 border border-emerald-500/40 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-colors shadow-lg"
+          >
+            <Download size={15} /> Télécharger les Pubs
+          </Link>
+          <Link
+            href="/dashboard/topup?game=Free%20Fire"
+            className="px-5 py-3 bg-gradient-to-r from-blue-600 to-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg"
+          >
+            Acheter Free Fire (150 GDS)
+          </Link>
+        </div>
       </div>
 
       {/* CARTE PORTEFEUILLE REVENDEUR AYZENO & RECHARGE KOBARA */}

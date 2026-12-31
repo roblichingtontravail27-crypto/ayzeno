@@ -27,6 +27,7 @@ import {
   EyeOff,
   Film,
   Image as ImageIcon,
+  MessageCircle,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -87,6 +88,28 @@ interface AdminKpis {
   totalRevenueGds: number;
 }
 
+interface ChatThread {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: string;
+  walletNumber: string | null;
+  lastMessage: string;
+  lastAt: string;
+  lastSenderRole: string;
+  unreadCount: number;
+  totalMessages: number;
+}
+
+interface AdminChatMessage {
+  id: string;
+  user_id: string;
+  sender_role: "client" | "reseller" | "admin";
+  sender_name: string | null;
+  message: string;
+  created_at: string;
+}
+
 function extractDiamonds(pkg?: string | null): number {
   if (!pkg) return 0;
   const match = pkg.replace(/\s+/g, "").match(/(\d+)(?:diamant|dyaman)/i);
@@ -101,7 +124,7 @@ function extractMeruUsd(pkg?: string | null, notes?: string | null): number {
 
 export default function AdminPage() {
   const { isAdmin, session } = useAuth();
-  const [activeFolder, setActiveFolder] = useState<"dashboard" | "modifications">("dashboard");
+  const [activeFolder, setActiveFolder] = useState<"dashboard" | "modifications" | "chat">("dashboard");
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<AdminKpis>({
     totalClients: 0,
@@ -142,7 +165,74 @@ export default function AdminPage() {
   const [actingPromoId, setActingPromoId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Messagerie / Chat Clients ↔ Admin
+  const [chatThreads, setChatThreads] = useState<ChatThread[]>([]);
+  const [chatTotalUnread, setChatTotalUnread] = useState(0);
+  const [selectedChatUserId, setSelectedChatUserId] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<AdminChatMessage[]>([]);
+  const [loadingChatMsgs, setLoadingChatMsgs] = useState(false);
+  const [chatReply, setChatReply] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const chatBottomRef = useRef<HTMLDivElement | null>(null);
+
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const loadChatThreads = useCallback(async () => {
+    if (!isAdmin || !session?.access_token) return;
+    try {
+      const res = await fetch("/api/chat?mode=threads", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.ok && Array.isArray(data.threads)) {
+        setChatThreads(data.threads as ChatThread[]);
+        setChatTotalUnread(Number(data.totalUnread || 0));
+      }
+    } catch {
+      // ignore chat poll error
+    }
+  }, [isAdmin, session?.access_token]);
+
+  const loadChatMessages = useCallback(
+    async (targetUserId: string, silent = false) => {
+      if (!isAdmin || !session?.access_token || !targetUserId) return;
+      if (!silent) setLoadingChatMsgs(true);
+      try {
+        const res = await fetch(`/api/chat?userId=${encodeURIComponent(targetUserId)}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const data = await res.json().catch(() => null);
+        if (data?.ok && Array.isArray(data.messages)) {
+          setChatMessages(data.messages as AdminChatMessage[]);
+          setChatThreads((prev) => {
+            let cleared = 0;
+            const updated = prev.map((t) => {
+              if (t.userId === targetUserId) {
+                cleared = t.unreadCount;
+                return { ...t, unreadCount: 0 };
+              }
+              return t;
+            });
+            if (cleared > 0) {
+              setChatTotalUnread((u) => Math.max(0, u - cleared));
+            }
+            return updated;
+          });
+        }
+      } finally {
+        if (!silent) setLoadingChatMsgs(false);
+      }
+    },
+    [isAdmin, session?.access_token]
+  );
+
+  // Ouvrir directement l'onglet Chat si ?folder=chat est dans l'URL
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const folder = new URLSearchParams(window.location.search).get("folder");
+    if (folder === "chat") setActiveFolder("chat");
+    if (folder === "modifications") setActiveFolder("modifications");
+  }, []);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin || !session?.access_token) return;
@@ -237,14 +327,99 @@ export default function AdminPage() {
         setPromotions(promosApiRes.promotions as PromoRow[]);
       }
       setTopixQueue(pendingTopix.slice(0, 12));
+      await loadChatThreads();
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, session?.access_token]);
+  }, [isAdmin, session?.access_token, loadChatThreads]);
 
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  // Synchronisation temps réel des messages clients dans le tableau Admin
+  useEffect(() => {
+    if (!isAdmin || !session?.access_token) return;
+    const channel = supabase
+      .channel("ayzeno-admin-chat-live")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "ayzeno_chat_messages" },
+        (payload) => {
+          loadChatThreads();
+          const newUserId = String((payload.new as { user_id?: string })?.user_id || "");
+          if (activeFolder === "chat" && selectedChatUserId && newUserId === selectedChatUserId) {
+            loadChatMessages(selectedChatUserId, true);
+          }
+        }
+      )
+      .subscribe();
+
+    const poll = setInterval(() => {
+      loadChatThreads();
+      if (activeFolder === "chat" && selectedChatUserId) {
+        loadChatMessages(selectedChatUserId, true);
+      }
+    }, 10000);
+
+    return () => {
+      clearInterval(poll);
+      supabase.removeChannel(channel);
+    };
+  }, [isAdmin, session?.access_token, activeFolder, selectedChatUserId, loadChatThreads, loadChatMessages]);
+
+  // Auto-sélectionner le 1er fil de discussion à l'ouverture de l'onglet Chat
+  useEffect(() => {
+    if (activeFolder === "chat" && !selectedChatUserId && chatThreads.length > 0) {
+      const firstId = chatThreads[0].userId;
+      setSelectedChatUserId(firstId);
+      loadChatMessages(firstId, false);
+    }
+  }, [activeFolder, selectedChatUserId, chatThreads, loadChatMessages]);
+
+  useEffect(() => {
+    if (activeFolder === "chat") {
+      chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatMessages.length, activeFolder]);
+
+  const handleSendAdminReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session?.access_token || !selectedChatUserId || !chatReply.trim() || sendingReply) return;
+    setSendingReply(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          targetUserId: selectedChatUserId,
+          message: chatReply.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Impossible d'envoyer la réponse.");
+      }
+      setChatReply("");
+      if (data.message) {
+        setChatMessages((prev) =>
+          prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+        );
+      }
+      await loadChatThreads();
+    } catch (err: unknown) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Erreur lors de l'envoi.",
+      });
+    } finally {
+      setSendingReply(false);
+    }
+  };
 
   if (!isAdmin) {
     return (
@@ -624,6 +799,32 @@ export default function AdminPage() {
             {promotions.length} pub • {resellers.length} rev.
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveFolder("chat");
+            setFeedback(null);
+            loadChatThreads();
+          }}
+          className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all ${
+            activeFolder === "chat"
+              ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg"
+              : "bg-white dark:bg-[#0b101d] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:border-emerald-500/40"
+          }`}
+        >
+          <MessageCircle size={16} />
+          Messages / Chat
+          {chatTotalUnread > 0 ? (
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black">
+              {chatTotalUnread} nouveau{chatTotalUnread > 1 ? "x" : ""}
+            </span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full bg-black/20 text-[10px]">
+              {chatThreads.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {feedback && (
@@ -883,7 +1084,7 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
-      ) : (
+      ) : activeFolder === "modifications" ? (
         /* DOSSIER MODIFICATIONS : PUBLICITÉS PHOTO/VIDÉO 15s + BLOQUER / SUPPRIMER REVENDEURS */
         <div className="space-y-8">
           {/* SECTION 1 : AJOUTER & GÉRER LES PUBLICITÉS (PHOTOS / VIDÉOS 15s) */}
@@ -1214,6 +1415,194 @@ export default function AdminPage() {
                   );
                 })}
               </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* DOSSIER MESSAGES / CHAT CLIENTS & REVENDEURS */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* LISTE DES CONVERSATIONS */}
+          <div className="lg:col-span-4 bg-white dark:bg-[#0b101d] border border-gray-200 dark:border-blue-500/20 rounded-3xl p-4 shadow-xl space-y-3 max-h-[680px] overflow-y-auto">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-sm font-black uppercase font-[var(--font-gamer)] flex items-center gap-2">
+                <MessageCircle size={16} className="text-emerald-500" />
+                Conversations ({chatThreads.length})
+              </h2>
+              <button
+                type="button"
+                onClick={loadChatThreads}
+                className="text-[10px] font-black uppercase text-blue-500 hover:underline"
+              >
+                Rafraîchir
+              </button>
+            </div>
+
+            {chatThreads.length === 0 ? (
+              <p className="text-xs text-gray-500 text-center py-10">
+                Aucun message reçu pour le moment. Dès qu&apos;un client ou revendeur clique sur
+                « Chat Admin », sa conversation apparaîtra ici.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {chatThreads.map((t) => {
+                  const selected = selectedChatUserId === t.userId;
+                  return (
+                    <button
+                      key={t.userId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedChatUserId(t.userId);
+                        loadChatMessages(t.userId, false);
+                      }}
+                      className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-1 ${
+                        selected
+                          ? "bg-gradient-to-r from-blue-600/20 to-emerald-500/20 border-emerald-500/50"
+                          : "bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10 hover:border-blue-500/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-black text-xs truncate">{t.fullName}</span>
+                        {t.unreadCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black shrink-0">
+                            {t.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                            t.role === "reseller"
+                              ? "bg-blue-600/20 text-blue-400"
+                              : "bg-emerald-500/15 text-emerald-500"
+                          }`}
+                        >
+                          {t.role === "reseller" ? "Revendeur" : "Client"}
+                        </span>
+                        {t.email && (
+                          <span className="text-[10px] text-gray-500 truncate">{t.email}</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                        {t.lastSenderRole === "admin" ? "Vous : " : ""}
+                        {t.lastMessage}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* FIL DE DISCUSSION ACTIF */}
+          <div className="lg:col-span-8 bg-[#050811] text-white border border-emerald-500/30 rounded-3xl shadow-xl flex flex-col min-h-[480px] max-h-[680px] overflow-hidden">
+            {!selectedChatUserId ? (
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-2 text-gray-400">
+                <MessageCircle size={32} className="text-emerald-400" />
+                <p className="text-sm font-bold text-white">Sélectionne une conversation</p>
+                <p className="text-xs max-w-sm">
+                  Clique sur un client ou un revendeur dans la liste à gauche pour lire ses messages
+                  et lui répondre en direct.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* En-tête conversation */}
+                {(() => {
+                  const activeThread = chatThreads.find((t) => t.userId === selectedChatUserId);
+                  return (
+                    <div className="px-5 py-4 bg-gradient-to-r from-[#06256e] to-emerald-600/90 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-black truncate">
+                          {activeThread?.fullName || "Client AYZENO"}
+                        </p>
+                        <p className="text-[11px] text-emerald-100 truncate">
+                          {activeThread?.role === "reseller" ? "Revendeur" : "Client"}
+                          {activeThread?.email ? ` • ${activeThread.email}` : ""}
+                          {activeThread?.walletNumber ? ` • ID ${activeThread.walletNumber}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => loadChatMessages(selectedChatUserId, false)}
+                        className="p-2 rounded-xl bg-black/30 hover:bg-black/50 text-white"
+                        aria-label="Actualiser la discussion"
+                      >
+                        <RefreshCw size={15} className={loadingChatMsgs ? "animate-spin" : ""} />
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#070b14]">
+                  {loadingChatMsgs && chatMessages.length === 0 ? (
+                    <div className="py-12 flex justify-center">
+                      <Loader2 className="animate-spin text-emerald-400" size={26} />
+                    </div>
+                  ) : chatMessages.length === 0 ? (
+                    <p className="text-xs text-gray-500 text-center py-10">
+                      Aucun message dans ce fil.
+                    </p>
+                  ) : (
+                    chatMessages.map((m) => {
+                      const fromAdmin = m.sender_role === "admin";
+                      return (
+                        <div
+                          key={m.id}
+                          className={`flex flex-col ${fromAdmin ? "items-end" : "items-start"}`}
+                        >
+                          <div
+                            className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed break-words ${
+                              fromAdmin
+                                ? "bg-gradient-to-r from-blue-600 to-emerald-600 text-white rounded-br-sm"
+                                : "bg-white/10 text-gray-100 border border-blue-500/25 rounded-bl-sm"
+                            }`}
+                          >
+                            <p className="whitespace-pre-wrap">{m.message}</p>
+                          </div>
+                          <span className="text-[10px] text-gray-500 mt-1 px-1">
+                            {fromAdmin ? "Admin" : m.sender_name || "Client"} •{" "}
+                            {new Date(m.created_at).toLocaleString("fr-FR", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={chatBottomRef} />
+                </div>
+
+                {/* Réponse Admin */}
+                <form
+                  onSubmit={handleSendAdminReply}
+                  className="p-4 bg-[#050811] border-t border-white/10 flex items-center gap-2.5"
+                >
+                  <input
+                    type="text"
+                    maxLength={1000}
+                    value={chatReply}
+                    onChange={(e) => setChatReply(e.target.value)}
+                    placeholder="Répondre au client en temps réel..."
+                    className="flex-1 bg-white/5 border border-white/15 focus:border-emerald-400 outline-none rounded-xl px-4 py-3 text-xs text-white placeholder:text-gray-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingReply || !chatReply.trim()}
+                    className="px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white text-xs font-black uppercase flex items-center gap-1.5 disabled:opacity-40 shrink-0"
+                  >
+                    {sendingReply ? (
+                      <Loader2 className="animate-spin" size={15} />
+                    ) : (
+                      <Send size={15} />
+                    )}
+                    Envoyer
+                  </button>
+                </form>
+              </>
             )}
           </div>
         </div>

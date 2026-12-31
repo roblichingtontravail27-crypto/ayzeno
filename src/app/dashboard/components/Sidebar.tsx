@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   LogOut,
   HelpCircle,
+  Download,
 } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
@@ -36,6 +37,15 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             href: "/dashboard/wallet",
             icon: Wallet,
             badge: formatGds(walletBalanceGds),
+          },
+        ]
+      : []),
+    ...(isReseller || isAdmin
+      ? [
+          {
+            name: "Pubs à télécharger",
+            href: "/dashboard/promos",
+            icon: Download,
           },
         ]
       : []),

@@ -10,7 +10,11 @@ import {
   VolumeX,
   Megaphone,
   ArrowUpRight,
+  Download,
+  Loader2,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { downloadPromoMedia } from "@/lib/downloadMedia";
 
 export interface PromoItem {
   id: string;
@@ -23,12 +27,15 @@ export interface PromoItem {
 }
 
 export default function PromoShowcase() {
+  const { isReseller, isAdmin, session } = useAuth();
+  const canDownloadPromo = isReseller || isAdmin;
   const [promos, setPromos] = useState<PromoItem[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(15);
   const [muted, setMuted] = useState(true);
   const [showQuadrant, setShowQuadrant] = useState(false);
   const [quadrantDismissed, setQuadrantDismissed] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const bannerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -98,6 +105,22 @@ export default function PromoShowcase() {
   };
   const goNext = () => {
     setCurrentIdx((idx) => (idx + 1) % promos.length);
+  };
+
+  const handleDownloadCurrent = async () => {
+    if (!current || !canDownloadPromo || downloadingId) return;
+    setDownloadingId(current.id);
+    try {
+      await downloadPromoMedia({
+        id: current.id,
+        title: current.title,
+        mediaType: current.media_type,
+        mediaUrl: current.media_url,
+        accessToken: session?.access_token || null,
+      });
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   const renderLinkButton = (compact = false) => {
@@ -195,8 +218,25 @@ export default function PromoShowcase() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
-                {renderLinkButton(false)}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  {renderLinkButton(false)}
+                  {canDownloadPromo && (
+                    <button
+                      type="button"
+                      disabled={downloadingId === current.id}
+                      onClick={handleDownloadCurrent}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-black uppercase tracking-wider transition-colors disabled:opacity-60"
+                    >
+                      {downloadingId === current.id ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Download size={14} />
+                      )}
+                      Télécharger
+                    </button>
+                  )}
+                </div>
 
                 {promos.length > 1 && (
                   <div className="flex items-center gap-1.5 ml-auto">
@@ -294,7 +334,25 @@ export default function PromoShowcase() {
                 <p className="text-[10px] text-gray-400 truncate">{current.description}</p>
               )}
             </div>
-            {renderLinkButton(true)}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {canDownloadPromo && (
+                <button
+                  type="button"
+                  disabled={downloadingId === current.id}
+                  onClick={handleDownloadCurrent}
+                  aria-label="Télécharger cette publicité"
+                  title="Télécharger la pub (Revendeur)"
+                  className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-white border border-emerald-500/40 transition-colors disabled:opacity-60"
+                >
+                  {downloadingId === current.id ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <Download size={12} />
+                  )}
+                </button>
+              )}
+              {renderLinkButton(true)}
+            </div>
           </div>
         </aside>
       )}
