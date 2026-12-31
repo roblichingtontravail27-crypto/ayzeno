@@ -76,8 +76,8 @@ export default function Hero() {
 
         <p className="max-w-2xl text-sm sm:text-base md:text-lg font-medium text-gray-300 mb-8 leading-relaxed">
           {t(
-            "Recharge Free Fire, PUBG, Call of Duty, Roblox et ta Carte Meru en quelques secondes avec MonCash et NatCash via Kobara.",
-            "Rechaje Free Fire, PUBG, Call of Duty, Roblox ak Kat Meru ou nan kèk segond ak MonCash ak NatCash sou Kobara."
+            "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ta Carte de Débit Meru en quelques secondes avec MonCash et NatCash via Kobara.",
+            "Rechaje Free Fire, PUBG, Call of Duty, Roblox epi kreye Kat Debi Meru ou nan kèk segond ak MonCash ak NatCash sou Kobara."
           )}
         </p>
 

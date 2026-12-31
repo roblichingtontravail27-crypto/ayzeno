@@ -36,21 +36,11 @@ function ProductsContent() {
       id: "meru-create",
       name: "Création Carte Meru",
       category: "finance",
-      description: "Carte de débit VISA Corporate Meru — Frais fixe",
+      description: "Carte de débit VISA Meru — NB : Passeport requis comme pièce d'identité",
       image: "/assets/games/meru/meru-card.jpg",
       priceGds: MERU_CREATE_FEE_GDS,
-      href: "/dashboard/meru?tab=create",
+      href: "/dashboard/meru",
       badge: "Création",
-    },
-    {
-      id: "meru-recharge",
-      name: "Recharge Carte Meru",
-      category: "finance",
-      description: "Recharge en USD / GDS (Min. 4 USD • Email ou $tag)",
-      image: "/assets/games/meru/cover.jpg",
-      priceGds: 687,
-      href: "/dashboard/meru?tab=recharge",
-      badge: "Min. 4 USD",
     },
   ];
 

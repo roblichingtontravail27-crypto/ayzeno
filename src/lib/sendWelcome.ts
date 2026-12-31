@@ -30,7 +30,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
           <p>Tu peux dès maintenant :</p>
           <ul>
             <li>🎮 Recharger Free Fire, PUBG, Call of Duty, Roblox, Fortnite et plus en GDS</li>
-            <li>💳 Demander ou recharger ta Carte de Débit Meru</li>
+            <li>💳 Demander la création de ta Carte de Débit Meru (passeport requis)</li>
             <li>⚡ Suivre toutes tes commandes en temps réel</li>
           </ul>
           <br/>

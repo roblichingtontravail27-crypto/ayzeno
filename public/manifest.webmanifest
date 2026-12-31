@@ -2,7 +2,7 @@
   "id": "/",
   "name": "AYZENO — POWER YOUR PLAY",
   "short_name": "AYZENO",
-  "description": "Plateforme Gaming Top-Up (Free Fire Diamants) et services Carte de débit Meru (Création & Recharge).",
+  "description": "Plateforme Gaming Top-Up (Free Fire Diamants) et création de Carte de débit Meru (passeport requis).",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
@@ -48,9 +48,9 @@
       "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Carte Meru",
+      "name": "Création Carte Meru",
       "short_name": "Meru",
-      "description": "Création (2 000 GDS) et Recharge Meru (dès 4 USD)",
+      "description": "Création de Carte Meru (2 000 GDS • Passeport requis)",
       "url": "/dashboard/meru",
       "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

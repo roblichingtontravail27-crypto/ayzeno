@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CreditCard, ArrowRight } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-import { formatGds, MERU_CREATE_FEE_GDS, MERU_MIN_USD } from "@/lib/catalog";
+import { formatGds, MERU_CREATE_FEE_GDS } from "@/lib/catalog";
 
 const Navbar = dynamic(() => import("../components/Navbar"), { ssr: false });
 const Hero = dynamic(() => import("../components/Hero"), { ssr: false });
@@ -61,27 +61,26 @@ export default function Home() {
               <CreditCard size={12} /> {t("Carte de Débit VISA Meru", "Kat Debi VISA Meru")}
             </span>
             <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight font-[var(--font-gamer)]">
-              {t("Création", "Kreyasyon")} ({formatGds(MERU_CREATE_FEE_GDS)}) &amp;{" "}
-              {t("Recharge", "Rechaj")} (Min. {MERU_MIN_USD} $)
+              {t("Création Carte Meru", "Kreyasyon Kat Meru")} — {formatGds(MERU_CREATE_FEE_GDS)}
             </h2>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {t(
-                "Crée ta carte de débit Meru ou recharge-la en Gourdes avec MonCash ou NatCash via Kobara.",
-                "Kreye kat debi Meru ou oswa rechaje l an Goud ak MonCash oswa NatCash sou Kobara."
+                "Demande la création de ta carte de débit VISA Meru en Gourdes avec MonCash ou NatCash via Kobara.",
+                "Mande kreyasyon kat debi VISA Meru ou an Goud ak MonCash oswa NatCash sou Kobara."
+              )}
+            </p>
+            <p className="text-xs font-bold text-blue-700 dark:text-emerald-300 bg-blue-600/10 dark:bg-emerald-500/10 border border-blue-500/25 dark:border-emerald-500/30 rounded-xl px-3.5 py-2.5">
+              {t(
+                "NB : Le client doit obligatoirement avoir un passeport comme pièce d'identité.",
+                "NB : Kliyan an dwe gen yon paspò kòm pyès idantite."
               )}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/dashboard/meru?tab=create"
+                href="/dashboard/meru"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest shadow-lg"
               >
                 {t("Créer ma carte", "Kreye kat mwen")} <ArrowRight size={14} />
-              </Link>
-              <Link
-                href="/dashboard/meru?tab=recharge"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#050811] dark:bg-white/10 text-white font-bold text-xs uppercase tracking-widest"
-              >
-                {t("Recharger Meru", "Rechaje Meru")}
               </Link>
             </div>
           </div>

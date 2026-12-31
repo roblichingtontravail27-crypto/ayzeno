@@ -15,7 +15,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { AYZENO_GAMES, formatGds, MERU_CREATE_FEE_GDS, MERU_MIN_USD } from "@/lib/catalog";
+import { AYZENO_GAMES, formatGds, MERU_CREATE_FEE_GDS } from "@/lib/catalog";
 import ResellerWalletCard from "@/components/ResellerWalletCard";
 
 export default function DashboardPage() {
@@ -206,7 +206,7 @@ export default function DashboardPage() {
                 Services <span className="text-blue-600 dark:text-cyan-400">Financiers</span>
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Création et recharge officielle de Carte de Débit VISA Meru.
+                Création officielle de Carte de Débit VISA Meru.
               </p>
             </div>
           </div>
@@ -223,29 +223,25 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="lg:col-span-8 space-y-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/15 text-blue-600 dark:text-cyan-400 text-[10px] font-black uppercase tracking-widest">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/15 text-blue-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest">
                 <CreditCard size={12} /> Carte de Débit VISA Meru
               </span>
               <h3 className="text-2xl md:text-3xl font-black uppercase tracking-tight font-[var(--font-gamer)]">
-                Création ({formatGds(MERU_CREATE_FEE_GDS)}) &amp; Recharge (Min. {MERU_MIN_USD} USD)
+                Création de Carte Meru — {formatGds(MERU_CREATE_FEE_GDS)}
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                Demande la création de ta carte de débit Meru pour seulement{" "}
-                <strong>{formatGds(MERU_CREATE_FEE_GDS)}</strong> ou recharge ta carte existante
-                par email ou <code>$tag</code> avec calcul automatique USD ⇄ GDS.
+                Demande la création de ta carte de débit VISA Meru pour seulement{" "}
+                <strong>{formatGds(MERU_CREATE_FEE_GDS)}</strong> via Kobara (MonCash ou NatCash).
+              </p>
+              <p className="text-xs font-bold text-blue-700 dark:text-emerald-300 bg-blue-600/10 dark:bg-emerald-500/10 border border-blue-500/25 dark:border-emerald-500/30 rounded-xl px-3.5 py-2.5">
+                NB : Le client doit obligatoirement avoir un passeport comme pièce d&apos;identité.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/dashboard/meru?tab=create"
+                  href="/dashboard/meru"
                   className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-[1.02] transition-transform"
                 >
                   Créer une carte ({formatGds(MERU_CREATE_FEE_GDS)})
-                </Link>
-                <Link
-                  href="/dashboard/meru?tab=recharge"
-                  className="px-6 py-3.5 rounded-xl bg-gray-900 dark:bg-white/10 text-white font-bold text-xs uppercase tracking-widest hover:bg-blue-600 transition-colors"
-                >
-                  Recharger ma carte Meru →
                 </Link>
               </div>
             </div>
