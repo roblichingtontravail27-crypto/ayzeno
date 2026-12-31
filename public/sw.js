@@ -4,8 +4,8 @@
  * - Network-First avec secours hors-ligne pour les pages HTML
  * - Exclut toujours /api/* et les origines externes (Supabase, Kobara)
  */
-const CACHE_NAME = "ayzeno-pwa-v30";
-const STATIC_CACHE = "ayzeno-static-v30";
+const CACHE_NAME = "ayzeno-pwa-v31";
+const STATIC_CACHE = "ayzeno-static-v31";
 
 const CORE_ASSETS = [
   "/",

@@ -104,7 +104,7 @@ export async function GET(request: Request) {
     }
 
     const res = await fetch(
-      `${sb.url}/rest/v1/profiles?role=eq.reseller&select=id,email,full_name,phone,wallet_balance_gds,wallet_number,created_at&order=created_at.desc`,
+      `${sb.url}/rest/v1/profiles?role=eq.reseller&select=id,email,full_name,phone,wallet_balance_gds,wallet_number,is_blocked,created_at&order=created_at.desc`,
       {
         method: "GET",
         headers: {
@@ -206,6 +206,117 @@ export async function POST(request: Request) {
         balanceBefore: rpcData.balance_before,
         balanceAfter: rpcData.balance_after,
       });
+    }
+
+    if (action === "toggle_block") {
+      const userId = String(body.userId || "").trim();
+      const blocked = Boolean(body.blocked);
+
+      if (!UUID_REGEX.test(userId)) {
+        return jsonNoStore({ ok: false, error: "Identifiant revendeur invalide." }, 400);
+      }
+      if (!sb.serviceRoleKey) {
+        return jsonNoStore({ ok: false, error: "SUPABASE_SERVICE_ROLE_KEY manquant." }, 503);
+      }
+
+      const svcHeaders: Record<string, string> = {
+        apikey: sb.serviceRoleKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      };
+      if (!sb.serviceRoleKey.startsWith("sb_")) {
+        svcHeaders.Authorization = `Bearer ${sb.serviceRoleKey}`;
+      }
+
+      // Vérifier que la cible est bien un revendeur (ne jamais bloquer l'admin)
+      const targetRes = await fetch(
+        `${sb.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,role,email&limit=1`,
+        { method: "GET", headers: svcHeaders, signal: AbortSignal.timeout(TIMEOUT_MS) }
+      );
+      const targetRows = await targetRes.json().catch(() => []);
+      const target = Array.isArray(targetRows) ? targetRows[0] : null;
+      if (!target || target.role !== "reseller") {
+        return jsonNoStore({ ok: false, error: "Compte revendeur introuvable." }, 404);
+      }
+
+      // 1) Mettre à jour profiles.is_blocked
+      const patchRes = await fetch(
+        `${sb.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`,
+        {
+          method: "PATCH",
+          headers: { ...svcHeaders, Prefer: "return=minimal" },
+          body: JSON.stringify({ is_blocked: blocked }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        }
+      );
+      if (!patchRes.ok) {
+        return jsonNoStore({ ok: false, error: "Impossible de modifier le statut du revendeur." }, 502);
+      }
+
+      // 2) Bloquer / débloquer la connexion dans Supabase Auth (ban_duration)
+      await fetch(`${sb.url}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+        method: "PUT",
+        headers: svcHeaders,
+        body: JSON.stringify({ ban_duration: blocked ? "876000h" : "none" }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }).catch(() => {});
+
+      outcome = blocked ? "blocked" : "unblocked";
+      metric("admin.reseller_status", 1, { outcome });
+      return jsonNoStore({ ok: true, userId, isBlocked: blocked });
+    }
+
+    if (action === "delete") {
+      const userId = String(body.userId || "").trim();
+
+      if (!UUID_REGEX.test(userId)) {
+        return jsonNoStore({ ok: false, error: "Identifiant revendeur invalide." }, 400);
+      }
+      if (!sb.serviceRoleKey) {
+        return jsonNoStore({ ok: false, error: "SUPABASE_SERVICE_ROLE_KEY manquant." }, 503);
+      }
+
+      const svcHeaders: Record<string, string> = {
+        apikey: sb.serviceRoleKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      };
+      if (!sb.serviceRoleKey.startsWith("sb_")) {
+        svcHeaders.Authorization = `Bearer ${sb.serviceRoleKey}`;
+      }
+
+      // Vérifier que la cible est bien un revendeur (empêche toute suppression admin)
+      const targetRes = await fetch(
+        `${sb.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id,role,email&limit=1`,
+        { method: "GET", headers: svcHeaders, signal: AbortSignal.timeout(TIMEOUT_MS) }
+      );
+      const targetRows = await targetRes.json().catch(() => []);
+      const target = Array.isArray(targetRows) ? targetRows[0] : null;
+      if (!target || target.role !== "reseller") {
+        return jsonNoStore({ ok: false, error: "Seuls les comptes revendeurs peuvent être supprimés ici." }, 404);
+      }
+
+      // Supprimer le compte Auth Supabase (révoque instantanément toutes ses sessions)
+      const delAuthRes = await fetch(`${sb.url}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+        method: "DELETE",
+        headers: svcHeaders,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+
+      // Nettoyer aussi public.profiles si pas supprimé en cascade
+      await fetch(`${sb.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+        method: "DELETE",
+        headers: { ...svcHeaders, Prefer: "return=minimal" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }).catch(() => {});
+
+      if (!delAuthRes.ok && delAuthRes.status !== 404) {
+        return jsonNoStore({ ok: false, error: "Impossible de supprimer ce compte revendeur." }, 502);
+      }
+
+      outcome = "deleted";
+      metric("admin.reseller_status", 1, { outcome });
+      return jsonNoStore({ ok: true, userId, deleted: true });
     }
 
     if (action === "create") {

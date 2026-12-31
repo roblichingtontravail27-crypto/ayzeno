@@ -7,6 +7,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { formatGds, MERU_CREATE_FEE_GDS } from "@/lib/catalog";
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
+import PromoShowcase from "../components/PromoShowcase";
 import Games from "../components/Games";
 import Footer from "../components/Footer";
 
@@ -21,6 +22,7 @@ export default function Home() {
 
       <Navbar />
       <Hero />
+      <PromoShowcase />
 
       {/* CATALOGUE DE JEUX (4 JEUX) */}
       <section id="jeux" className="relative z-10 py-12 md:py-16">

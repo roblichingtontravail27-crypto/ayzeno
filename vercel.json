@@ -12,7 +12,7 @@
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co https://www.ayzeno.space https://ayzeno.vercel.app; connect-src 'self' https://xcgysalckytvcgvnnwpy.supabase.co wss://xcgysalckytvcgvnnwpy.supabase.co https://api.kobara.app https://kobara.app; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://kobara.app; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co https://www.ayzeno.space https://ayzeno.vercel.app https:; media-src 'self' data: blob: https://*.supabase.co https:; connect-src 'self' https://xcgysalckytvcgvnnwpy.supabase.co wss://xcgysalckytvcgvnnwpy.supabase.co https://api.kobara.app https://kobara.app; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://kobara.app; upgrade-insecure-requests"
         }
       ]
     },

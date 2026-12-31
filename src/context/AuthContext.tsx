@@ -22,6 +22,7 @@ export interface AyzenoProfile {
   role: AyzenoRole;
   wallet_balance_gds: number;
   wallet_number: string | null;
+  is_blocked?: boolean;
   created_at?: string;
 }
 
@@ -106,11 +107,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const promise = (async () => {
         const { data, error } = await supabase
           .from("profiles")
-          .select("id, full_name, email, phone, role, wallet_balance_gds, wallet_number, created_at")
+          .select("id, full_name, email, phone, role, wallet_balance_gds, wallet_number, is_blocked, created_at")
           .eq("id", activeUser.id)
           .maybeSingle();
 
         if (!error && data) {
+          if (data.is_blocked) {
+            await supabase.auth.signOut();
+            setSession(null);
+            setUser(null);
+            setProfile(null);
+            writeCachedProfile(null);
+            return null;
+          }
           const normalized: AyzenoProfile = {
             id: data.id,
             full_name: data.full_name || null,
@@ -119,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role: normalizeRole(data.role),
             wallet_balance_gds: Number(data.wallet_balance_gds || 0),
             wallet_number: data.wallet_number || null,
+            is_blocked: Boolean(data.is_blocked),
             created_at: data.created_at,
           };
           setProfile(normalized);
