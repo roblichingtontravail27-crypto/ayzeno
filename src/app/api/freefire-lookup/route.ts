@@ -7,7 +7,7 @@ const INTERNATIONAL_REGIONS = new Set(["EU", "ME", "PK", "BD", "SG", "ID", "TH",
 const ALLOWED_REGIONS = new Set(["AUTO", "IND", ...AMERICAS_REGIONS, ...INTERNATIONAL_REGIONS]);
 const UPSTREAM_TIMEOUT_MS = 6500;
 const CACHE_TIMEOUT_MS = 2000;
-const USER_AGENT = "AYZENO-Store/3.0 (+https://ayzeno.vercel.app)";
+const USER_AGENT = "AYZENO-Store/3.0 (+https://www.ayzeno.space)";
 
 const DEFAULT_SUPABASE_URL = "https://xcgysalckytvcgvnnwpy.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =

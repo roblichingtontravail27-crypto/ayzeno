@@ -28,21 +28,26 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ayzeno.vercel.app"),
+  metadataBase: new URL("https://www.ayzeno.space"),
+  alternates: {
+    canonical: "https://www.ayzeno.space",
+  },
   manifest: "/manifest.webmanifest",
   title: {
     default: "AYZENO — Power Your Play | Top-Up Jeux & Carte Meru en Haïti",
     template: "%s | AYZENO",
   },
   description:
-    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, Roblox, Fortnite et obtenir ou recharger votre Carte de Débit Meru avec MonCash.",
+    "AYZENO — La plateforme gaming en Haïti pour recharger Free Fire, PUBG, Call of Duty, Roblox, Fortnite et obtenir ou recharger votre Carte de Débit Meru avec MonCash & NatCash.",
   keywords: [
     "AYZENO",
+    "ayzeno.space",
     "Haiti gaming",
     "Free Fire recharge Haiti",
     "Diamants Free Fire",
     "Carte Meru",
     "MonCash",
+    "NatCash",
     "Top-up Haïti",
     "PUBG Mobile",
     "Call of Duty",
@@ -54,10 +59,10 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_HT",
-    url: "https://ayzeno.vercel.app",
+    url: "https://www.ayzeno.space",
     title: "AYZENO — Power Your Play | Recharge Tes Jeux Instantanément",
     description:
-      "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ou recharge ta Carte Meru avec MonCash en Haïti.",
+      "Recharge Free Fire, PUBG, Call of Duty, Roblox et crée ou recharge ta Carte Meru avec MonCash & NatCash en Haïti.",
     siteName: "AYZENO",
     images: [
       {
@@ -71,7 +76,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "AYZENO | Top-Up Gaming & Carte Meru Haïti",
-    description: "Recharge Free Fire, PUBG, Call of Duty & Carte Meru avec MonCash.",
+    description: "Recharge Free Fire, PUBG, Call of Duty & Carte Meru avec MonCash & NatCash.",
     images: ["/assets/ayzeno-logo.jpg"],
   },
   icons: {

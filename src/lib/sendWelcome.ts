@@ -35,7 +35,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
           </ul>
           <br/>
           <div style="text-align: center;">
-            <a href="https://ayzeno.vercel.app/dashboard" style="background-color: #06256e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Accéder à mon Dashboard</a>
+            <a href="https://www.ayzeno.space/dashboard" style="background-color: #06256e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">Accéder à mon Dashboard</a>
           </div>
           <br/>
           <p style="font-size: 12px; color: #888; text-align: center;">
