@@ -51,6 +51,12 @@ function TopupContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isFreeFire = selectedGame.slug === "free-fire";
+  const supportsTopixCheck =
+    isFreeFire ||
+    selectedGame.slug === "pubg-mobile" ||
+    selectedGame.slug === "bloodstrike" ||
+    selectedGame.slug === "roblox" ||
+    selectedGame.slug === "call-of-duty";
 
   useEffect(() => {
     const qGame = searchParams.get("game");
@@ -80,20 +86,26 @@ function TopupContent() {
       return;
     }
 
-    if (isFreeFire) {
-      if (!/^[0-9]{6,14}$/.test(uid)) {
-        setErrorMsg("L'UID Free Fire doit contenir entre 6 et 14 chiffres.");
-        uidInputRef.current?.focus();
-        return;
-      }
+    if (isFreeFire && !/^[0-9]{6,14}$/.test(uid)) {
+      setErrorMsg("L'UID Free Fire doit contenir entre 6 et 14 chiffres.");
+      uidInputRef.current?.focus();
+      return;
+    }
 
+    if (!isFreeFire && uid.length < 3) {
+      setErrorMsg("Saisis un identifiant joueur valide (au moins 3 caractères).");
+      uidInputRef.current?.focus();
+      return;
+    }
+
+    if (supportsTopixCheck) {
       setLookupLoading(true);
       setDetectedPlayer(null);
       setShowManualInput(false);
 
       try {
         const res = await fetch(
-          `/api/freefire-lookup?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(playerRegion)}`,
+          `/api/player-lookup?game=${encodeURIComponent(selectedGame.slug)}&uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(playerRegion)}`,
           { headers: { Accept: "application/json" } }
         );
         const data = await res.json().catch(() => null);
@@ -105,20 +117,20 @@ function TopupContent() {
             nickname: data.nickname,
             region: data.region || null,
             level: data.level || null,
-            source: data.source || "verified",
+            source: data.source || "topix",
           });
           setManualNickname(data.nickname);
         } else {
           setShowManualInput(true);
           setLookupNote(
-            `UID ${uid} valide — pseudo non détecté automatiquement. Clique maintenant sur ton pack de diamants ci-dessous.`
+            `ID ${uid} valide — pseudo non détecté automatiquement. Clique maintenant sur ton pack ci-dessous.`
           );
         }
       } catch {
         setIsIdValidated(true);
         setShowManualInput(true);
         setLookupNote(
-          `UID ${uid} valide — vérification en ligne indisponible. Clique sur ton pack ci-dessous pour payer.`
+          `ID ${uid} valide — vérification en ligne indisponible. Clique sur ton pack ci-dessous pour payer.`
         );
       } finally {
         setLookupLoading(false);
@@ -126,12 +138,7 @@ function TopupContent() {
       return;
     }
 
-    // Autres jeux : validation directe
-    if (uid.length < 3) {
-      setErrorMsg("Saisis un identifiant joueur valide (au moins 3 caractères).");
-      uidInputRef.current?.focus();
-      return;
-    }
+    // Autres jeux hors catalogue Topix : validation directe
     setIsIdValidated(true);
     setLookupNote(`ID joueur ${uid} vérifié ✓ — clique sur un pack ci-dessous pour passer au paiement.`);
   };
@@ -289,6 +296,7 @@ function TopupContent() {
                 UID {detectedPlayer.uid}
                 {detectedPlayer.region ? ` • Serveur ${detectedPlayer.region}` : ""}
                 {detectedPlayer.level ? ` • Niv. ${detectedPlayer.level}` : ""}
+                {detectedPlayer.source === "topix" ? " • Vérifié via Topix ✓" : " • Vérifié ✓"}
                 {" • Clique sur ton pack ci-dessous"}
               </p>
             </div>

@@ -1,4 +1,5 @@
 import { metric, waitUntil } from "@vercel/functions";
+import { checkTopixPlayerId, mapAyzenoGameToTopixCheckCode } from "@/lib/topix";
 
 const UID_REGEX = /^[0-9]{6,14}$/;
 const AMERICAS_REGIONS = new Set(["NA", "US", "SAC", "BR"]);
@@ -185,6 +186,33 @@ function buildClusterWaves(region: string) {
   return { wave1: ["US"], wave2: ["SG", "IND", "BR"] };
 }
 
+async function lookupFromTopix(uid: string, region: string): Promise<LookupProfile> {
+  const primaryGame = mapAyzenoGameToTopixCheckCode("free-fire", region) || "freefire_latam";
+  const first = await checkTopixPlayerId(primaryGame, uid);
+  if (first.found && first.nickname) {
+    return {
+      nickname: first.nickname,
+      region: first.region || (region === "AUTO" ? null : region),
+      level: null,
+      provider: "topix",
+      verified: true,
+    };
+  }
+  // Si la région choisie diffère de LATAM/Global, tenter le fallback international Topix
+  const fallbackGame = primaryGame === "freefire_latam" ? "freefire_global" : "freefire_latam";
+  const second = await checkTopixPlayerId(fallbackGame, uid);
+  if (second.found && second.nickname) {
+    return {
+      nickname: second.nickname,
+      region: second.region || null,
+      level: null,
+      provider: "topix",
+      verified: true,
+    };
+  }
+  throw new Error(second.message || first.message || "topix_not_found");
+}
+
 async function lookupFromIsan(uid: string): Promise<LookupProfile> {
   const url = `https://api.isan.eu.org/nickname/ff?id=${encodeURIComponent(uid)}`;
   const data = await fetchJsonWithTimeout(url, {}, UPSTREAM_TIMEOUT_MS);
@@ -353,7 +381,7 @@ export async function GET(request: Request) {
         throw err;
       });
 
-    const wave1Tasks: Promise<LookupProfile>[] = [];
+    const wave1Tasks: Promise<LookupProfile>[] = [lookupFromTopix(rawUid, region)];
     if (customApiUrl) {
       wave1.forEach((reg) => wave1Tasks.push(wrapCustom(reg)));
     }

@@ -46,11 +46,21 @@ function CheckoutQuadrantContent() {
   const isResellerFreeFire = isFreeFire && isReseller && hasWallet;
   const amountGds = isReseller ? pack.resellerPriceGds : pack.priceGds;
 
-  // Si c'est Free Fire et que le pseudo n'a pas encore été résolu, tenter en arrière-plan
+  // Si le pseudo n'a pas encore été résolu, tenter en arrière-plan via Topix /api/player-lookup
   useEffect(() => {
-    if (!isFreeFire || nickname || !/^[0-9]{6,14}$/.test(uid)) return;
+    if (nickname || !uid || uid.length < 3) return;
+    const supported =
+      isFreeFire ||
+      game.slug === "pubg-mobile" ||
+      game.slug === "bloodstrike" ||
+      game.slug === "roblox" ||
+      game.slug === "call-of-duty";
+    if (!supported) return;
+    if (isFreeFire && !/^[0-9]{6,14}$/.test(uid)) return;
     let active = true;
-    fetch(`/api/freefire-lookup?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}`)
+    fetch(
+      `/api/player-lookup?game=${encodeURIComponent(game.slug)}&uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}`
+    )
       .then((r) => r.json())
       .then((data) => {
         if (active && data?.found && data?.nickname) {
@@ -61,7 +71,7 @@ function CheckoutQuadrantContent() {
     return () => {
       active = false;
     };
-  }, [isFreeFire, nickname, uid, region]);
+  }, [isFreeFire, game.slug, nickname, uid, region]);
 
   if (!uid) {
     return (

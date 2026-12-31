@@ -6,7 +6,7 @@ import crypto from "crypto";
 import https from "https";
 import { SocksProxyAgent } from "socks-proxy-agent";
 
-const TOPIX_TIMEOUT_MS = 14000;
+const TOPIX_TIMEOUT_MS = 18000;
 
 export interface TopixConfig {
   configured: boolean;
@@ -202,6 +202,118 @@ export async function fetchTopixCatalog(gameCode?: string) {
 }
 
 /**
+ * Associe un slug/nom de jeu AYZENO au code Topix exact pour /checkid.
+ */
+export function mapAyzenoGameToTopixCheckCode(
+  gameSlugOrName?: string | null,
+  region?: string | null
+): string | null {
+  const norm = String(gameSlugOrName || "").trim().toLowerCase();
+  const reg = String(region || "AUTO").trim().toUpperCase();
+
+  if (norm.includes("free") || norm === "ff") {
+    const ffMap: Record<string, string> = {
+      EU: "freefire_eu",
+      BR: "freefire_br",
+      SG: "freefire_sg",
+      ME: "freefire_me",
+      ID: "freefire_id",
+      BD: "freefire_bd",
+      TH: "freefire_th",
+      VN: "freefire_vn",
+      TW: "freefire_tw",
+      CIS: "freefire_global",
+    };
+    return ffMap[reg] || (process.env.TOPIX_FREEFIRE_GAME || "freefire_latam").trim();
+  }
+  if (norm.includes("pubg")) return "pubgm";
+  if (norm.includes("blood")) return "bloodstrike";
+  if (norm.includes("roblox")) return "robux_viaid";
+  if (norm.includes("call of duty") || norm.includes("call-of-duty") || norm === "cod") {
+    return "codm_sgmy";
+  }
+  return null;
+}
+
+export interface TopixCheckIdResult {
+  ok: boolean;
+  found: boolean;
+  nickname: string | null;
+  region: string | null;
+  game: string;
+  message?: string;
+}
+
+/**
+ * Interroge POST https://api.topix.one/checkid via le proxy Fixie pour récupérer le pseudo officiel du compte.
+ */
+export async function checkTopixPlayerId(
+  gameCode: string,
+  userid: string,
+  serverid?: string | null
+): Promise<TopixCheckIdResult> {
+  const cfg = getTopixConfig();
+  if (!cfg.configured) {
+    return { ok: false, found: false, nickname: null, region: null, game: gameCode, message: "topix_not_configured" };
+  }
+
+  const payload: Record<string, unknown> = {
+    game: gameCode,
+    userid: userid.trim(),
+  };
+  if (serverid && serverid.trim()) {
+    payload.serverid = serverid.trim();
+  }
+
+  try {
+    const res = await postTopixJson(cfg, "/checkid", payload);
+    const data = res.data || {};
+    const code = String(data.code || res.status || "");
+    const rawName =
+      data.username ||
+      data.nickname ||
+      data.charname ||
+      data.name ||
+      data.ign ||
+      "";
+    const nickname =
+      typeof rawName === "string"
+        ? rawName.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 64)
+        : "";
+    const regionRaw = typeof data.region === "string" ? data.region.trim().toUpperCase().slice(0, 12) : null;
+
+    if (res.ok && code === "200" && nickname) {
+      return {
+        ok: true,
+        found: true,
+        nickname,
+        region: regionRaw || null,
+        game: gameCode,
+        message: String(data.message || "User ID is valid"),
+      };
+    }
+
+    return {
+      ok: true,
+      found: false,
+      nickname: null,
+      region: regionRaw || null,
+      game: gameCode,
+      message: String(data.message || data.error || `HTTP ${res.status}`),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      found: false,
+      nickname: null,
+      region: null,
+      game: gameCode,
+      message: err instanceof Error ? err.message : "topix_network_error",
+    };
+  }
+}
+
+/**
  * Résout le couple (game, denom) Topix à partir du jeu et du libellé/pack AYZENO.
  */
 export function resolveTopixProduct(
@@ -213,9 +325,9 @@ export function resolveTopixProduct(
   const normPkg = String(packageLabel || "").replace(/\s+/g, "").toLowerCase();
   const normPack = String(explicitPackId || "").trim().toLowerCase();
 
-  // Free Fire (110, 341, 572, 1166, 2398, 6160)
+  // Free Fire LATAM (Haïti / Amériques : 110, 341, 572, 1166, 2398, 6160)
   if (normGame.includes("free fire") || normPack.startsWith("ff-")) {
-    const ffGame = (process.env.TOPIX_FREEFIRE_GAME || "freefire_global").trim();
+    const ffGame = (process.env.TOPIX_FREEFIRE_GAME || "freefire_latam").trim();
     const packMap: Record<string, string> = {
       "ff-110": "110",
       "ff-341": "341",
@@ -232,28 +344,28 @@ export function resolveTopixProduct(
     return null;
   }
 
-  // PUBG Mobile
+  // PUBG Mobile (code officiel Topix : pubgm)
   if (normGame.includes("pubg") || normPack.startsWith("pubg-")) {
     const m = normPack.match(/^pubg-(\d+)$/) || normPkg.match(/^(\d+)uc/);
-    if (m) return { game: "pubgmobile_global", denom: m[1] };
+    if (m) return { game: "pubgm", denom: m[1] };
   }
 
-  // BloodStrike
+  // BloodStrike (code officiel Topix : bloodstrike)
   if (normGame.includes("blood") || normPack.startsWith("bs-")) {
     const m = normPack.match(/^bs-(\d+)$/) || normPkg.match(/^(\d+)gold/);
     if (m) return { game: "bloodstrike", denom: m[1] };
   }
 
-  // Roblox
+  // Roblox via ID (code officiel Topix : robux_viaid)
   if (normGame.includes("roblox") || normPack.startsWith("rb-")) {
     const m = normPack.match(/^rb-(\d+)$/) || normPkg.match(/^(\d+)robux/);
-    if (m) return { game: "roblox", denom: m[1] };
+    if (m) return { game: "robux_viaid", denom: m[1] };
   }
 
-  // Call of Duty
+  // Call of Duty Mobile Garena (code officiel Topix : codm_sgmy)
   if (normGame.includes("call of duty") || normPack.startsWith("cod-")) {
     const m = normPack.match(/^cod-(\d+)$/) || normPkg.match(/^(\d+)cp/);
-    if (m) return { game: "codm", denom: m[1] };
+    if (m) return { game: "codm_sgmy", denom: m[1] };
   }
 
   return null;
