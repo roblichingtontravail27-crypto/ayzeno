@@ -67,6 +67,11 @@ export interface KobaraWebhookEvent {
     environment?: string;
     net_amount?: number;
     provider?: string;
+    customer?: {
+      name?: string;
+      email?: string;
+      phone?: string;
+    };
     metadata?: {
       order_id?: string;
       service?: string;
@@ -183,7 +188,7 @@ export async function confirmKobaraOrderInSupabase({
 
   // 1) Vérifier l'existence de la commande et son statut actuel (idempotence)
   const lookupRes = await fetch(
-    `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=id,reference,service_type,user_id,amount_gds,payment_status,kobara_payment_id&limit=1`,
+    `${supabaseUrl}/rest/v1/ayzeno_requests?reference=eq.${encodeURIComponent(reference)}&select=id,reference,service_type,game,package_label,player_id,player_nickname,user_id,amount_gds,payment_status,kobara_payment_id&limit=1`,
     {
       method: "GET",
       headers: buildServiceHeaders(serviceKey, { Accept: "application/json" }),
@@ -276,11 +281,41 @@ export async function confirmKobaraOrderInSupabase({
     }
   }
 
+  // 4) Récupérer l'email & nom du client depuis profiles pour l'envoi du reçu email
+  let customerEmail: string | null = null;
+  let customerName: string | null = null;
+  if (row.user_id) {
+    const profRes = await fetch(
+      `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(row.user_id)}&select=email,full_name&limit=1`,
+      {
+        method: "GET",
+        headers: buildServiceHeaders(serviceKey, { Accept: "application/json" }),
+        signal: AbortSignal.timeout(4000),
+      }
+    ).catch(() => null);
+    if (profRes && profRes.ok) {
+      const profs = await profRes.json().catch(() => []);
+      if (Array.isArray(profs) && profs[0]) {
+        customerEmail = profs[0].email || null;
+        customerName = profs[0].full_name || null;
+      }
+    }
+  }
+
   return {
     ok: true as const,
     alreadyProcessed: false,
     walletCredited,
     newBalanceGds,
+    order: {
+      serviceType: String(row.service_type || ""),
+      game: row.game ? String(row.game) : null,
+      packageLabel: row.package_label ? String(row.package_label) : null,
+      playerId: row.player_id ? String(row.player_id) : null,
+      playerNickname: row.player_nickname ? String(row.player_nickname) : null,
+      customerEmail,
+      customerName,
+    },
   };
 }
 

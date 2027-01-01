@@ -1,4 +1,4 @@
-import { metric } from "@vercel/functions";
+import { metric, waitUntil } from "@vercel/functions";
 import { jsonNoStore } from "@/lib/moncash";
 import {
   confirmKobaraOrderInSupabase,
@@ -7,13 +7,17 @@ import {
   verifyKobaraWebhookEvent,
 } from "@/lib/kobara";
 import { fulfillPaidOrderViaTopix } from "@/lib/topix";
+import { getEmailDriverStatus, sendKobaraPaymentReceipts } from "@/lib/sendReceiptEmail";
 
 export async function GET() {
   const cfg = getKobaraConfig();
+  const mail = getEmailDriverStatus();
   return jsonNoStore({
     ok: true,
     service: "AYZENO Kobara Webhook",
     webhookConfigured: cfg.webhookConfigured,
+    emailReceiptConfigured: mail.configured,
+    emailDriver: mail.driver,
   });
 }
 
@@ -155,6 +159,39 @@ export async function POST(request: Request) {
         outcome: topixRes.ok ? "submitted" : topixRes.reason || "failed",
         trigger: "kobara_webhook",
       });
+    }
+
+    // Envoyer automatiquement le reçu par email (Admin + Client) en arrière-plan sans ralentir le webhook
+    if (!result.alreadyProcessed) {
+      const orderInfo = "order" in result ? result.order : undefined;
+      const topixStatus =
+        topixFulfillment && typeof topixFulfillment.topixStatus === "string"
+          ? topixFulfillment.topixStatus
+          : null;
+      const topixOrderId =
+        topixFulfillment && typeof topixFulfillment.topixOrderId === "string"
+          ? topixFulfillment.topixOrderId
+          : null;
+
+      waitUntil(
+        sendKobaraPaymentReceipts({
+          reference,
+          paymentId,
+          amountGds: effectiveAmount,
+          currency: effectiveCurrency,
+          provider: String(data?.provider || "kobara"),
+          serviceType: orderInfo?.serviceType || (reference.startsWith("AYZ-MRU-") ? "meru_card" : reference.startsWith("AYZ-WLT-") ? "wallet_topup" : "gaming_topup"),
+          game: orderInfo?.game || null,
+          packageLabel: orderInfo?.packageLabel || null,
+          playerId: orderInfo?.playerId || null,
+          playerNickname: orderInfo?.playerNickname || null,
+          customerEmail: orderInfo?.customerEmail || data?.customer?.email || null,
+          customerName: orderInfo?.customerName || data?.customer?.name || null,
+          topixStatus,
+          topixOrderId,
+          paidAtIso: new Date().toISOString(),
+        })
+      );
     }
 
     return jsonNoStore(
