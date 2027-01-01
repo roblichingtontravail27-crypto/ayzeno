@@ -29,6 +29,9 @@ import {
   Image as ImageIcon,
   MessageCircle,
   Smile,
+  Globe,
+  ShoppingBag,
+  TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -89,6 +92,16 @@ interface AdminKpis {
   totalRevenueGds: number;
 }
 
+interface AdminOverviewStats {
+  totalVisitors: number;
+  todayVisitors: number;
+  totalPageviews: number;
+  totalSales: number;
+  todaySales: number;
+  totalRevenueGds: number;
+  todayRevenueGds: number;
+}
+
 interface ChatThread {
   userId: string;
   fullName: string;
@@ -139,6 +152,15 @@ export default function AdminPage() {
     diamondsSold: 0,
     meruDollarsSold: 0,
     totalRevenueGds: 0,
+  });
+  const [overviewStats, setOverviewStats] = useState<AdminOverviewStats>({
+    totalVisitors: 0,
+    todayVisitors: 0,
+    totalPageviews: 0,
+    totalSales: 0,
+    todaySales: 0,
+    totalRevenueGds: 0,
+    todayRevenueGds: 0,
   });
   const [resellers, setResellers] = useState<ResellerRow[]>([]);
   const [promotions, setPromotions] = useState<PromoRow[]>([]);
@@ -247,7 +269,7 @@ export default function AdminPage() {
     if (!isAdmin || !session?.access_token) return;
     setLoading(true);
     try {
-      const [profilesRes, requestsRes, resellersApiRes, topixApiRes, promosApiRes] =
+      const [profilesRes, requestsRes, resellersApiRes, topixApiRes, promosApiRes, statsApiRes] =
         await Promise.all([
           supabase.from("profiles").select("id, role"),
           supabase
@@ -263,6 +285,9 @@ export default function AdminPage() {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }).then((r) => r.json().catch(() => null)),
           fetch("/api/admin/promotions?all=1", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }).then((r) => r.json().catch(() => null)),
+          fetch("/api/admin/stats", {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }).then((r) => r.json().catch(() => null)),
         ]);
@@ -334,6 +359,9 @@ export default function AdminPage() {
       }
       if (promosApiRes?.ok && Array.isArray(promosApiRes.promotions)) {
         setPromotions(promosApiRes.promotions as PromoRow[]);
+      }
+      if (statsApiRes?.ok && statsApiRes.stats) {
+        setOverviewStats(statsApiRes.stats as AdminOverviewStats);
       }
       setTopixQueue(pendingTopix.slice(0, 12));
       await loadChatThreads();
@@ -852,6 +880,94 @@ export default function AdminPage() {
 
       {activeFolder === "dashboard" ? (
         <div className="space-y-8">
+          {/* SECTION PERFORMANCE : VISITEURS, VENTES TOTALES & REVENU TOTAL */}
+          <div className="bg-[#050811] text-white border border-blue-500/30 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
+                  <TrendingUp size={13} /> Statistiques Globales AYZENO
+                </p>
+                <h2 className="text-lg sm:text-xl font-black uppercase font-[var(--font-gamer)]">
+                  Visiteurs, Ventes Totales &amp; Revenu Total
+                </h2>
+              </div>
+              <span className="text-[11px] font-bold text-gray-400">
+                Suivi automatique en temps réel
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* 1. VISITEURS */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-blue-500/25 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-blue-300">
+                    Nombre de visiteurs
+                  </span>
+                  <div className="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center">
+                    <Globe size={18} />
+                  </div>
+                </div>
+                <p className="text-3xl font-black font-[var(--font-gamer)] text-white">
+                  {loading ? "…" : overviewStats.totalVisitors.toLocaleString("fr-FR")}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  Aujourd&apos;hui :{" "}
+                  <span className="text-blue-300 font-bold">
+                    {overviewStats.todayVisitors.toLocaleString("fr-FR")}
+                  </span>{" "}
+                  •{" "}
+                  <span className="text-emerald-400 font-bold">
+                    {overviewStats.totalPageviews.toLocaleString("fr-FR")}
+                  </span>{" "}
+                  vues
+                </p>
+              </div>
+
+              {/* 2. VENTES TOTALES */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-emerald-500/25 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
+                    Nombre de ventes totales
+                  </span>
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                    <ShoppingBag size={18} />
+                  </div>
+                </div>
+                <p className="text-3xl font-black font-[var(--font-gamer)] text-white">
+                  {loading ? "…" : overviewStats.totalSales.toLocaleString("fr-FR")}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  Ventes aujourd&apos;hui :{" "}
+                  <span className="text-emerald-400 font-bold">
+                    {overviewStats.todaySales.toLocaleString("fr-FR")}
+                  </span>{" "}
+                  (commandes payées / livrées)
+                </p>
+              </div>
+
+              {/* 3. REVENU TOTAL */}
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-blue-600/25 to-emerald-500/20 border border-emerald-400/40 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-emerald-200">
+                    Revenu total
+                  </span>
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center">
+                    <Banknote size={18} />
+                  </div>
+                </div>
+                <p className="text-3xl font-black font-[var(--font-gamer)] text-emerald-300">
+                  {loading ? "…" : formatGds(overviewStats.totalRevenueGds)}
+                </p>
+                <p className="text-[11px] text-gray-200">
+                  Revenu aujourd&apos;hui :{" "}
+                  <span className="text-white font-black">
+                    {formatGds(overviewStats.todayRevenueGds)}
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* LES 5 KPI OFFICIELS */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {kpiCards.map((kpi) => {

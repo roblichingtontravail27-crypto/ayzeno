@@ -5,6 +5,7 @@ import { LanguageProvider } from "../context/LanguageContext";
 import { AuthProvider } from "../context/AuthContext";
 import PwaRegister from "../components/PwaRegister";
 import ChatWidget from "../components/ChatWidget";
+import VisitTracker from "../components/VisitTracker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -128,6 +129,7 @@ export default function RootLayout({
           <AuthProvider>
             <PwaRegister />
             <ChatWidget />
+            <VisitTracker />
             {children}
           </AuthProvider>
         </LanguageProvider>
