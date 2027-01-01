@@ -28,7 +28,7 @@ export function getEmailDriverStatus(): EmailDriverStatus {
   const adminEmail = (process.env.ADMIN_RECEIPT_EMAIL || DEFAULT_ADMIN_RECEIPT_EMAIL).trim();
 
   if (resendKey) {
-    const from = (process.env.EMAIL_FROM || "AYZENO <recus@ayzeno.space>").trim();
+    const from = (process.env.EMAIL_FROM || "AYZENO <onboarding@resend.dev>").trim();
     return { configured: true, driver: "resend", from, adminEmail };
   }
   if (smtpHost && smtpUser && smtpPass) {
@@ -227,25 +227,20 @@ async function dispatchEmail(params: {
 }
 
 /**
- * Envoie automatiquement le reçu de paiement Kobara par email :
- * 1) Au client (s'il a un email connu)
- * 2) À l'administrateur AYZENO (ADMIN_RECEIPT_EMAIL ou email admin par défaut)
+ * Envoie automatiquement la notification de reçu Kobara UNIQUEMENT
+ * sur l'adresse email de l'administrateur AYZENO (aucun email envoyé au client).
  */
 export async function sendKobaraPaymentReceipts(payload: KobaraReceiptPayload) {
   const status = getEmailDriverStatus();
   if (!status.configured) {
-    metric("email.kobara_receipt", 1, { driver: "none", recipient_type: "all", outcome: "not_configured" });
-    return { sentAdmin: false, sentClient: false, driver: "none" as const };
+    metric("email.kobara_receipt", 1, { driver: "none", recipient_type: "admin", outcome: "not_configured" });
+    return { sentAdmin: false, driver: "none" as const };
   }
 
   const amountStr = `${Math.round(Number(payload.amountGds || 0)).toLocaleString("fr-FR")} GDS`;
-  const clientEmail = (payload.customerEmail || "").trim().toLowerCase();
   const adminEmail = status.adminEmail.trim().toLowerCase();
-
   let sentAdmin = false;
-  let sentClient = false;
 
-  // 1) Reçu Administrateur
   if (adminEmail) {
     try {
       sentAdmin = await dispatchEmail({
@@ -269,29 +264,5 @@ export async function sendKobaraPaymentReceipts(payload: KobaraReceiptPayload) {
     }
   }
 
-  // 2) Reçu Client (éviter doublon si l'admin fait un test avec son propre email)
-  if (clientEmail && clientEmail !== adminEmail && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clientEmail)) {
-    try {
-      sentClient = await dispatchEmail({
-        to: clientEmail,
-        subject: `Reçu AYZENO — Paiement confirmé (${amountStr} • ${payload.reference})`,
-        html: buildReceiptHtml(payload, false),
-        status,
-      });
-      metric("email.kobara_receipt", 1, {
-        driver: status.driver,
-        recipient_type: "client",
-        outcome: sentClient ? "sent" : "failed",
-      });
-    } catch (err) {
-      console.error("[email-receipt] client send error:", err instanceof Error ? err.message : err);
-      metric("email.kobara_receipt", 1, {
-        driver: status.driver,
-        recipient_type: "client",
-        outcome: "error",
-      });
-    }
-  }
-
-  return { sentAdmin, sentClient, driver: status.driver };
+  return { sentAdmin, driver: status.driver };
 }
