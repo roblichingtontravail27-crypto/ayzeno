@@ -5,8 +5,8 @@
  * - Network-First avec timeout 4.5s + secours hors-ligne pour les pages HTML
  * - Exclut toujours /api/* et les origines externes (Supabase, Kobara)
  */
-const CACHE_NAME = "ayzeno-pwa-v38";
-const STATIC_CACHE = "ayzeno-static-v38";
+const CACHE_NAME = "ayzeno-pwa-v39";
+const STATIC_CACHE = "ayzeno-static-v39";
 const NAV_TIMEOUT_MS = 4500;
 
 const CORE_ASSETS = [

@@ -154,11 +154,16 @@ export async function GET(request: Request) {
     const marginGds = Math.round((netRevenueGds - totalTopixDepositsGds) * 100) / 100;
     const marginPercent =
       netRevenueGds > 0 ? Math.round((marginGds / netRevenueGds) * 1000) / 10 : 0;
+    const recoveryPercent =
+      totalTopixDepositsGds > 0
+        ? Math.round((netRevenueGds / totalTopixDepositsGds) * 1000) / 10
+        : 0;
 
     return jsonNoStore({
       ok: true,
       economy: {
         feeRatePercent: 9,
+        stockRateGdsPerUsd: 155,
         totalSalesCount,
         grossSalesGds: Math.round(grossSalesGds * 100) / 100,
         fees9PctGds,
@@ -167,6 +172,7 @@ export async function GET(request: Request) {
         totalTopixDepositsUsd: Math.round(totalTopixDepositsUsd * 100) / 100,
         marginGds,
         marginPercent,
+        recoveryPercent,
         breakdown: {
           clientGamingSalesGds: Math.round(clientGamingSalesGds * 100) / 100,
           resellerPurchasesGds: Math.round(resellerPurchasesGds * 100) / 100,
