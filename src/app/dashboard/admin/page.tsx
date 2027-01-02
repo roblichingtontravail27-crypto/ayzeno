@@ -32,6 +32,8 @@ import {
   Globe,
   ShoppingBag,
   TrendingUp,
+  Calculator,
+  ArrowDownCircle,
 } from "lucide-react";
 import { supabase } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -102,6 +104,33 @@ interface AdminOverviewStats {
   todayRevenueGds: number;
 }
 
+interface TopixDepositRow {
+  id: string;
+  amount_gds: number;
+  amount_usd: number | null;
+  exchange_rate: number | null;
+  note: string | null;
+  deposited_at: string;
+}
+
+interface AdminEconomyData {
+  feeRatePercent: number;
+  totalSalesCount: number;
+  grossSalesGds: number;
+  fees9PctGds: number;
+  netRevenueGds: number;
+  totalTopixDepositsGds: number;
+  totalTopixDepositsUsd: number;
+  marginGds: number;
+  marginPercent: number;
+  breakdown: {
+    clientGamingSalesGds: number;
+    resellerPurchasesGds: number;
+    meruSalesGds: number;
+    excludedWalletDepositsGds: number;
+  };
+}
+
 interface ChatThread {
   userId: string;
   fullName: string;
@@ -144,7 +173,7 @@ function extractMeruUsd(pkg?: string | null, notes?: string | null): number {
 
 export default function AdminPage() {
   const { isAdmin, session } = useAuth();
-  const [activeFolder, setActiveFolder] = useState<"dashboard" | "modifications" | "chat">("dashboard");
+  const [activeFolder, setActiveFolder] = useState<"dashboard" | "economy" | "modifications" | "chat">("dashboard");
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<AdminKpis>({
     totalClients: 0,
@@ -162,6 +191,14 @@ export default function AdminPage() {
     totalRevenueGds: 0,
     todayRevenueGds: 0,
   });
+  const [economy, setEconomy] = useState<AdminEconomyData | null>(null);
+  const [topixDeposits, setTopixDeposits] = useState<TopixDepositRow[]>([]);
+  const [depositUsd, setDepositUsd] = useState("");
+  const [depositRate, setDepositRate] = useState("135");
+  const [depositGds, setDepositGds] = useState("");
+  const [depositNote, setDepositNote] = useState("");
+  const [savingDeposit, setSavingDeposit] = useState(false);
+  const [deletingDepositId, setDeletingDepositId] = useState<string | null>(null);
   const [resellers, setResellers] = useState<ResellerRow[]>([]);
   const [promotions, setPromotions] = useState<PromoRow[]>([]);
   const [topixBalance, setTopixBalance] = useState<TopixBalanceState | null>(null);
@@ -263,13 +300,14 @@ export default function AdminPage() {
     const folder = new URLSearchParams(window.location.search).get("folder");
     if (folder === "chat") setActiveFolder("chat");
     if (folder === "modifications") setActiveFolder("modifications");
+    if (folder === "economy") setActiveFolder("economy");
   }, []);
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin || !session?.access_token) return;
     setLoading(true);
     try {
-      const [profilesRes, requestsRes, resellersApiRes, topixApiRes, promosApiRes, statsApiRes] =
+      const [profilesRes, requestsRes, resellersApiRes, topixApiRes, promosApiRes, statsApiRes, economyApiRes] =
         await Promise.all([
           supabase.from("profiles").select("id, role"),
           supabase
@@ -288,6 +326,9 @@ export default function AdminPage() {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }).then((r) => r.json().catch(() => null)),
           fetch("/api/admin/stats", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }).then((r) => r.json().catch(() => null)),
+          fetch("/api/admin/economy", {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }).then((r) => r.json().catch(() => null)),
         ]);
@@ -310,7 +351,10 @@ export default function AdminPage() {
         }
         if (!isCancelled) {
           const amt = Number(req.amount_gds || 0);
-          if (pay === "paye" || st === "terminee" || st === "en_cours") {
+          if (
+            req.service_type !== "wallet_topup" &&
+            (pay === "paye" || st === "terminee" || st === "en_cours")
+          ) {
             totalRevenueGds += amt;
           }
           if (
@@ -362,6 +406,10 @@ export default function AdminPage() {
       }
       if (statsApiRes?.ok && statsApiRes.stats) {
         setOverviewStats(statsApiRes.stats as AdminOverviewStats);
+      }
+      if (economyApiRes?.ok && economyApiRes.economy) {
+        setEconomy(economyApiRes.economy as AdminEconomyData);
+        setTopixDeposits(Array.isArray(economyApiRes.deposits) ? (economyApiRes.deposits as TopixDepositRow[]) : []);
       }
       setTopixQueue(pendingTopix.slice(0, 12));
       await loadChatThreads();
@@ -772,6 +820,89 @@ export default function AdminPage() {
     }
   };
 
+  const handleAddTopixDeposit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    if (!session?.access_token || savingDeposit) return;
+
+    const usdVal = depositUsd.trim() ? Number(depositUsd) : null;
+    const rateVal = depositRate.trim() ? Number(depositRate) : null;
+    const gdsVal = depositGds.trim()
+      ? Number(depositGds)
+      : usdVal && rateVal
+      ? Math.round(usdVal * rateVal * 100) / 100
+      : 0;
+
+    if (!Number.isFinite(gdsVal) || gdsVal <= 0) {
+      setFeedback({
+        type: "err",
+        text: "Indique un montant en GDS ou un montant en USD + taux de change.",
+      });
+      return;
+    }
+
+    setSavingDeposit(true);
+    try {
+      const res = await fetch("/api/admin/economy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          amountGds: gdsVal,
+          amountUsd: usdVal,
+          exchangeRate: rateVal,
+          note: depositNote.trim() || "Dépôt effectué dans Topix",
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Impossible d'enregistrer ce dépôt Topix.");
+      }
+      setDepositUsd("");
+      setDepositGds("");
+      setDepositNote("");
+      setFeedback({
+        type: "ok",
+        text: `Dépôt Topix de ${formatGds(Math.round(gdsVal))} enregistré — marge recalculée automatiquement !`,
+      });
+      await loadAdminData();
+    } catch (err: unknown) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Erreur lors de l'enregistrement.",
+      });
+    } finally {
+      setSavingDeposit(false);
+    }
+  };
+
+  const handleDeleteTopixDeposit = async (depositId: string) => {
+    setFeedback(null);
+    if (!session?.access_token || deletingDepositId) return;
+    setDeletingDepositId(depositId);
+    try {
+      const res = await fetch(`/api/admin/economy?id=${encodeURIComponent(depositId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Suppression impossible.");
+      }
+      setFeedback({ type: "ok", text: "Dépôt Topix supprimé et marge mise à jour." });
+      await loadAdminData();
+    } catch (err: unknown) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Erreur lors de la suppression.",
+      });
+    } finally {
+      setDeletingDepositId(null);
+    }
+  };
+
   const kpiCards = [
     { label: "Clients inscrits", value: String(kpis.totalClients), icon: Users, color: "text-cyan-400" },
     { label: "Demandes en cours", value: String(kpis.pendingRequests), icon: Clock, color: "text-amber-400" },
@@ -817,6 +948,34 @@ export default function AdminPage() {
         >
           <LayoutDashboard size={16} />
           Tableau de bord
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveFolder("economy");
+            setFeedback(null);
+          }}
+          className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all ${
+            activeFolder === "economy"
+              ? "bg-gradient-to-r from-blue-600 to-emerald-500 text-white shadow-lg"
+              : "bg-white dark:bg-[#0b101d] border border-gray-200 dark:border-emerald-500/30 text-gray-700 dark:text-emerald-300 hover:border-emerald-500/60"
+          }`}
+        >
+          <Calculator size={16} />
+          Marge &amp; Économie
+          {economy && (
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                economy.marginGds >= 0
+                  ? "bg-emerald-500/25 text-emerald-200"
+                  : "bg-red-500/30 text-red-200"
+              }`}
+            >
+              {economy.marginGds >= 0 ? "+" : ""}
+              {formatGds(Math.round(economy.marginGds))}
+            </span>
+          )}
         </button>
 
         <button
@@ -1203,6 +1362,281 @@ export default function AdminPage() {
                           Créditer
                         </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : activeFolder === "economy" ? (
+        /* DOSSIER MARGE & ÉCONOMIE DU PWA (VENTES BRUTES - 9% = NET, VS DÉPÔTS TOPIX) */
+        <div className="space-y-8">
+          {/* RÉSUMÉ FINANCIER 4 CARTES */}
+          <div className="bg-[#050811] text-white border border-emerald-500/35 rounded-3xl p-6 shadow-2xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
+                  <Calculator size={13} /> Économie réelle du PWA AYZENO
+                </p>
+                <h2 className="text-xl sm:text-2xl font-black uppercase font-[var(--font-gamer)]">
+                  Marge Économique : Ventes Nettes (− 9 %) vs Dépôts Topix
+                </h2>
+              </div>
+              <span className="px-3 py-1.5 rounded-full bg-blue-600/20 border border-blue-500/35 text-[11px] font-bold text-blue-200">
+                Dépôts portefeuilles exclus • Achats inclus
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* 1. ENTRÉE BRUTE */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-blue-500/25 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-300">
+                  Entrée Brute (Ventes)
+                </span>
+                <p className="text-2xl sm:text-3xl font-black font-[var(--font-gamer)] text-white">
+                  {formatGds(Math.round(economy?.grossSalesGds || 0))}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  {economy?.totalSalesCount || 0} vente{(economy?.totalSalesCount || 0) > 1 ? "s" : ""} confirmée{(economy?.totalSalesCount || 0) > 1 ? "s" : ""}
+                </p>
+              </div>
+
+              {/* 2. MONTANT NET (BRUT - 9%) */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-cyan-500/30 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                  Montant Net (Brut − 9 %)
+                </span>
+                <p className="text-2xl sm:text-3xl font-black font-[var(--font-gamer)] text-cyan-300">
+                  {formatGds(Math.round(economy?.netRevenueGds || 0))}
+                </p>
+                <p className="text-[11px] text-amber-300">
+                  Frais 9 % déduits : − {formatGds(Math.round(economy?.fees9PctGds || 0))}
+                </p>
+              </div>
+
+              {/* 3. DÉPÔTS EFFECTUÉS DANS TOPIX */}
+              <div className="p-5 rounded-2xl bg-white/5 border border-amber-500/30 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                  Dépôts effectués Topix
+                </span>
+                <p className="text-2xl sm:text-3xl font-black font-[var(--font-gamer)] text-amber-300">
+                  {formatGds(Math.round(economy?.totalTopixDepositsGds || 0))}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  {economy?.totalTopixDepositsUsd
+                    ? `Total saisi : $${economy.totalTopixDepositsUsd.toFixed(2)} USD`
+                    : `${topixDeposits.length} dépôt${topixDeposits.length > 1 ? "s" : ""} enregistré${topixDeposits.length > 1 ? "s" : ""}`}
+                  {topixBalance?.ok ? ` • Solde actuel : $${Number(topixBalance.balance || 0).toFixed(2)}` : ""}
+                </p>
+              </div>
+
+              {/* 4. MARGE NETTE PWA */}
+              <div
+                className={`p-5 rounded-2xl border space-y-2 ${
+                  (economy?.marginGds || 0) >= 0
+                    ? "bg-gradient-to-br from-blue-600/25 to-emerald-500/25 border-emerald-400/50"
+                    : "bg-red-500/15 border-red-500/45"
+                }`}
+              >
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-200">
+                  Marge Économie PWA
+                </span>
+                <p
+                  className={`text-2xl sm:text-3xl font-black font-[var(--font-gamer)] ${
+                    (economy?.marginGds || 0) >= 0 ? "text-emerald-300" : "text-red-400"
+                  }`}
+                >
+                  {(economy?.marginGds || 0) >= 0 ? "+" : ""}
+                  {formatGds(Math.round(economy?.marginGds || 0))}
+                </p>
+                <p className="text-[11px] text-gray-200 font-bold">
+                  Net − Topix ({economy?.marginPercent ?? 0} %)
+                </p>
+              </div>
+            </div>
+
+            {/* VENTILATION DES ENTRÉES INCLUSES VS DÉPÔTS PORTEFEUILLES EXCLUS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10 text-xs">
+              <div className="p-3.5 rounded-xl bg-white/5 flex items-center justify-between">
+                <span className="text-gray-400">Ventes Clients (Kobara)</span>
+                <span className="font-black text-white">
+                  {formatGds(Math.round(economy?.breakdown.clientGamingSalesGds || 0))}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-white/5 flex items-center justify-between">
+                <span className="text-gray-400">Achats Revendeurs</span>
+                <span className="font-black text-emerald-400">
+                  {formatGds(Math.round(economy?.breakdown.resellerPurchasesGds || 0))}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-white/5 flex items-center justify-between">
+                <span className="text-gray-400">Cartes Meru</span>
+                <span className="font-black text-blue-300">
+                  {formatGds(Math.round(economy?.breakdown.meruSalesGds || 0))}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span className="text-gray-500">Dépôts Portefeuilles (exclus)</span>
+                <span className="font-bold text-gray-400">
+                  {formatGds(Math.round(economy?.breakdown.excludedWalletDepositsGds || 0))}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* AJOUTER UN DÉPÔT TOPIX + HISTORIQUE */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={handleAddTopixDeposit}
+              className="lg:col-span-5 bg-white dark:bg-[#0b101d] border border-gray-200 dark:border-blue-500/20 rounded-3xl p-6 space-y-4 shadow-xl"
+            >
+              <h3 className="text-lg font-black uppercase font-[var(--font-gamer)] flex items-center gap-2">
+                <ArrowDownCircle size={20} className="text-emerald-500" />
+                Enregistrer un Dépôt Topix
+              </h3>
+              <p className="text-xs text-gray-500">
+                Ajoute chaque dépôt que tu fais sur ton compte Topix (en USD ou directement en GDS)
+                pour calculer ta marge nette réelle automatiquement.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    Montant USD (optionnel)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={depositUsd}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDepositUsd(val);
+                      const u = Number(val);
+                      const r = Number(depositRate || 135);
+                      if (Number.isFinite(u) && u > 0 && Number.isFinite(r) && r > 0) {
+                        setDepositGds(String(Math.round(u * r)));
+                      }
+                    }}
+                    placeholder="Ex: 50"
+                    className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    Taux (1 USD = GDS)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="1"
+                    value={depositRate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDepositRate(val);
+                      const u = Number(depositUsd);
+                      const r = Number(val);
+                      if (Number.isFinite(u) && u > 0 && Number.isFinite(r) && r > 0) {
+                        setDepositGds(String(Math.round(u * r)));
+                      }
+                    }}
+                    placeholder="135"
+                    className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                  Coût total du dépôt en Gourdes (GDS) *
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  min="1"
+                  required
+                  value={depositGds}
+                  onChange={(e) => setDepositGds(e.target.value)}
+                  placeholder="Ex: 6750"
+                  className="w-full bg-gray-50 dark:bg-black/40 border border-emerald-500/40 rounded-xl px-4 py-3 text-sm font-black"
+                />
+              </div>
+
+              <input
+                type="text"
+                maxLength={180}
+                value={depositNote}
+                onChange={(e) => setDepositNote(e.target.value)}
+                placeholder="Note (ex. Dépôt Binance USDT → Topix)"
+                className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-xs"
+              />
+
+              <button
+                type="submit"
+                disabled={savingDeposit}
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
+              >
+                {savingDeposit ? (
+                  <Loader2 className="animate-spin" size={16} />
+                ) : (
+                  <PlusCircle size={16} />
+                )}
+                Ajouter le dépôt Topix
+              </button>
+            </form>
+
+            {/* HISTORIQUE DES DÉPÔTS TOPIX */}
+            <div className="lg:col-span-7 bg-white dark:bg-[#0b101d] border border-gray-200 dark:border-blue-500/20 rounded-3xl p-6 shadow-xl space-y-4">
+              <h3 className="text-lg font-black uppercase font-[var(--font-gamer)]">
+                Historique des Dépôts Topix ({topixDeposits.length})
+              </h3>
+
+              {topixDeposits.length === 0 ? (
+                <p className="text-sm text-gray-500 py-10 text-center">
+                  Aucun dépôt Topix enregistré pour le moment. Enregistre tes dépôts à gauche pour
+                  suivre ta marge nette automatiquement.
+                </p>
+              ) : (
+                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  {topixDeposits.map((d) => (
+                    <div
+                      key={d.id}
+                      className="p-4 rounded-2xl bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-sm text-amber-600 dark:text-amber-300">
+                            {formatGds(Math.round(d.amount_gds))}
+                          </span>
+                          {d.amount_usd !== null && d.amount_usd > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-blue-600/15 text-blue-600 dark:text-blue-300 text-[10px] font-black">
+                              ${d.amount_usd.toFixed(2)} USD
+                              {d.exchange_rate ? ` × ${d.exchange_rate}` : ""}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-600 dark:text-gray-300 truncate">
+                          {d.note || "Dépôt Topix"}
+                        </p>
+                        <p className="text-[10px] text-gray-400">
+                          {new Date(d.deposited_at).toLocaleString("fr-FR")}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={deletingDepositId === d.id}
+                        onClick={() => handleDeleteTopixDeposit(d.id)}
+                        aria-label="Supprimer ce dépôt Topix"
+                        className="p-2.5 rounded-xl bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white transition-colors shrink-0 disabled:opacity-50"
+                      >
+                        {deletingDepositId === d.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
+                      </button>
                     </div>
                   ))}
                 </div>

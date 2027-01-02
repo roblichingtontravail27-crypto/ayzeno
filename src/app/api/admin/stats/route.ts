@@ -122,8 +122,9 @@ export async function GET(request: Request) {
       for (const req of requests) {
         const st = String(req?.status || "").toLowerCase();
         const pay = String(req?.payment_status || "").toLowerCase();
+        const svc = String(req?.service_type || "").toLowerCase();
         const isCancelled = st === "annulee" || st === "failed" || st === "refusee";
-        if (isCancelled) continue;
+        if (isCancelled || svc === "wallet_topup") continue;
 
         const isPaidSale = pay === "paye" || st === "terminee" || st === "en_cours";
         if (isPaidSale) {
